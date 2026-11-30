@@ -187,9 +187,10 @@ function questions() {
   // North Carolina accidents: no self-service. We handle those (full service, with the state's appraisal option when the
   // insurer's number is far enough from ours), so the choice isn't offered there. (Kevin, Nov 30.)
   const ncAcc = !!(acc && acc.code === 'NC');
-  if (ncAcc && s.type === 'dvself') s.type = 'dv';
-  if ((s.type === 'dv' || s.type === 'dvself') && !ncAcc) qs.push({ id: 'service', title: 'How do you want to handle the insurer?', sub: 'Full service: the $199 isn’t charged if the insurer’s offer doesn’t reach $498.',
-    opts: [['We handle it: $299 now, $199 when the offer comes in', 'full'], ['You handle it: $299, with our appraisal and a demand letter', 'self']] });
+  if (ncAcc && s.type === 'dvself') { s.type = 'dv'; if (s.labels) delete s.labels.service; }
+  // Every other state: self-service only. Full service outside North Carolina is no longer offered to new clients, so the
+  // choice isn't asked. (Kevin, Nov 30.)
+  if (acc && !ncAcc && s.type === 'dv') { s.type = 'dvself'; s.labels = s.labels || {}; s.labels.service = 'You handle the insurer: $299, with our appraisal, a demand letter and a claim guide'; }
   qs.push({ id: 'summary' });
   return qs;
 }
@@ -1127,7 +1128,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { fetch(API, { m
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '41';
+const APP_V = '42';
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
