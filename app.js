@@ -537,6 +537,7 @@ function claim(id) {
   const letters = lettersBlock(f);
   view(`<div><div class="backrow"><a href="#" id="hm" class="back">${BACK}Your claims</a></div>
   ${heroHtml(f)}
+  ${f.firm ? `<p class="upd firmline" style="margin:12px 0 0">${esc(f.firm)}’s 15% discount is on this file.</p>` : ''}
   ${roadHtml(f)}
   <section class="nextcard${na.calm ? ' calm' : ''}" aria-labelledby="naT"><p class="meta">${na.calm ? 'Your claim' : 'Do this next'}</p><h2 class="h2" id="naT">${esc(na.t)}</h2><p class="upd">${na.d}</p>${na.btn ? '<div class="mt-s">' + na.btn + '</div>' : ''}</section>
   <nav class="tabs" aria-label="Sections"><a href="#todo" data-jump="todo">To do${open || needSign ? ' <b>' + (open + (needSign ? 1 : 0)) + '</b>' : ''}</a><a href="#docs" data-jump="docs">Documents</a>${invs.length ? `<a href="#pay" data-jump="pay">Payments${dueInv.length ? ' <b>' + dueInv.length + '</b>' : ''}</a>` : ''}<a href="#ups" data-jump="ups">Updates${ups.some((u) => (u.at || u.date) > seen) && seen ? ' <b>New</b>' : ''}</a></nav>
@@ -1065,7 +1066,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { fetch(API, { m
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '35';
+const APP_V = '36';
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();

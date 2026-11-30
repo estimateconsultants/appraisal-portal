@@ -311,6 +311,7 @@
     [/^Still sending (\d+) photos\. Keep this open a moment\.$/, 'Todavía se están enviando $1 fotos. Mantenga esto abierto un momento.'], [/^(\d+) photos still to take$/, 'Faltan $1 fotos'], [/^1 photo still to take$/, 'Falta 1 foto'],
     [/^Still needed: (.+)\. You can come back and finish later\.$/, (m, a) => 'Faltan: ' + a.split(', ').map(tr).join(', ') + '. Puede volver y terminar después.'],
     [/^Pay (\$[\d,.]+)$/, 'Pagar $1'],
+    [/^(.+)’s 15% discount is on this file\.$/, 'El descuento del 15% de $1 está en este expediente.'],
     [/^Send us: (.+)$/, (m, a) => 'Envíenos: ' + tr(a)], [/^Send us (\d+) items$/, 'Envíenos $1 cosas'], [/^Please send this again: (.+)$/, (m, a) => 'Envíe esto de nuevo: ' + tr(a)],
     [/^Their final offer is (\$[\d,.]+)\. The numbers are side by side below\.$/, 'Su oferta final es de $1. Abajo verá las cifras una al lado de la otra.'],
     [/^We’re working on it\. Next: (.+)\. We’ll email you when there’s something new\.$/, (m, a) => 'Estamos trabajando en ello. Siguiente: ' + tr(a) + '. Le escribiremos cuando haya algo nuevo.'],
