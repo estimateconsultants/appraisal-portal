@@ -37,10 +37,14 @@ function loading(msg) { app.innerHTML = '<div class="loadr"><svg width="88" heig
 
 // ---------- server ----------
 const VIEW = (Q.get('view') || '').replace(/[^a-f0-9]/g, '');
+// A client sent by a firm (the link on the firm's page carries ?code=FIRMCODE): the code is kept on this device and goes
+// with every request, so the office app can put the firm's 15% on this client's file.
+let FIRM = (Q.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
+try { if (FIRM.length >= 3) localStorage.setItem('ec_firm', FIRM); else FIRM = localStorage.getItem('ec_firm') || ''; } catch (e) { if (FIRM.length < 3) FIRM = ''; }
 async function call(action, body) {
   if (VIEW && !/^(p2_view|p2_doc|p2_upload_get|p2_rules_all|p2_err)$/.test(action)) { toast('Preview only. Nothing is saved or sent from here.'); throw new Error('preview'); }
   if (VIEW) body = Object.assign({ view: VIEW }, body || {});
-  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, token: S.token }, body || {})) });
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, token: S.token }, FIRM ? { firmCode: FIRM } : {}, body || {})) });
   const j = await r.json();
   if (j && j.reason === 'session') { store.del('ec_tok'); S.token = null; signIn(); throw new Error('Please sign in again.'); }
   return j;
@@ -1061,7 +1065,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { fetch(API, { m
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '34';
+const APP_V = '35';
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();

@@ -6,7 +6,7 @@ const ASSETS_TO_CACHE = [
   '/logo.png',
   '/photo-guide.png',
   '/es.js?v=21',
-  '/app.js?v=34',
+  '/app.js?v=35',
   '/app.css?v=18'
 ];
 
