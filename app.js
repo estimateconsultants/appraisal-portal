@@ -184,12 +184,12 @@ function questions() {
     { id: 'prior', title: 'Any earlier accident with structural damage?', sub: 'Before this one: damage to the frame, unibody or other structure. We’ll verify the vehicle’s accident history.', opts: [['No earlier accidents', 'n'], ['An earlier minor accident, no structural damage', 'minor'], ['Yes, an earlier accident with structural damage', 'y'], ['Not sure', 'u']] },
     { id: 'lease', title: 'Is the car leased?', sub: '', opts: [['No', 'n'], ['Yes, it’s leased', 'y']] },
     { id: 'repair', title: 'Has it been repaired?', sub: 'We can start either way.', opts: [['Yes, repairs are done', 'done'], ['Being repaired now', 'now'], ['Not yet', 'not']] });
-  // North Carolina accidents: no self-service. We handle those (full service, with the state's appraisal option when the
-  // insurer's number is far enough from ours), so the choice isn't offered there. (Kevin, Nov 30.)
   const ncAcc = !!(acc && acc.code === 'NC');
-  if (ncAcc && s.type === 'dvself') s.type = 'dv';
-  if ((s.type === 'dv' || s.type === 'dvself') && !ncAcc) qs.push({ id: 'service', title: 'How do you want to handle the insurer?', sub: 'Full service: the $199 isn’t charged if the insurer’s offer doesn’t reach $498.',
-    opts: [['We handle it: $299 now, $199 when the offer comes in', 'full'], ['You handle it: $299, with our appraisal and a demand letter', 'self']] });
+  // Full service (we contact the insurer, $299 + $199) is no longer offered to new clients anywhere; files already open on it
+  // carry on. A North Carolina accident goes to the North Carolina appraisal service; every other state is self-service.
+  // (Kevin, Nov 30.)
+  if (ncAcc && (s.type === 'dv' || s.type === 'dvself')) { s.type = 'ncdv'; if (s.labels) delete s.labels.service; }
+  if (acc && !ncAcc && s.type === 'dv') { s.type = 'dvself'; s.labels = s.labels || {}; s.labels.service = 'You handle the insurer: $299, with our appraisal, a demand letter and a claim guide'; }
   qs.push({ id: 'summary' });
   return qs;
 }
@@ -1127,7 +1127,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { fetch(API, { m
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '41';
+const APP_V = '42';
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
