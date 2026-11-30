@@ -843,7 +843,45 @@ const LT = (f) => f.letter || {};
 const fmt$ = (n) => { const v = Number(String(n || '').replace(/[^\d.]/g, '')); return v ? '$' + v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : ''; };
 const todayStr = () => new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const SELF = (f) => /self[- ]service/i.test(f.type || '');
+// What we could confirm about each insurer's claims office (checked Nov 30, 2026). The address on the insurer's own
+// claim letter always comes first: it is the office handling that claim. Insurers not listed get the general wording.
+const CARRIERS = [
+  { re: /state\s*farm/i, n: 'State Farm', lines: ['Claims phone: 800-732-5246 (800-SF-CLAIM).', 'State Farm doesn’t publish one mailing address for claims. Use the claim office address printed on its letter to you, or call and ask for the mailing address and email for your claim number.'] },
+  { re: /geico/i, n: 'GEICO', lines: ['Claims phone: 800-841-3000.', 'GEICO’s mailing address depends on your state: geico.com/contact-us/mail lists it. The address on GEICO’s letter to you comes first.'] },
+  { re: /allstate/i, n: 'Allstate', lines: ['Claims phone: 800-255-7828.', 'Claims mail: Allstate Insurance Company, PO Box 660636, Dallas, TX 75266. If Allstate’s letter to you shows a different claim office address, use that one.'] },
+  { re: /progressive/i, n: 'Progressive', lines: ['Claims phone: 800-776-4737.', 'Progressive doesn’t publish one mailing address for claims. Use the claim office address printed on its letter to you, or call and ask for the mailing address and email for your claim number.'] }
+];
 const LETTERS = {
+  guide: {
+    title: 'Your claim guide', sub: 'Where to send your demand, how long to wait, what to say back, and our money-back guarantee.', sheet: true, look: 'ec',
+    when: (f) => f.kind === 'dv' && SELF(f) && String(f.acc || '').toUpperCase() !== 'NC',   // North Carolina claims go to our appraisal clause service (see lettersBlock)
+    fields: (f) => [['carrier', 'The at-fault driver’s insurance company', LT(f).carrier], ['claim', 'Claim number', LT(f).claim], ['adj', 'Adjuster’s name', LT(f).adj], ['adjEmail', 'Adjuster’s email', ''],
+      ['addr', 'Mailing address on the insurer’s letter to you', ''], ['amount', 'Diminished value from your appraisal', fmt$(LT(f).dv)]],
+    body: (v, f) => {
+      const c = String(f.acc || '').toUpperCase(), st = STATES[c], where = st ? st.n : 'your state', car = CARRIERS.find((x) => x.re.test(v.carrier || '')), ins = v.carrier || 'the insurer';
+      const opts = (OPTS[c] || ['File in small claims court against the at-fault driver. Your state court’s website lists the limit and the filing fee.']).slice();
+      return [
+        ['Your claim', f.vehicle, 'Insurer: ' + (v.carrier || '________') + '   Claim: ' + (v.claim || '________'), 'Adjuster: ' + (v.adj || '________') + '   ' + (v.adjEmail || ''),
+          'Appraised diminished value: ' + (v.amount || '________')].join('\n'),
+        ['Where to send it', 'Certified mail, return receipt: ' + (v.addr || 'the claim office address on ' + ins + '’s letter to you') + '.', 'Email the same letter and appraisal to the adjuster the same day, claim number in the subject.']
+          .concat(car ? car.lines : ['No letter from the insurer? Call its claims number and ask for the mailing address and email for your claim.'], ['Keep the receipt, the return card and the email.']).join('\n'),
+        ['The steps', '1. Day 1: send the demand letter from your portal with our appraisal and the final repair invoice.',
+          '2. Wait 15 business days. Ask for every answer in writing.',
+          '3. No answer: send the follow-up letter, and call the adjuster, then the supervisor. Wait 10 business days.',
+          '4. Answer what they say, in writing, within 5 business days.',
+          '5. Still short or denied: send a final demand for ' + (v.amount || 'the appraised amount') + ' and give them 10 business days.',
+          '6. No fair answer: file a free complaint on the ' + where + ' insurance department’s website, with everything attached.'].join('\n'),
+        ['What they say, and your answer', '“We don’t pay diminished value.” Ask for that in writing, with the law or policy language they rely on.',
+          '“It was repaired properly.” A proper repair doesn’t remove the accident from the car’s history, and buyers pay less for it.',
+          '“Our formula says less.” Ask for the calculation. Formulas like 17c cap the loss; your appraisal uses comparable vehicles.',
+          '“You haven’t sold it.” The value dropped on the day of the accident. You don’t have to sell to claim it.',
+          '“This is our final offer.” Ask for it in writing with the reason, then go to step 5.'].join('\n'),
+        ['If they still say no' + (st ? ', in ' + st.n : '')].concat(opts, [st ? 'You generally have ' + st.dl + ' years from the accident to file suit. Don’t let that date pass while you wait.' : '', 'The small claims prep sheet in your portal lists what to bring.']).filter(Boolean).join('\n'),
+        ['Our money-back guarantee', 'Follow steps 1 to 6 on time and keep proof of each. If the insurer’s best written offer is under $599, or it denies the claim in writing, we refund what you paid for the self-service appraisal.',
+          'Email customerservice@estimateconsultants.com with the insurer’s written answer and your proof (uploads on your claim count). Going to court is not required. It applies to claims on the at-fault driver’s insurer sent within your state’s deadline, with accurate facts given to us. It is not a promise the insurer will pay.'].join('\n'),
+        'Not legal advice\nThis is general information and we are not a law firm. Rules differ by state. Talk with an attorney licensed in your state before a deadline, a complaint or a court filing.'];
+    }
+  },
   demand: {
     title: 'Diminished value demand letter', sub: 'To the at-fault driver’s insurer, asking them to pay your diminished value.',
     when: (f) => f.kind === 'dv' && SELF(f),
@@ -895,12 +933,30 @@ const LETTERS = {
 function lettersBlock(f) {
   const avail = Object.keys(LETTERS).filter((k) => LETTERS[k].when(f)), saved = f.letters || [];
   if (!avail.length && !saved.length) return '';
-  return `<section class="sec"><h2 class="h2">Letters and forms</h2><p class="meta" style="margin:0 0 10px">Fill these in with your details. Then print them, email them to yourself, or save them here.</p>
+  // North Carolina: no self-service guide. The state's appraisal process is the better route, and we handle it for the client.
+  const nc = f.kind === 'dv' && SELF(f) && String(f.acc || '').toUpperCase() === 'NC' ? '<div class="note" style="margin-bottom:12px"><p style="margin:0 0 6px;color:#fff;font-weight:600">North Carolina claims: we can handle this one for you</p><p style="margin:0">North Carolina lets either side demand an appraisal when the insurer’s number is more than $2,000 from ours (or 25% of the car’s value, if that’s less) and fault isn’t in dispute. Our North Carolina appraisal clause service does that for you: $199 when you sign and $199 at the award. Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a> to move your claim to it.</p></div>' : '';
+  return `<section class="sec"><h2 class="h2">Letters and forms</h2>${nc}<p class="meta" style="margin:0 0 10px">Fill these in with your details. Then print them, email them to yourself, or save them here.</p>
   <div class="list">${avail.map((k) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(LETTERS[k].title)}</span><span class="d">${esc(LETTERS[k].sub)}</span></span><button class="btn ghost sm" type="button" data-letter="${k}">Fill in</button></div>`).join('')}
   ${saved.map((x) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.name)}</span><span class="d">Saved ${esc(x.at)}</span></span><button class="btn ghost sm" type="button" data-saved="${esc(x.id)}">Download</button></div>`).join('')}</div>
   <p class="meta" style="margin-top:8px">General information, not legal advice.</p></section>`;
 }
-function letterHtml(title, parts, sheet) {
+// A sheet in the look of our reports (dark title band, numbered steps, boxed guarantee): used for the claim guide.
+function guideHtml(title, parts) {
+  const line = (t) => { const n = /^(\d)\.\s+(.*)$/.exec(t), q = /^(“[^”]+”)\s*(.*)$/.exec(t);
+    return n ? `<div class="st"><i>${n[1]}</i><span>${esc(n[2])}</span></div>` : q ? `<p><b>${esc(q[1])}</b> ${esc(q[2])}</p>` : `<p>${esc(t)}</p>`; };
+  const body = parts.map((t, k) => { const [h, ...r] = t.split('\n'), cls = /guarantee/i.test(h) ? 'sec box' : /legal advice/i.test(h) ? 'sec fine' : k === 0 ? 'sec top' : 'sec';
+    return `<div class="${cls}"><h2>${esc(h)}</h2>${r.map(line).join('')}</div>`; }).join('');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{margin:.42in}*{box-sizing:border-box}body{font:9.1pt/1.36 'Inter Tight',Inter,Arial,Helvetica,sans-serif;color:#141113;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.hd{background:#141113;color:#fff;border-radius:14px;padding:14px 20px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}.hd b{font-size:9pt;letter-spacing:.2em;font-weight:800}.hd h1{font-size:22pt;line-height:1.05;margin:8px 0 0;font-weight:800;letter-spacing:-.01em}.hd span{font-size:8.5pt;color:#c9c4c5;text-align:right}
+.sec{margin-top:8px;break-inside:avoid}.sec h2{font-size:8pt;letter-spacing:.16em;text-transform:uppercase;color:#6b6466;margin:0 0 5px;padding-bottom:4px;border-bottom:1px solid #e3dfdf;font-weight:800}.sec p{margin:0 0 2px}
+.top p:first-of-type{font-size:12.5pt;font-weight:800}.st{display:flex;gap:10px;align-items:flex-start;margin:0 0 3px}.st i{flex:none;width:19px;height:19px;border-radius:50%;background:#141113;color:#fff;font:800 9pt/19px Arial,sans-serif;text-align:center;font-style:normal}
+.box{background:#f6f3f2;border-radius:12px;padding:9px 14px;border-left:4px solid #141113}.box h2{border:0;color:#141113;padding:0}.fine{color:#6b6466;font-size:8.5pt}.fine h2{border:0;padding:0;margin-bottom:2px}
+.ft{margin-top:8px;padding-top:6px;border-top:1px solid #e3dfdf;font-size:8pt;color:#6b6466;display:flex;justify-content:space-between}</style></head><body>
+<div class="hd"><div><b>ESTIMATE CONSULTANTS</b><h1>${esc(title)}</h1></div><span>Self-service diminished value<br>${esc(todayStr())}</span></div>${body}
+<div class="ft"><span>Estimate Consultants · estimateconsultants.com</span><span>Questions? customerservice@estimateconsultants.com</span></div></body></html>`;
+}
+function letterHtml(title, parts, sheet, look) {
+  if (look === 'ec') return guideHtml(title, parts);
   const p = (t) => esc(t).replace(/\n/g, '<br>');
   const body = sheet ? parts.map((t) => { const [h, ...r] = t.split('\n'); return `<h2>${esc(h)}</h2><p>${p(r.join('\n'))}</p>`; }).join('') : parts.map((t) => `<p>${p(t)}</p>`).join('');
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{margin:.9in}body{font:11.5pt/1.55 Georgia,'Times New Roman',serif;color:#111;margin:0}h1{font:700 16pt Arial,Helvetica,sans-serif;margin:0 0 4px}h2{font:700 11pt Arial,Helvetica,sans-serif;margin:18px 0 4px}p{margin:0 0 12px}.ft{margin-top:28px;padding-top:8px;border-top:1px solid #ccc;font:8.5pt Arial,Helvetica,sans-serif;color:#666}</style></head><body>${sheet ? `<h1>${esc(title)}</h1>` : ''}${body}<div class="ft">Prepared with Estimate Consultants, estimateconsultants.com${sheet ? '. General information, not legal advice.' : ''}</div></body></html>`;
@@ -921,7 +977,7 @@ function openLetter(f, id, key) {
   $('ltbk').onclick = () => step(false);
   $('ltpr').onclick = () => {
     const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(fr);
-    fr.contentDocument.open(); fr.contentDocument.write(letterHtml(L.title, parts(), L.sheet)); fr.contentDocument.close();
+    fr.contentDocument.open(); fr.contentDocument.write(letterHtml(L.title, parts(), L.sheet, L.look)); fr.contentDocument.close();
     setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Couldn’t open printing on this device. Try Email it to me.'); } setTimeout(() => fr.remove(), 60000); }, 300);
   };
   const save = async (b, send) => {
@@ -1067,7 +1123,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { fetch(API, { m
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '37';
+const APP_V = '40';
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
