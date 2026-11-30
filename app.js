@@ -854,7 +854,7 @@ const CARRIERS = [
 const LETTERS = {
   guide: {
     title: 'Your claim guide', sub: 'Where to send your demand, how long to wait, what to say back, and our money-back guarantee.', sheet: true, look: 'ec',
-    when: (f) => f.kind === 'dv' && SELF(f),
+    when: (f) => f.kind === 'dv' && SELF(f) && String(f.acc || '').toUpperCase() !== 'NC',   // North Carolina claims go to our appraisal clause service (see lettersBlock)
     fields: (f) => [['carrier', 'The at-fault driver’s insurance company', LT(f).carrier], ['claim', 'Claim number', LT(f).claim], ['adj', 'Adjuster’s name', LT(f).adj], ['adjEmail', 'Adjuster’s email', ''],
       ['addr', 'Mailing address on the insurer’s letter to you', ''], ['amount', 'Diminished value from your appraisal', fmt$(LT(f).dv)]],
     body: (v, f) => {
@@ -933,7 +933,9 @@ const LETTERS = {
 function lettersBlock(f) {
   const avail = Object.keys(LETTERS).filter((k) => LETTERS[k].when(f)), saved = f.letters || [];
   if (!avail.length && !saved.length) return '';
-  return `<section class="sec"><h2 class="h2">Letters and forms</h2><p class="meta" style="margin:0 0 10px">Fill these in with your details. Then print them, email them to yourself, or save them here.</p>
+  // North Carolina: no self-service guide. The state's appraisal process is the better route, and we handle it for the client.
+  const nc = f.kind === 'dv' && SELF(f) && String(f.acc || '').toUpperCase() === 'NC' ? '<div class="note" style="margin-bottom:12px"><p style="margin:0 0 6px;color:#fff;font-weight:600">North Carolina claims: we can handle this one for you</p><p style="margin:0">North Carolina lets either side demand an appraisal when the insurer’s number is more than $2,000 from ours (or 25% of the car’s value, if that’s less) and fault isn’t in dispute. Our North Carolina appraisal clause service does that for you: $199 when you sign and $199 at the award. Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a> to move your claim to it.</p></div>' : '';
+  return `<section class="sec"><h2 class="h2">Letters and forms</h2>${nc}<p class="meta" style="margin:0 0 10px">Fill these in with your details. Then print them, email them to yourself, or save them here.</p>
   <div class="list">${avail.map((k) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(LETTERS[k].title)}</span><span class="d">${esc(LETTERS[k].sub)}</span></span><button class="btn ghost sm" type="button" data-letter="${k}">Fill in</button></div>`).join('')}
   ${saved.map((x) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.name)}</span><span class="d">Saved ${esc(x.at)}</span></span><button class="btn ghost sm" type="button" data-saved="${esc(x.id)}">Download</button></div>`).join('')}</div>
   <p class="meta" style="margin-top:8px">General information, not legal advice.</p></section>`;
@@ -1121,7 +1123,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { fetch(API, { m
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '39';
+const APP_V = '40';
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
