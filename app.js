@@ -345,6 +345,7 @@ function renderSetup() {
         if (e.origin !== 'https://www.estimateconsultants.com' || !e.data) return;
         const f = $('mtf'); if (!f) return window.removeEventListener('message', onMsg);
         if (e.data.type === 'ec-mt-height' && e.data.height > 200) f.style.height = Math.min(1400, e.data.height + 8) + 'px';
+        if (e.data.type === 'ec-mt-certified') { window.removeEventListener('message', onMsg); return next(); }   // we already wrote a certified appraisal for this vehicle: no new value is run
         if (e.data.type === 'ec-mt-value' && e.data.value > 0) { window.removeEventListener('message', onMsg); s.expect = { offer: x.offer, value: Math.round(e.data.value), id: String(e.data.id || ''), key: String(e.data.key || '') }; setupSave.put(); renderSetup(); }
       };
       window.addEventListener('message', onMsg);
@@ -1066,7 +1067,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { fetch(API, { m
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '36';
+const APP_V = '37';
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
