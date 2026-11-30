@@ -185,10 +185,10 @@ function questions() {
     { id: 'lease', title: 'Is the car leased?', sub: '', opts: [['No', 'n'], ['Yes, it’s leased', 'y']] },
     { id: 'repair', title: 'Has it been repaired?', sub: 'We can start either way.', opts: [['Yes, repairs are done', 'done'], ['Being repaired now', 'now'], ['Not yet', 'not']] });
   const ncAcc = !!(acc && acc.code === 'NC');
-  // Full service (we contact the insurer, $299 + $199) is no longer offered to new clients anywhere; files already open on it
-  // carry on. A North Carolina accident goes to the North Carolina appraisal service; every other state is self-service.
-  // (Kevin, Nov 30.)
-  if (ncAcc && (s.type === 'dv' || s.type === 'dvself')) { s.type = 'ncdv'; if (s.labels) delete s.labels.service; }
+  // Full service (we contact the insurer, $299 + $199) is offered to new clients only for North Carolina accidents: there we
+  // handle the claim until we know whether it qualifies for the state's appraisal process, and self-service is offered only
+  // after we confirm it doesn't (done from the office, not here). Every other state is self-service. (Kevin, Nov 30.)
+  if (ncAcc && s.type === 'dvself') { s.type = 'dv'; if (s.labels) delete s.labels.service; }
   if (acc && !ncAcc && s.type === 'dv') { s.type = 'dvself'; s.labels = s.labels || {}; s.labels.service = 'You handle the insurer: $299, with our appraisal, a demand letter and a claim guide'; }
   qs.push({ id: 'summary' });
   return qs;
@@ -1127,7 +1127,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { fetch(API, { m
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '42';
+const APP_V = '43';
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
