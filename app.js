@@ -944,12 +944,12 @@ function guideHtml(title, parts) {
     return n ? `<div class="st"><i>${n[1]}</i><span>${esc(n[2])}</span></div>` : q ? `<p><b>${esc(q[1])}</b> ${esc(q[2])}</p>` : `<p>${esc(t)}</p>`; };
   const body = parts.map((t, k) => { const [h, ...r] = t.split('\n'), cls = /guarantee/i.test(h) ? 'sec box' : /legal advice/i.test(h) ? 'sec fine' : k === 0 ? 'sec top' : 'sec';
     return `<div class="${cls}"><h2>${esc(h)}</h2>${r.map(line).join('')}</div>`; }).join('');
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{margin:.5in}*{box-sizing:border-box}body{font:9.4pt/1.4 'Inter Tight',Inter,Arial,Helvetica,sans-serif;color:#141113;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{margin:.5in}*{box-sizing:border-box}body{font:9.1pt/1.36 'Inter Tight',Inter,Arial,Helvetica,sans-serif;color:#141113;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .hd{background:#141113;color:#fff;border-radius:14px;padding:14px 20px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}.hd b{font-size:9pt;letter-spacing:.2em;font-weight:800}.hd h1{font-size:22pt;line-height:1.05;margin:8px 0 0;font-weight:800;letter-spacing:-.01em}.hd span{font-size:8.5pt;color:#c9c4c5;text-align:right}
-.sec{margin-top:10px;break-inside:avoid}.sec h2{font-size:8pt;letter-spacing:.16em;text-transform:uppercase;color:#6b6466;margin:0 0 5px;padding-bottom:4px;border-bottom:1px solid #e3dfdf;font-weight:800}.sec p{margin:0 0 3px}
+.sec{margin-top:8px;break-inside:avoid}.sec h2{font-size:8pt;letter-spacing:.16em;text-transform:uppercase;color:#6b6466;margin:0 0 5px;padding-bottom:4px;border-bottom:1px solid #e3dfdf;font-weight:800}.sec p{margin:0 0 3px}
 .top p:first-of-type{font-size:12.5pt;font-weight:800}.st{display:flex;gap:10px;align-items:flex-start;margin:0 0 5px}.st i{flex:none;width:19px;height:19px;border-radius:50%;background:#141113;color:#fff;font:800 9pt/19px Arial,sans-serif;text-align:center;font-style:normal}
 .box{background:#f6f3f2;border-radius:12px;padding:12px 16px;border-left:4px solid #141113}.box h2{border:0;color:#141113;padding:0}.fine{color:#6b6466;font-size:8.5pt}.fine h2{border:0;padding:0;margin-bottom:2px}
-.ft{margin-top:14px;padding-top:7px;border-top:1px solid #e3dfdf;font-size:8pt;color:#6b6466;display:flex;justify-content:space-between}</style></head><body>
+.ft{margin-top:8px;padding-top:6px;border-top:1px solid #e3dfdf;font-size:8pt;color:#6b6466;display:flex;justify-content:space-between}</style></head><body>
 <div class="hd"><div><b>ESTIMATE CONSULTANTS</b><h1>${esc(title)}</h1></div><span>Self-service diminished value<br>${esc(todayStr())}</span></div>${body}
 <div class="ft"><span>Estimate Consultants · estimateconsultants.com</span><span>Questions? customerservice@estimateconsultants.com</span></div></body></html>`;
 }
