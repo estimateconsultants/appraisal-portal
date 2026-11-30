@@ -853,7 +853,7 @@ const CARRIERS = [
 ];
 const LETTERS = {
   guide: {
-    title: 'Your claim guide', sub: 'Step by step: where to send your demand, how long to wait, what to say back, and our money-back guarantee.', sheet: true,
+    title: 'Your claim guide', sub: 'Where to send your demand, how long to wait, what to say back, and our money-back guarantee.', sheet: true, look: 'ec',
     when: (f) => f.kind === 'dv' && SELF(f),
     fields: (f) => [['carrier', 'The at-fault driver’s insurance company', LT(f).carrier], ['claim', 'Claim number', LT(f).claim], ['adj', 'Adjuster’s name', LT(f).adj], ['adjEmail', 'Adjuster’s email', ''],
       ['addr', 'Mailing address on the insurer’s letter to you', ''], ['amount', 'Diminished value from your appraisal', fmt$(LT(f).dv)]],
@@ -861,31 +861,25 @@ const LETTERS = {
       const c = String(f.acc || '').toUpperCase(), st = STATES[c], where = st ? st.n : 'your state', car = CARRIERS.find((x) => x.re.test(v.carrier || '')), ins = v.carrier || 'the insurer';
       const opts = (OPTS[c] || ['File in small claims court against the at-fault driver. Your state court’s website lists the limit and the filing fee.']).slice();
       return [
-        ['Your claim', 'Vehicle: ' + f.vehicle, 'Insurer: ' + (v.carrier || '________') + '     Claim number: ' + (v.claim || '________'), 'Adjuster: ' + (v.adj || '________') + '     Email: ' + (v.adjEmail || '________'),
-          'Your appraised diminished value: ' + (v.amount || '________'), 'Accident state: ' + where].join('\n'),
-        ['Where to send it', 'Send your demand two ways on the same day, so there is proof it arrived.',
-          '1. Certified mail, return receipt requested, to: ' + (v.addr || 'the claim office address printed on ' + ins + '’s letter to you'),
-          '2. Email to the adjuster' + (v.adjEmail ? ' (' + v.adjEmail + ')' : '') + ' with the same letter and appraisal attached. Put the claim number in the subject line.'].concat(car ? car.lines : ['If you have no letter from the insurer, call its claims number, give the claim number, and ask for the mailing address and email for documents on that claim.'],
-          ['Keep the certified mail receipt, the green return card and a copy of the email.']).join('\n'),
-        ['Step 1. Send your demand (day 1)', 'Fill in the Diminished value demand letter in your portal. Attach our appraisal and the final repair invoice. Send it both ways above.', 'Date sent: ____________'].join('\n'),
-        ['Step 2. Wait 15 business days', 'Give the insurer three weeks to answer. If the adjuster calls, ask for the answer in writing. Write down the date, the name and what was said.'].join('\n'),
-        ['Step 3. Follow up in writing', 'No answer after 15 business days: send the Follow-up letter from your portal by email and certified mail, and call the adjuster. If the adjuster doesn’t return the call in two business days, ask for the supervisor.', 'Wait 10 more business days.', 'Date sent: ____________'].join('\n'),
-        ['Step 4. Answer what they say', 'Reply in writing within 5 business days, using the answers on the next page. Always ask for their position and the valuation they relied on in writing.', 'Their answer: ____________     Your reply sent: ____________'].join('\n'),
-        ['Step 5. Final demand', 'If the offer is still short or the claim is denied, send one last letter by certified mail and email. Say you will accept ' + (v.amount || 'the appraised amount') + ', that you need their final answer in writing within 10 business days, and that after that you will file a complaint with the ' + where + ' insurance department and pursue the at-fault driver for the loss.', 'Date sent: ____________'].join('\n'),
-        ['Step 6. Complaint to the insurance department', 'No fair answer after 10 business days: file a complaint with the ' + where + ' department of insurance (it is free, and done on the department’s website). Attach your demand, the appraisal and everything the insurer sent. The insurer has to answer the department in writing.', 'Date filed: ____________'].join('\n'),
-        ['Step 7. If the insurer still says no', 'Your usual options' + (st ? ' in ' + st.n : '') + ':'].concat(opts.map((x) => '• ' + x), [st ? '• You generally have ' + st.dl + ' years from the accident to file suit in ' + st.n + '. Don’t let that date pass while you wait on the insurer.' : '',
-          '• The Small claims prep sheet in your portal lists what to bring.', 'An attorney licensed in your state can tell you which of these fits your claim. Many offer a free first consultation.']).filter(Boolean).join('\n'),
-        ['What insurers usually say, and how to answer', '“We don’t pay diminished value.” Ask them to put that in writing with the policy language or law they rely on. The claim is against their insured, who owes for the loss the accident caused; the repair bill is only part of it.',
-          '“The car was repaired properly, so there is no loss.” A proper repair doesn’t erase the accident from the vehicle’s history. Buyers pay less for a car with an accident on record, and the appraisal measures that difference from real market data.',
-          '“Our formula says the loss is smaller.” Ask for the calculation in writing. Formulas such as 17c cap the loss at a set percentage and then cut it for mileage; they don’t use sales of comparable vehicles. Your appraisal does.',
-          '“You haven’t sold the car, so you haven’t lost anything.” The value dropped on the day of the accident, whether or not you sell. You don’t need to sell the car to claim it.',
-          '“We need our own appraisal.” Agree, and ask for a copy of it. Compare its comparable vehicles with ours and answer in writing where they differ.',
-          '“This is our final offer.” Ask for it in writing with the reason. Then go to Step 5.',
-          'No answer at all. Follow Step 3, then Step 5. Keep every date.'].join('\n'),
-        ['Our money-back guarantee', 'Follow Steps 1 through 6 within the times shown, and keep proof of each one. If the insurer’s best written offer for your diminished value is under $599, or it denies the claim in writing, we refund what you paid us for the self-service appraisal.',
-          'To ask for the refund, email customerservice@estimateconsultants.com with: the insurer’s written denial or offer, your certified mail receipts, your emails and letters for each step, and your insurance department complaint. Upload them to your claim in the portal as you go and it’s already done.',
-          'It applies to claims against the at-fault driver’s insurer that are sent within your state’s deadline, where the facts you gave us about the vehicle and the accident were accurate. Going to court is not required. It does not promise that the insurer will pay or how much.'].join('\n'),
-        'Important\nThis guide is general information, not legal advice, and we are not a law firm. Insurance and court rules differ by state and change. Before you decide on a deadline, a complaint or a court filing, talk with an attorney licensed in your state.'];
+        ['Your claim', f.vehicle, 'Insurer: ' + (v.carrier || '________') + '   Claim: ' + (v.claim || '________'), 'Adjuster: ' + (v.adj || '________') + '   ' + (v.adjEmail || ''),
+          'Appraised diminished value: ' + (v.amount || '________')].join('\n'),
+        ['Where to send it', 'Certified mail, return receipt: ' + (v.addr || 'the claim office address on ' + ins + '’s letter to you') + '.', 'Email the same letter and appraisal to the adjuster the same day, claim number in the subject.']
+          .concat(car ? car.lines : ['No letter from the insurer? Call its claims number and ask for the mailing address and email for your claim.'], ['Keep the receipt, the return card and the email.']).join('\n'),
+        ['The steps', '1. Day 1: send the demand letter from your portal with our appraisal and the final repair invoice.',
+          '2. Wait 15 business days. Ask for every answer in writing.',
+          '3. No answer: send the follow-up letter, and call the adjuster, then the supervisor. Wait 10 business days.',
+          '4. Answer what they say, in writing, within 5 business days.',
+          '5. Still short or denied: send a final demand for ' + (v.amount || 'the appraised amount') + ' and give them 10 business days.',
+          '6. No fair answer: file a free complaint on the ' + where + ' insurance department’s website, with everything attached.'].join('\n'),
+        ['What they say, and your answer', '“We don’t pay diminished value.” Ask for that in writing, with the law or policy language they rely on.',
+          '“It was repaired properly.” A proper repair doesn’t remove the accident from the car’s history, and buyers pay less for it.',
+          '“Our formula says less.” Ask for the calculation. Formulas like 17c cap the loss; your appraisal uses comparable vehicles.',
+          '“You haven’t sold it.” The value dropped on the day of the accident. You don’t have to sell to claim it.',
+          '“This is our final offer.” Ask for it in writing with the reason, then go to step 5.'].join('\n'),
+        ['If they still say no' + (st ? ', in ' + st.n : '')].concat(opts, [st ? 'You generally have ' + st.dl + ' years from the accident to file suit. Don’t let that date pass while you wait.' : '', 'The small claims prep sheet in your portal lists what to bring.']).filter(Boolean).join('\n'),
+        ['Our money-back guarantee', 'Follow steps 1 to 6 on time and keep proof of each. If the insurer’s best written offer is under $599, or it denies the claim in writing, we refund what you paid for the self-service appraisal.',
+          'Email customerservice@estimateconsultants.com with the insurer’s written answer and your proof (uploads on your claim count). Going to court is not required. It applies to claims on the at-fault driver’s insurer sent within your state’s deadline, with accurate facts given to us. It is not a promise the insurer will pay.'].join('\n'),
+        'Not legal advice\nThis is general information and we are not a law firm. Rules differ by state. Talk with an attorney licensed in your state before a deadline, a complaint or a court filing.'];
     }
   },
   demand: {
@@ -944,7 +938,23 @@ function lettersBlock(f) {
   ${saved.map((x) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.name)}</span><span class="d">Saved ${esc(x.at)}</span></span><button class="btn ghost sm" type="button" data-saved="${esc(x.id)}">Download</button></div>`).join('')}</div>
   <p class="meta" style="margin-top:8px">General information, not legal advice.</p></section>`;
 }
-function letterHtml(title, parts, sheet) {
+// A sheet in the look of our reports (dark title band, numbered steps, boxed guarantee): used for the claim guide.
+function guideHtml(title, parts) {
+  const line = (t) => { const n = /^(\d)\.\s+(.*)$/.exec(t), q = /^(“[^”]+”)\s*(.*)$/.exec(t);
+    return n ? `<div class="st"><i>${n[1]}</i><span>${esc(n[2])}</span></div>` : q ? `<p><b>${esc(q[1])}</b> ${esc(q[2])}</p>` : `<p>${esc(t)}</p>`; };
+  const body = parts.map((t, k) => { const [h, ...r] = t.split('\n'), cls = /guarantee/i.test(h) ? 'sec box' : /legal advice/i.test(h) ? 'sec fine' : k === 0 ? 'sec top' : 'sec';
+    return `<div class="${cls}"><h2>${esc(h)}</h2>${r.map(line).join('')}</div>`; }).join('');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{margin:.5in}*{box-sizing:border-box}body{font:9.4pt/1.4 'Inter Tight',Inter,Arial,Helvetica,sans-serif;color:#141113;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.hd{background:#141113;color:#fff;border-radius:14px;padding:14px 20px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}.hd b{font-size:9pt;letter-spacing:.2em;font-weight:800}.hd h1{font-size:22pt;line-height:1.05;margin:8px 0 0;font-weight:800;letter-spacing:-.01em}.hd span{font-size:8.5pt;color:#c9c4c5;text-align:right}
+.sec{margin-top:10px;break-inside:avoid}.sec h2{font-size:8pt;letter-spacing:.16em;text-transform:uppercase;color:#6b6466;margin:0 0 5px;padding-bottom:4px;border-bottom:1px solid #e3dfdf;font-weight:800}.sec p{margin:0 0 3px}
+.top p:first-of-type{font-size:12.5pt;font-weight:800}.st{display:flex;gap:10px;align-items:flex-start;margin:0 0 5px}.st i{flex:none;width:19px;height:19px;border-radius:50%;background:#141113;color:#fff;font:800 9pt/19px Arial,sans-serif;text-align:center;font-style:normal}
+.box{background:#f6f3f2;border-radius:12px;padding:12px 16px;border-left:4px solid #141113}.box h2{border:0;color:#141113;padding:0}.fine{color:#6b6466;font-size:8.5pt}.fine h2{border:0;padding:0;margin-bottom:2px}
+.ft{margin-top:14px;padding-top:7px;border-top:1px solid #e3dfdf;font-size:8pt;color:#6b6466;display:flex;justify-content:space-between}</style></head><body>
+<div class="hd"><div><b>ESTIMATE CONSULTANTS</b><h1>${esc(title)}</h1></div><span>Self-service diminished value<br>${esc(todayStr())}</span></div>${body}
+<div class="ft"><span>Estimate Consultants · estimateconsultants.com</span><span>Questions? customerservice@estimateconsultants.com</span></div></body></html>`;
+}
+function letterHtml(title, parts, sheet, look) {
+  if (look === 'ec') return guideHtml(title, parts);
   const p = (t) => esc(t).replace(/\n/g, '<br>');
   const body = sheet ? parts.map((t) => { const [h, ...r] = t.split('\n'); return `<h2>${esc(h)}</h2><p>${p(r.join('\n'))}</p>`; }).join('') : parts.map((t) => `<p>${p(t)}</p>`).join('');
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{margin:.9in}body{font:11.5pt/1.55 Georgia,'Times New Roman',serif;color:#111;margin:0}h1{font:700 16pt Arial,Helvetica,sans-serif;margin:0 0 4px}h2{font:700 11pt Arial,Helvetica,sans-serif;margin:18px 0 4px}p{margin:0 0 12px}.ft{margin-top:28px;padding-top:8px;border-top:1px solid #ccc;font:8.5pt Arial,Helvetica,sans-serif;color:#666}</style></head><body>${sheet ? `<h1>${esc(title)}</h1>` : ''}${body}<div class="ft">Prepared with Estimate Consultants, estimateconsultants.com${sheet ? '. General information, not legal advice.' : ''}</div></body></html>`;
@@ -965,7 +975,7 @@ function openLetter(f, id, key) {
   $('ltbk').onclick = () => step(false);
   $('ltpr').onclick = () => {
     const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(fr);
-    fr.contentDocument.open(); fr.contentDocument.write(letterHtml(L.title, parts(), L.sheet)); fr.contentDocument.close();
+    fr.contentDocument.open(); fr.contentDocument.write(letterHtml(L.title, parts(), L.sheet, L.look)); fr.contentDocument.close();
     setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Couldn’t open printing on this device. Try Email it to me.'); } setTimeout(() => fr.remove(), 60000); }, 300);
   };
   const save = async (b, send) => {
@@ -1111,7 +1121,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { fetch(API, { m
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '38';
+const APP_V = '39';
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
