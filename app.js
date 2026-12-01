@@ -29,6 +29,15 @@ const FIRST = (() => {
     localStorage.setItem(k, JSON.stringify(f)); return f;
   } catch (e) { return {}; }
 })();
+// The value they just ran on our site (the free MarketTrue value links here with run, vin, miles and zip): kept 30 days
+// and saved on their account, so the office sees the value under their name and on their file.
+const RUN = (() => {
+  try {
+    const k = 'ec_run', vin = String(Q.get('vin') || '').toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, ''), run = String(Q.get('run') || '').replace(/[^\w-]/g, '').slice(0, 40);
+    if (run || vin.length === 17) { const r = { t: Date.now(), run, vin: vin.length === 17 ? vin : '', miles: String(Q.get('miles') || '').replace(/\D/g, '').slice(0, 7), zip: String(Q.get('zip') || '').replace(/\D/g, '').slice(0, 5), car: String(Q.get('vehicle') || '').slice(0, 80) }; localStorage.setItem(k, JSON.stringify(r)); return r; }
+    const old = JSON.parse(localStorage.getItem(k) || 'null'); return old && Date.now() - old.t < 30 * 864e5 ? old : {};
+  } catch (e) { return {}; }
+})();
 const FOUND = [['', 'Choose one (optional)'], ['google', 'Google search'], ['bing', 'Bing or Microsoft search'], ['ai', 'ChatGPT or another AI assistant'], ['ad', 'An online ad'], ['shop', 'A body shop or tow yard'], ['pro', 'A lawyer or insurance agent'], ['friend', 'A friend or family member'], ['social', 'Social media'], ['other', 'Something else']];
 const ARROW = '<span class="ar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
 const CHEV = '<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
@@ -127,7 +136,7 @@ function codeStep() {
     e.preventDefault(); if (val().length !== 6) { $('er').textContent = 'Enter all 6 digits.'; return; }
     const b = $('go'); busy(b, true); $('er').textContent = '';
     try {
-      const j = await call('p2_code_verify', { email: S.email, code: val(), remember: $('rm').checked });
+      const j = await call('p2_code_verify', { email: S.email, code: val(), remember: $('rm').checked, run: RUN });
       if (!j.ok) { $('er').textContent = j.message; ins.forEach((x) => { x.value = ''; }); ins[0].focus(); return; }
       S.token = j.token; store.set('ec_tok', j.token, $('rm').checked); S.account = j.account; S.files = j.files || []; snap.save();
       afterSignIn();
@@ -152,7 +161,7 @@ function profile() {
   <p class="err" id="er"></p><button class="btn red" id="go" type="submit">Continue ${ARROW}</button></form></div>`);
   $('f').onsubmit = async (e) => {
     e.preventDefault(); const b = $('go'); busy(b, true); $('er').textContent = '';
-    try { const j = await call('p2_profile', { name: $('nm').value, phone: $('ph').value }); if (!j.ok) { $('er').textContent = j.message; return; } S.account = j.account; snap.save(); afterSignIn(); }
+    try { const j = await call('p2_profile', { name: $('nm').value, phone: $('ph').value, first: FIRST, run: RUN }); if (!j.ok) { $('er').textContent = j.message; return; } S.account = j.account; snap.save(); afterSignIn(); }
     catch (err) { $('er').textContent = 'Couldn’t save. Try again.'; } finally { busy(b, false); }
   };
 }
@@ -1114,7 +1123,7 @@ function openFromHash() {
   if (lk && /^[a-f0-9]{32,64}$/.test(lk)) {
     loading('Signing you in');
     history.replaceState(null, '', location.pathname + location.hash);
-    try { const j = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'p2_code_verify', link: lk, remember: true }) }).then((x) => x.json());
+    try { const j = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'p2_code_verify', link: lk, remember: true, run: RUN }) }).then((x) => x.json());
       if (j.ok) { S.email = j.email; S.token = j.token; store.set('ec_tok', j.token, true); S.account = j.account; S.files = j.files || []; snap.save(); return openFromHash(); }
       S.email = ''; return signIn(j.message || 'That sign-in link expired. Please send a new code.');
     } catch (e) { return signIn('Couldn’t sign you in. Check your connection and try again.'); }
