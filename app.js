@@ -833,16 +833,16 @@ function photoCheck(img) {
 function shrink(img) { const max = 2000, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85).split(',')[1]; }
 // What a client can usually do if they don't accept (by the accident state), and a nudge to talk with an attorney.
 const OPTS = {
-  NC: ['Demand an appraisal, if fault isn’t in dispute and you’re more than $2,000 apart (or 25% of the car’s value, if that’s less). N.C. Gen. Stat. § 20-279.21(d1).', 'File in small claims court for up to $10,000.'],
-  SC: ['File in magistrate court for up to $7,500.', 'Ask about South Carolina’s property damage arbitration.'],
-  GA: ['Send a written settlement demand by certified mail. Under O.C.G.A. § 33-4-7, if the insurer doesn’t pay within 60 days and you later recover at least that amount, it can owe a penalty and attorney’s fees.', 'File in magistrate court for up to $15,000.'],
-  VA: ['File in the small claims division of general district court for up to $5,000.'],
-  TN: ['File in general sessions court, which handles civil cases up to $25,000.'],
-  FL: ['File in small claims court for up to $8,000.'],
-  TX: ['File in justice court for up to $20,000.']
+  NC: ['An appraisal may be available if fault isn’t in dispute and you’re more than $2,000 apart (or 25% of the car’s value, if that’s less). N.C. Gen. Stat. § 20-279.21(d1).', 'Small claims court handles claims up to $10,000.'],
+  SC: ['Magistrate court handles claims up to $7,500.', 'South Carolina’s property damage arbitration may also be available.'],
+  GA: ['Under O.C.G.A. § 33-4-7, if the insurer doesn’t pay within 60 days of a written settlement demand sent by certified mail, and you later recover at least that amount, it can owe a penalty and attorney’s fees.', 'Magistrate court handles claims up to $15,000.'],
+  VA: ['The small claims division of general district court handles claims up to $5,000.'],
+  TN: ['General sessions court handles civil cases up to $25,000.'],
+  FL: ['Small claims court handles claims up to $8,000.'],
+  TX: ['Justice court handles claims up to $20,000.']
 };
 function optionsBlock(f) {
-  const c = String(f.acc || '').toUpperCase(), stt = STATES[c], list = (OPTS[c] || ['File in small claims court against the at-fault driver. Your state court’s website lists the limit.']).slice();
+  const c = String(f.acc || '').toUpperCase(), stt = STATES[c], list = (OPTS[c] || ['Small claims court is available in every state. Your state court’s website lists the limit.']).slice();
   if (stt) list.push('You generally have ' + stt.dl + ' years from the accident to file suit.');
   return `<div class="note mt"><p style="margin:0 0 8px;color:#fff;font-weight:600">If you don’t accept${stt ? ', your usual options in ' + esc(stt.n) + ' are' : ', your usual options are'}:</p><ul style="margin:0;padding-left:18px">${list.map((x) => `<li style="margin:4px 0">${esc(x)}</li>`).join('')}</ul>
   <p style="margin:10px 0 0">An attorney can help you weigh these before you decide, and many offer a free first consultation. Our appraisal can be used in any of these.</p><p class="meta" style="margin:8px 0 0">General information, not legal advice.</p></div>`;
@@ -877,11 +877,8 @@ const CARRIERS = [
   { re: /state\s*farm/i, n: 'State Farm', phone: '800-732-5246', mail: 'State Farm Insurance, PO Box 680001, Dallas, TX 75368-0001 (its general mailing address).' },
   { re: /geico/i, n: 'GEICO', phone: '800-841-3000', mail: 'GEICO, PO Box 9506, Fredericksburg, VA 22403-9506 (auto correspondence).' },
   { re: /allstate/i, n: 'Allstate', phone: '800-255-7828', mail: 'Allstate Insurance Company, PO Box 660636, Dallas, TX 75266.' },
-  { re: /progressive/i, n: 'Progressive', phone: '800-776-4737', mail: 'No claims mailing address published. Use the address on its letter, or ask the adjuster.' },
   { re: /farmers/i, n: 'Farmers', phone: '800-435-7764', mail: 'Farmers Insurance Customer Service, 6301 Owensmouth Ave, Woodland Hills, CA 91367.' },
-  { re: /travelers/i, n: 'Travelers', phone: '800-252-4633', mail: 'No claims mailing address published. Use the address on its letter, or ask the adjuster.' },
-  { re: /liberty/i, n: 'Liberty Mutual', phone: '800-225-2467', mail: 'No claims mailing address published. Use the address on its letter, or ask the adjuster.' },
-  { re: /usaa/i, n: 'USAA', phone: '', mail: 'No claims mailing address published. Email the adjuster, or fax 800-531-8669 with the claim number on every page.' }
+  { re: /usaa/i, n: 'USAA', phone: '800-531-8722', mail: 'USAA Claims Service, PO Box 33490, San Antonio, TX 78265.' }
 ];
 const LETTERS = {
   guide: {
@@ -893,7 +890,7 @@ const LETTERS = {
     fields: () => [],
     body: (v, f) => {
       const c = String(f.acc || '').toUpperCase(), st = STATES[c], where = st ? st.n : 'your state', dept = 'the ' + where + ' insurance department';
-      const opts = (OPTS[c] || ['File in small claims court against the at-fault driver. Your state court’s website lists the limit and the filing fee.']).slice();
+      const opts = (OPTS[c] || ['Small claims court is available in every state. Your state court’s website lists the limit and the filing fee.']).slice();
       return [
         ['What to expect', 'Insurers often deny diminished value at first or make a low offer. That is common, and it is not the end of your claim. You have a report backed by real trade-in offers for your actual vehicle, not a formula.',
           'If the insurer sends its own appraisal or valuation, check:',
@@ -902,12 +899,12 @@ const LETTERS = {
           '• How it calculated the loss. Formulas such as “17c” cap the loss and cut it further for damage and mileage. Ask for the calculation in writing and compare it with the market data in your appraisal.'].join('\n'),
         ['The steps', '1. Send your demand. Mail the demand letter, our appraisal and the final repair invoice by certified mail, return receipt requested, to the claim office address on the insurer’s letter to you. Email the same documents to the adjuster the same day, with the claim number in the subject line.',
           '2. Wait 20 days. Give the insurer 20 days to answer in writing.',
-          '3. Follow up every 2–3 days for 2 weeks. Email and call the adjuster. If the adjuster doesn’t answer, ask for the supervisor. Ask for every answer, offer and denial in writing.',
+          '3. After the 20 days, follow up every 2–3 days for 2 weeks. If you have no answer, or no fair answer, by the end of the 20 days, email and call the adjuster. If the adjuster doesn’t answer, ask for the supervisor. Ask for every answer, offer and denial in writing.',
           '4. Keep a log of everything. Write down every call, email and letter: the date, the time, who you spoke with and what was said. Keep the certified mail receipts, the return cards and every email.',
-          '5. File a complaint with ' + dept + '. Do this before small claims court. Filing is free and online. Send the department all of your correspondence: the demand letter, the appraisal, the repair invoice, every letter, offer and denial from the insurer, your follow-up emails, your log and the certified mail receipts. The insurer has to answer the department in writing. Find the department at content.naic.org/state-insurance-departments.',
-          '6. If there is still no fair answer, go to court. ' + opts.join(' ') + (st ? ' You generally have ' + st.dl + ' years from the accident to file suit in ' + st.n + '. Don’t let that date pass while you wait.' : '') + ' The small claims prep sheet in your portal lists what to bring.'].join('\n'),
+          '5. File a complaint with ' + dept + '. The complaint comes before any court filing. Filing is free and online. Send the department all of your correspondence: the demand letter, the appraisal, the repair invoice, every letter, offer and denial from the insurer, your follow-up emails, your log and the certified mail receipts. The insurer has to answer the department in writing. Find the department at content.naic.org/state-insurance-departments.',
+          '6. If there is still no fair answer. Some owners consider small claims court against the at-fault driver. ' + opts.join(' ') + (st ? ' A suit in ' + st.n + ' generally has to be filed within ' + st.dl + ' years of the accident, so keep that date in mind while you wait.' : '') + ' Talk with an attorney licensed in your state before deciding. The small claims prep sheet in your portal lists what to bring.'].join('\n'),
         ['Major insurers', 'Use the claim office address on the insurer’s letter to you first. It goes straight to your claim. These are the claims phone numbers and the mailing addresses each insurer publishes:']
-          .concat(CARRIERS.map((x) => x.n + (x.phone ? ': ' + x.phone : '') + '. ' + x.mail)).join('\n'),
+          .concat(CARRIERS.map((x) => x.n + ': ' + x.phone + '. ' + x.mail)).join('\n'),
         ['What they say, and your answer', '“We don’t pay diminished value.” Ask for that in writing, with the law or policy language they rely on.',
           '“It was repaired properly.” A proper repair doesn’t remove the accident from the vehicle’s history, and buyers pay less for it.',
           '“Our formula says less.” Ask for the calculation. Your appraisal uses real trade-in offers and comparable vehicles.',
@@ -916,8 +913,8 @@ const LETTERS = {
         ['Your contact log'].concat(Array(8).fill('Date and time ________   Who ______________   Call, email or letter ______   What was said ______________________________')).join('\n'),
         // Kevin, Dec 4 2026: follow the guide's steps, then send the insurer's denial and the insurance department complaint to
         // receive the refund; it does not apply when the client recovers at least twice our fee.
-        ['Our money-back guarantee', 'Follow the steps in this guide. If the insurer denies your claim, or pays less than twice our fee, send us its written denial (or its final written offer) and the complaint you filed with ' + dept + ' (step 5), and we refund what you paid for the self-service appraisal.',
-          'It does not apply if you recover at least twice our fee ($598 for a $299 appraisal). Email both to customerservice@estimateconsultants.com. Going to court is not required. It is not a promise the insurer will pay.'].join('\n'),
+        ['Our money-back guarantee', 'Follow the steps in this guide. If the insurer denies your claim, or pays less than $598, send us its written denial (or its final written offer) and the complaint you filed with ' + dept + ' (step 5), and we refund what you paid for the self-service appraisal.',
+          'It does not apply if you recover $598 or more. Email both to customerservice@estimateconsultants.com. Going to court is not required. It is not a promise the insurer will pay.'].join('\n'),
         'Not legal advice\nThis is general information and we are not a law firm. Rules differ by state. Talk with an attorney licensed in your state before a deadline, a complaint or a court filing.'];
     }
   },
