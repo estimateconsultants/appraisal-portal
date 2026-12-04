@@ -871,43 +871,52 @@ const LT = (f) => f.letter || {};
 const fmt$ = (n) => { const v = Number(String(n || '').replace(/[^\d.]/g, '')); return v ? '$' + v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : ''; };
 const todayStr = () => new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const SELF = (f) => /self[- ]service/i.test(f.type || '');
-// What we could confirm about each insurer's claims office (checked Nov 30, 2026). The address on the insurer's own
-// claim letter always comes first: it is the office handling that claim. Insurers not listed get the general wording.
+// Major insurers' claims phone and the mailing address each one publishes on its own website (checked Dec 4, 2026); same list
+// as the guide sent with the appraisal. The address on the insurer's own letter always comes first.
 const CARRIERS = [
-  { re: /state\s*farm/i, n: 'State Farm', lines: ['Claims phone: 800-732-5246 (800-SF-CLAIM).', 'State Farm doesn’t publish one mailing address for claims. Use the claim office address printed on its letter to you, or call and ask for the mailing address and email for your claim number.'] },
-  { re: /geico/i, n: 'GEICO', lines: ['Claims phone: 800-841-3000.', 'GEICO’s mailing address depends on your state: geico.com/contact-us/mail lists it. The address on GEICO’s letter to you comes first.'] },
-  { re: /allstate/i, n: 'Allstate', lines: ['Claims phone: 800-255-7828.', 'Claims mail: Allstate Insurance Company, PO Box 660636, Dallas, TX 75266. If Allstate’s letter to you shows a different claim office address, use that one.'] },
-  { re: /progressive/i, n: 'Progressive', lines: ['Claims phone: 800-776-4737.', 'Progressive doesn’t publish one mailing address for claims. Use the claim office address printed on its letter to you, or call and ask for the mailing address and email for your claim number.'] }
+  { re: /state\s*farm/i, n: 'State Farm', phone: '800-732-5246', mail: 'State Farm Insurance, PO Box 680001, Dallas, TX 75368-0001 (its general mailing address).' },
+  { re: /geico/i, n: 'GEICO', phone: '800-841-3000', mail: 'GEICO, PO Box 9506, Fredericksburg, VA 22403-9506 (auto correspondence).' },
+  { re: /allstate/i, n: 'Allstate', phone: '800-255-7828', mail: 'Allstate Insurance Company, PO Box 660636, Dallas, TX 75266.' },
+  { re: /progressive/i, n: 'Progressive', phone: '800-776-4737', mail: 'No claims mailing address published. Use the address on its letter, or ask the adjuster.' },
+  { re: /farmers/i, n: 'Farmers', phone: '800-435-7764', mail: 'Farmers Insurance Customer Service, 6301 Owensmouth Ave, Woodland Hills, CA 91367.' },
+  { re: /travelers/i, n: 'Travelers', phone: '800-252-4633', mail: 'No claims mailing address published. Use the address on its letter, or ask the adjuster.' },
+  { re: /liberty/i, n: 'Liberty Mutual', phone: '800-225-2467', mail: 'No claims mailing address published. Use the address on its letter, or ask the adjuster.' },
+  { re: /usaa/i, n: 'USAA', phone: '', mail: 'No claims mailing address published. Email the adjuster, or fax 800-531-8669 with the claim number on every page.' }
 ];
 const LETTERS = {
   guide: {
-    title: 'Your claim guide', sub: 'Where to send your demand, how long to wait, what to say back, and our money-back guarantee.', sheet: true, look: 'ec',
+    title: 'Your claim guide', sub: 'What to expect, the steps to follow, insurers’ claims contacts, and our money-back guarantee.', sheet: true, look: 'ec',
     when: (f) => f.kind === 'dv' && SELF(f) && String(f.acc || '').toUpperCase() !== 'NC',   // North Carolina claims go to our appraisal clause service (see lettersBlock)
-    fields: (f) => [['carrier', 'The at-fault driver’s insurance company', LT(f).carrier], ['claim', 'Claim number', LT(f).claim], ['adj', 'Adjuster’s name', LT(f).adj], ['adjEmail', 'Adjuster’s email', ''],
-      ['addr', 'Mailing address on the insurer’s letter to you', ''], ['amount', 'Diminished value from your appraisal', fmt$(LT(f).dv)]],
+    // Same as the guide sent with the appraisal (main site lib/dvself-render.js). Kevin, Dec 4 2026: nothing to write in about
+    // the vehicle; major insurers' contacts; check the insurer's appraisal; send, wait 20 days, follow up every 2-3 days for 2
+    // weeks and keep a log; then the insurance department complaint with all the correspondence, before small claims.
+    fields: () => [],
     body: (v, f) => {
-      const c = String(f.acc || '').toUpperCase(), st = STATES[c], where = st ? st.n : 'your state', car = CARRIERS.find((x) => x.re.test(v.carrier || '')), ins = v.carrier || 'the insurer';
+      const c = String(f.acc || '').toUpperCase(), st = STATES[c], where = st ? st.n : 'your state', dept = 'the ' + where + ' insurance department';
       const opts = (OPTS[c] || ['File in small claims court against the at-fault driver. Your state court’s website lists the limit and the filing fee.']).slice();
       return [
-        ['Your claim', f.vehicle, 'Insurer: ' + (v.carrier || '________') + '   Claim: ' + (v.claim || '________'), 'Adjuster: ' + (v.adj || '________') + '   ' + (v.adjEmail || ''),
-          'Appraised diminished value: ' + (v.amount || '________')].join('\n'),
-        ['Where to send it', 'Certified mail, return receipt: ' + (v.addr || 'the claim office address on ' + ins + '’s letter to you') + '.', 'Email the same letter and appraisal to the adjuster the same day, claim number in the subject.']
-          .concat(car ? car.lines : ['No letter from the insurer? Call its claims number and ask for the mailing address and email for your claim.'], ['Keep the receipt, the return card and the email.']).join('\n'),
-        ['The steps', '1. Day 1: send the demand letter from your portal with our appraisal and the final repair invoice.',
-          '2. Wait 15 business days. Ask for every answer in writing.',
-          '3. No answer: send the follow-up letter, and call the adjuster, then the supervisor. Wait 10 business days.',
-          '4. Answer what they say, in writing, within 5 business days.',
-          '5. Still short or denied: send a final demand for ' + (v.amount || 'the appraised amount') + ' and give them 10 business days.',
-          '6. No fair answer: file a free complaint on the ' + where + ' insurance department’s website, with everything attached.'].join('\n'),
+        ['What to expect', 'Insurers often deny diminished value at first or make a low offer. That is common, and it is not the end of your claim. You have a report backed by real trade-in offers for your actual vehicle, not a formula.',
+          'If the insurer sends its own appraisal or valuation, check:',
+          '• Its comparable vehicles. Comps that have accidents on their own history make your loss look smaller. Ask for the vehicle history on each one.',
+          '• The rate per mile it used. A high mileage deduction lowers the value it starts from. Compare it with the rate in your appraisal.',
+          '• How it calculated the loss. Formulas such as “17c” cap the loss and cut it further for damage and mileage. Ask for the calculation in writing and compare it with the market data in your appraisal.'].join('\n'),
+        ['The steps', '1. Send your demand. Mail the demand letter, our appraisal and the final repair invoice by certified mail, return receipt requested, to the claim office address on the insurer’s letter to you. Email the same documents to the adjuster the same day, with the claim number in the subject line.',
+          '2. Wait 20 days. Give the insurer 20 days to answer in writing.',
+          '3. Follow up every 2–3 days for 2 weeks. Email and call the adjuster. If the adjuster doesn’t answer, ask for the supervisor. Ask for every answer, offer and denial in writing.',
+          '4. Keep a log of everything. Write down every call, email and letter: the date, the time, who you spoke with and what was said. Keep the certified mail receipts, the return cards and every email.',
+          '5. File a complaint with ' + dept + '. Do this before small claims court. Filing is free and online. Send the department all of your correspondence: the demand letter, the appraisal, the repair invoice, every letter, offer and denial from the insurer, your follow-up emails, your log and the certified mail receipts. The insurer has to answer the department in writing. Find the department at content.naic.org/state-insurance-departments.',
+          '6. If there is still no fair answer, go to court. ' + opts.join(' ') + (st ? ' You generally have ' + st.dl + ' years from the accident to file suit in ' + st.n + '. Don’t let that date pass while you wait.' : '') + ' The small claims prep sheet in your portal lists what to bring.'].join('\n'),
+        ['Major insurers', 'Use the claim office address on the insurer’s letter to you first. It goes straight to your claim. These are the claims phone numbers and the mailing addresses each insurer publishes:']
+          .concat(CARRIERS.map((x) => x.n + (x.phone ? ': ' + x.phone : '') + '. ' + x.mail)).join('\n'),
         ['What they say, and your answer', '“We don’t pay diminished value.” Ask for that in writing, with the law or policy language they rely on.',
-          '“It was repaired properly.” A proper repair doesn’t remove the accident from the car’s history, and buyers pay less for it.',
-          '“Our formula says less.” Ask for the calculation. Formulas like 17c cap the loss; your appraisal uses comparable vehicles.',
+          '“It was repaired properly.” A proper repair doesn’t remove the accident from the vehicle’s history, and buyers pay less for it.',
+          '“Our formula says less.” Ask for the calculation. Your appraisal uses real trade-in offers and comparable vehicles.',
           '“You haven’t sold it.” The value dropped on the day of the accident. You don’t have to sell to claim it.',
           '“This is our final offer.” Ask for it in writing with the reason, then go to step 5.'].join('\n'),
-        ['If they still say no' + (st ? ', in ' + st.n : '')].concat(opts, [st ? 'You generally have ' + st.dl + ' years from the accident to file suit. Don’t let that date pass while you wait.' : '', 'The small claims prep sheet in your portal lists what to bring.']).filter(Boolean).join('\n'),
+        ['Your contact log'].concat(Array(8).fill('Date and time ________   Who ______________   Call, email or letter ______   What was said ______________________________')).join('\n'),
         // Kevin, Dec 4 2026: follow the guide's steps, then send the insurer's denial and the insurance department complaint to
         // receive the refund; it does not apply when the client recovers at least twice our fee.
-        ['Our money-back guarantee', 'Follow the steps in this guide. If the insurer denies your claim, or pays less than twice our fee, send us its written denial (or its final written offer) and the complaint you filed with the ' + where + ' insurance department (step 6), and we refund what you paid for the self-service appraisal.',
+        ['Our money-back guarantee', 'Follow the steps in this guide. If the insurer denies your claim, or pays less than twice our fee, send us its written denial (or its final written offer) and the complaint you filed with ' + dept + ' (step 5), and we refund what you paid for the self-service appraisal.',
           'It does not apply if you recover at least twice our fee ($598 for a $299 appraisal). Email both to customerservice@estimateconsultants.com. Going to court is not required. It is not a promise the insurer will pay.'].join('\n'),
         'Not legal advice\nThis is general information and we are not a law firm. Rules differ by state. Talk with an attorney licensed in your state before a deadline, a complaint or a court filing.'];
     }
