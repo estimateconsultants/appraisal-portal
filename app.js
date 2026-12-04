@@ -905,8 +905,10 @@ const LETTERS = {
           '“You haven’t sold it.” The value dropped on the day of the accident. You don’t have to sell to claim it.',
           '“This is our final offer.” Ask for it in writing with the reason, then go to step 5.'].join('\n'),
         ['If they still say no' + (st ? ', in ' + st.n : '')].concat(opts, [st ? 'You generally have ' + st.dl + ' years from the accident to file suit. Don’t let that date pass while you wait.' : '', 'The small claims prep sheet in your portal lists what to bring.']).filter(Boolean).join('\n'),
-        ['Our money-back guarantee', 'Follow steps 1 to 6 on time and keep proof of each. If the insurer’s best written offer is under $599, or it denies the claim in writing, we refund what you paid for the self-service appraisal.',
-          'Email customerservice@estimateconsultants.com with the insurer’s written answer and your proof (uploads on your claim count). Going to court is not required. It applies to claims on the at-fault driver’s insurer sent within your state’s deadline, with accurate facts given to us. It is not a promise the insurer will pay.'].join('\n'),
+        // Kevin, Dec 4 2026: follow the guide's steps, then send the insurer's denial and the insurance department complaint to
+        // receive the refund; it does not apply when the client recovers at least twice our fee.
+        ['Our money-back guarantee', 'Follow the steps in this guide. If the insurer denies your claim, or pays less than twice our fee, send us its written denial (or its final written offer) and the complaint you filed with the ' + where + ' insurance department (step 6), and we refund what you paid for the self-service appraisal.',
+          'It does not apply if you recover at least twice our fee ($598 for a $299 appraisal). Email both to customerservice@estimateconsultants.com. Going to court is not required. It is not a promise the insurer will pay.'].join('\n'),
         'Not legal advice\nThis is general information and we are not a law firm. Rules differ by state. Talk with an attorney licensed in your state before a deadline, a complaint or a court filing.'];
     }
   },
