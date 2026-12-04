@@ -871,14 +871,10 @@ const LT = (f) => f.letter || {};
 const fmt$ = (n) => { const v = Number(String(n || '').replace(/[^\d.]/g, '')); return v ? '$' + v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : ''; };
 const todayStr = () => new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const SELF = (f) => /self[- ]service/i.test(f.type || '');
-// Major insurers' claims phone and the mailing address each one publishes on its own website (checked Dec 4, 2026); same list
-// as the guide sent with the appraisal. The address on the insurer's own letter always comes first.
+// Mailing addresses an insurer itself publishes for claims mail (checked Dec 4, 2026); same as the guide sent with the
+// appraisal. Only USAA publishes one; everyone else uses the claim office address on the insurer's letter.
 const CARRIERS = [
-  { re: /state\s*farm/i, n: 'State Farm', phone: '800-732-5246', mail: 'State Farm Insurance, PO Box 680001, Dallas, TX 75368-0001 (its general mailing address).' },
-  { re: /geico/i, n: 'GEICO', phone: '800-841-3000', mail: 'GEICO, PO Box 9506, Fredericksburg, VA 22403-9506 (auto correspondence).' },
-  { re: /allstate/i, n: 'Allstate', phone: '800-255-7828', mail: 'Allstate Insurance Company, PO Box 660636, Dallas, TX 75266.' },
-  { re: /farmers/i, n: 'Farmers', phone: '800-435-7764', mail: 'Farmers Insurance Customer Service, 6301 Owensmouth Ave, Woodland Hills, CA 91367.' },
-  { re: /usaa/i, n: 'USAA', phone: '800-531-8722', mail: 'USAA Claims Service, PO Box 33490, San Antonio, TX 78265.' }
+  { re: /usaa/i, n: 'USAA', mail: 'USAA Claims Service, PO Box 33490, San Antonio, TX 78265' }
 ];
 const LETTERS = {
   guide: {
@@ -903,8 +899,8 @@ const LETTERS = {
           '4. Keep a log of everything. Write down every call, email and letter: the date, the time, who you spoke with and what was said. Keep the certified mail receipts, the return cards and every email.',
           '5. File a complaint with ' + dept + '. The complaint comes before any court filing. Filing is free and online. Send the department all of your correspondence: the demand letter, the appraisal, the repair invoice, every letter, offer and denial from the insurer, your follow-up emails, your log and the certified mail receipts. The insurer has to answer the department in writing. Find the department at content.naic.org/state-insurance-departments.',
           '6. If there is still no fair answer. Some owners consider small claims court against the at-fault driver. ' + opts.join(' ') + (st ? ' A suit in ' + st.n + ' generally has to be filed within ' + st.dl + ' years of the accident, so keep that date in mind while you wait.' : '') + ' Talk with an attorney licensed in your state before deciding. The small claims prep sheet in your portal lists what to bring.'].join('\n'),
-        ['Major insurers', 'Use the claim office address on the insurer’s letter to you first. It goes straight to your claim. These are the claims phone numbers and the mailing addresses each insurer publishes:']
-          .concat(CARRIERS.map((x) => x.n + ': ' + x.phone + '. ' + x.mail)).join('\n'),
+        ['Where to mail it', 'Mail your demand to the claim office address printed on the insurer’s letters to you. It goes straight to the office handling your claim. If you can’t find it, call the insurer’s claims number and ask the adjuster for the mailing address and email for your claim number.']
+          .concat(CARRIERS.map((x) => x.n + ' publishes this claims address: ' + x.mail + '.')).join('\n'),
         ['What they say, and your answer', '“We don’t pay diminished value.” Ask for that in writing, with the law or policy language they rely on.',
           '“It was repaired properly.” A proper repair doesn’t remove the accident from the vehicle’s history, and buyers pay less for it.',
           '“Our formula says less.” Ask for the calculation. Your appraisal uses real trade-in offers and comparable vehicles.',
@@ -913,8 +909,8 @@ const LETTERS = {
         ['Your contact log'].concat(Array(8).fill('Date and time ________   Who ______________   Call, email or letter ______   What was said ______________________________')).join('\n'),
         // Kevin, Dec 4 2026: follow the guide's steps, then send the insurer's denial and the insurance department complaint to
         // receive the refund; it does not apply when the client recovers at least twice our fee.
-        ['Our money-back guarantee', 'Follow the steps in this guide. If the insurer denies your claim, or pays less than $598, send us its written denial (or its final written offer) and the complaint you filed with ' + dept + ' (step 5), and we refund what you paid for the self-service appraisal.',
-          'It does not apply if you recover $598 or more. Email both to customerservice@estimateconsultants.com. Going to court is not required. It is not a promise the insurer will pay.'].join('\n'),
+        ['Our money-back guarantee', 'Follow the steps in this guide. If the insurer denies your claim, or pays less than $598, send us its written denial (or its final written offer) the complaint you filed with ' + dept + ' (step 5), and the department’s response once it has concluded your complaint, and we refund what you paid for the self-service appraisal.',
+          'It does not apply if you recover $598 or more. Email them to customerservice@estimateconsultants.com. Going to court is not required. It is not a promise the insurer will pay.'].join('\n'),
         'Not legal advice\nThis is general information and we are not a law firm. Rules differ by state. Talk with an attorney licensed in your state before a deadline, a complaint or a court filing.'];
     }
   },
