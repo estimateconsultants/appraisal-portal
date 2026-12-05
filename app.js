@@ -1089,12 +1089,13 @@ $('meBtn').onclick = () => {
 
 // Back from paying: confirm it, then show the claim with the receipt and the next step, documents unlocked.
 async function paidBack(fileId, invId, sid) {
-  loading('Confirming your payment');
+  loading('Confirming your payment and getting your documents ready');
   try { const j = await call('p2_pay_check', { fileId, invId, s: sid }); history.replaceState(null, '', location.pathname + '#' + fileId);
     if (j.files) { S.files = j.files; snap.save(); } else { const m = await call('p2_me'); if (m.ok) { S.account = m.account; S.files = m.files || []; snap.save(); } }
     // A confirmed payment is counted once for the ad report (the address is cleaned above, so a refresh doesn't count it again).
     if (j.paid && window.ecAdPurchase) { try { const f0 = (S.files || []).find((f) => f.fileId === fileId), iv = f0 && (f0.invoices || []).find((x) => String(x.id) === String(invId)); const amt = Math.round(Number(iv && iv.cents) || 0) / 100; if (amt > 0) window.ecAdPurchase(invId, amt, 'portal'); } catch (e) {} }
-    $('meBtn').hidden = false; claim(fileId); toast(j.paid ? 'Payment received. Thank you. Your receipt is under Payments.' : 'We’re still confirming your payment. It will show here shortly.', 6000);
+    $('meBtn').hidden = false; claim(fileId); const f1 = (S.files || []).find((f) => f.fileId === fileId), hasDocs = !!(f1 && (f1.docs || f1.shared || []).length);
+    toast(j.paid ? (hasDocs ? 'Payment received. Thank you. Your documents are below and in your email.' : 'Payment received. Thank you. Your receipt is under Payments.') : 'We’re still confirming your payment. It will show here shortly.', 6000);
   } catch (e) { history.replaceState(null, '', location.pathname + '#' + fileId); afterSignIn(); toast('We’re still confirming your payment. It will show here shortly.', 6000); }
 }
 // Opens the claim (and item) named in the address, e.g. #EC-2026-0123:u3 from an update email.
@@ -1132,6 +1133,22 @@ function openFromHash() {
       S.email = ''; return signIn(j.message || 'That sign-in link expired. Please send a new code.');
     } catch (e) { return signIn('Couldn’t sign you in. Check your connection and try again.'); }
   }
+  // Back from paying while signed out (another device, or an emailed card link): the paid Stripe session opens the claim page
+  // once, with the documents that waited on the payment (Kevin, Dec 4 2026: "receive them on the screen right after they pay").
+  const pf0 = Q.get('paid'), ps0 = Q.get('s') || '';
+  if (!S.token && pf0 && /^cs_(test|live)_[A-Za-z0-9]+$/.test(ps0)) {
+    loading('Confirming your payment and getting your documents ready');
+    try {
+      const j = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'p2_paydone', session: ps0 }) }).then((x) => x.json());
+      const lk0 = j && j.link ? (/[?&]login=([a-f0-9]+)/.exec(j.link) || [])[1] : '';
+      if (lk0) {
+        const v = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'p2_code_verify', link: lk0, remember: true, run: RUN }) }).then((x) => x.json());
+        if (v.ok) { S.email = v.email; S.token = v.token; store.set('ec_tok', v.token, true); S.account = v.account; S.files = v.files || []; snap.save(); history.replaceState(null, '', location.pathname + '#' + pf0); $('meBtn').hidden = false; claim(pf0); toast('Payment received. Thank you. Your documents are below and in your email.', 7000); return; }
+      }
+    } catch (e) {}
+    history.replaceState(null, '', location.pathname + '#' + pf0);
+    return signIn('Payment received. Thank you. Sign in with your email to see your documents.');
+  }
   if (!S.token) return signIn();
   const paidF = Q.get('paid'), paidI = Q.get('pinv') || Q.get('inv');
   if (paidF && paidI) return paidBack(paidF, paidI, Q.get('s') || '');
@@ -1155,7 +1172,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { fetch(API, { m
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '43';
+const APP_V = '48';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
