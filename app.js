@@ -169,13 +169,13 @@ function profile() {
 }
 
 // ---------- claim setup ----------
-// Where an appraisal clause claim usually ends up: about 40% to 60% of the way from the insurer's value to ours
+// Where an appraisal clause claim usually ends up: about 35% to 58% of the way from the insurer's value to ours
 // (the same rule the website's tools use). Rounded to $100. null when our value isn't above theirs.
 function settleRange(offer, value) {
   offer = Number(offer) || 0; value = Number(value) || 0; const gap = value - offer;
   if (!(offer > 0) || !(gap > 0)) return null;
   const r = (x) => Math.round(x / 100) * 100;
-  return { low: r(offer + 0.4 * gap), high: r(offer + 0.6 * gap) };
+  return { low: r(offer + 0.35 * gap), high: r(offer + 0.58 * gap) };
 }
 const MT_EMBED = 'https://www.estimateconsultants.com/embed/markettrue.html';
 const MT_MARK = '<span class="mtm"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mtgx" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff4f2e"/><stop offset=".5" stop-color="#d9b56a"/><stop offset="1" stop-color="#3ddc84"/></linearGradient></defs><circle cx="32" cy="32" r="29" fill="#151213" stroke="rgba(255,255,255,.16)" stroke-width="1.5"/><path d="M13 42a21 21 0 1 1 38 0" fill="none" stroke="url(#mtgx)" stroke-width="6" stroke-linecap="round"/><path d="M32 38L45 22" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="38" r="4.5" fill="#3ddc84"/></svg><span class="mtw" role="img" aria-label="MarketTrue Market Value"><span><b>Market</b><i>True</i></span><small>Market Value</small></span></span>';
@@ -187,7 +187,7 @@ function expectHtml(x) {
     <p class="meta">Before tax and fees. Our estimate, not a promise.</p></div><p class="exp-how">The two values it sits between</p>` : ''}
   <div class="exp-row"><div><p class="meta">The insurer’s value</p><p class="num">${money(x.offer)}</p><p class="meta">Before tax and fees</p></div><div class="exp-mt">${MT_MARK}<p class="num ok">${money(x.value)}</p><p class="meta">Our appraised value, before tax and fees</p></div></div>
   ${gap > 0 ? `<p class="exp-gap">Our value is <b>${money(gap)}</b> above the insurer’s.</p>` : ''}</div>
-  ${rg ? `<p class="upd" style="margin-top:16px">Under the appraisal clause, each side names an appraiser and the two agree on the value, with an umpire if they can’t. These claims usually end up about 40% to 60% of the way from the insurer’s value to ours.</p><p class="upd" style="margin-top:10px">This is our value for a car with a clean title, no earlier accidents or damage, and normal wear. The certified appraisal can come out higher or lower once we check the title, the vehicle history, the options and the condition.</p><div class="exp-note"><p class="exp-nt">If our review lowers the value</p><p class="upd">If our review lowers the value shown here, we’ll tell you the new value and why before we finalize the appraisal. If you choose not to go ahead then, we refund what you paid.</p></div>`
+  ${rg ? `<p class="upd" style="margin-top:16px">Under the appraisal clause, each side names an appraiser and the two agree on the value, with an umpire if they can’t. These claims usually end up about 35% to 58% of the way from the insurer’s value to ours.</p><p class="upd" style="margin-top:10px">This is our value for a car with a clean title, no earlier accidents or damage, and normal wear. The certified appraisal can come out higher or lower once we check the title, the vehicle history, the options and the condition.</p><div class="exp-note"><p class="exp-nt">If our review lowers the value</p><p class="upd">If our review lowers the value shown here, we’ll tell you the new value and why before we finalize the appraisal. If you choose not to go ahead then, we refund what you paid.</p></div>`
     : '<p class="upd" style="margin-top:16px">Our appraised value isn’t above the insurer’s value, so the appraisal clause is unlikely to raise your offer. You can still continue if you want a certified appraisal.</p>'}`;
 }
 function startSetup(type, pre) {
