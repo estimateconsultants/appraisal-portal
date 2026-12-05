@@ -898,7 +898,7 @@ const LETTERS = {
           '3. After the 20 days, follow up every 2–3 days for 2 weeks. If you have no answer, or no fair answer, by the end of the 20 days, email and call the adjuster. If the adjuster doesn’t answer, ask for the supervisor. Ask for every answer, offer and denial in writing.',
           '4. Keep a log of everything. Write down every call, email and letter: the date, the time, who you spoke with and what was said. Keep the certified mail receipts, the return cards and every email.',
           '5. File a complaint with ' + dept + '. The complaint comes before any court filing. Filing is free and online. Send the department all of your correspondence: the demand letter, the appraisal, the repair invoice, every letter, offer and denial from the insurer, your follow-up emails, your log and the certified mail receipts. The insurer has to answer the department in writing. Find the department at content.naic.org/state-insurance-departments.',
-          '6. If there is still no fair answer. Some owners consider small claims court against the at-fault driver. ' + opts.join(' ') + (st ? ' A suit in ' + st.n + ' generally has to be filed within ' + st.dl + ' years of the accident, so keep that date in mind while you wait.' : '') + ' Talk with an attorney licensed in your state before deciding. The small claims prep sheet in your portal lists what to bring.'].join('\n'),
+          '6. If there is still no fair answer. Some owners consider small claims court against the at-fault driver. ' + opts.join(' ') + (st ? ' A suit in ' + st.n + ' generally has to be filed within ' + st.dl + ' years of the accident, so keep that date in mind while you wait.' : '') + ' ' + (function () { const m = /(?:claims|cases) up to (\$[\d,]+)/.exec(opts.join(' ')); return 'If the diminished value in your appraisal is more than ' + (m ? 'the ' + m[1] + ' limit' : 'your state’s small claims limit') + ', that court can’t award all of it: consult an attorney licensed in your state about your options before you file anything.'; })() + ' Under the limit too, talk with an attorney licensed in your state before deciding. The small claims prep sheet in your portal lists what to bring.'].join('\n'),
         ['Where to mail it', 'Mail your demand to the claim office address printed on the insurer’s letters to you. It goes straight to the office handling your claim. If you can’t find it, call the insurer’s claims number and ask the adjuster for the mailing address and email for your claim number.']
           .concat(CARRIERS.map((x) => x.n + ' publishes this claims address: ' + x.mail + '.')).join('\n'),
         ['What they say, and your answer', '“We don’t pay diminished value.” Ask for that in writing, with the law or policy language they rely on.',
@@ -1101,7 +1101,8 @@ async function paidBack(fileId, invId, sid) {
 // Opens the claim (and item) named in the address, e.g. #EC-2026-0123:u3 from an update email.
 function openFromHash() {
   const h = (location.hash || '').slice(1).split(':')[0];
-  if (h && S.files.some((f) => f.fileId === h) && (S.account || {}).name) { $('meBtn').hidden = false; const a = S.account; $('meBtn').textContent = (a.name || a.email || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase(); return claim(h); }
+  if (h && S.files.some((f) => f.fileId === h)) {   // a link to a claim opens it, even before the profile is filled in (a client back from paying sees the documents first)
+     $('meBtn').hidden = false; const a = S.account || {}; $('meBtn').textContent = (a.name || a.email || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase(); return claim(h); }
   afterSignIn();
 }
 // ---------- start ----------
@@ -1172,7 +1173,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { fetch(API, { m
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '48';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '49';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
