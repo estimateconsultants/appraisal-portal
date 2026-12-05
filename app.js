@@ -8,6 +8,9 @@ const ZIPR = [[5,5,'NY'],[10,27,'MA'],[28,29,'RI'],[30,38,'NH'],[39,49,'ME'],[50
 const TYPES = [['dv','Diminished value','The value your car lost after an accident someone else caused',1],['ncdv','North Carolina appraisal','Diminished value through the NC appraisal process, NC cars only',1],['tl','Total loss','The insurer’s total loss offer looks too low',1],
   ['estate','Estate or probate','A vehicle’s value for an estate'],['divorce','Divorce','A vehicle’s value for a settlement'],['bank','Bank or lender','Value for a loan or collateral'],['irs','IRS donation','Value for a donated vehicle'],['classic','Classic or exotic','Collector, exotic and custom vehicles'],['equip','Heavy equipment','Construction and farm equipment'],['rv','RV or camper','Motorhomes, campers and trailers']];
 const DVT = { dv: 1, dvself: 1, ncdv: 1 };
+// When the state rules were last checked (set once the server's table loads). Declared up here: a saved claim setup can
+// reopen on its last screen before the rest of this file has run.
+let RULES_CHECKED = '';
 // Contributory negligence: any fault by the driver bars a claim against the other driver (accident state decides).
 const CONTRIB = { AL: 1, MD: 1, NC: 1, VA: 1, DC: 1 };
 // Underinsured coverage that pays for vehicle damage, checked against each state's statute (Nov 2026).
@@ -1182,7 +1185,6 @@ function openFromHash() {
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 // The state rules come from one table on the server (the copy above is only a fallback while it loads).
-let RULES_CHECKED = '';
 (async () => { try { const j = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: '{"action":"p2_rules_all"}' }).then((r) => r.json());
   if (j && j.ok && j.states && Object.keys(j.states).length > 40) { Object.keys(STATES).forEach((k) => { if (!j.states[k]) delete STATES[k]; }); Object.assign(STATES, j.states); Object.keys(UNDER_OK).forEach((k) => delete UNDER_OK[k]); Object.assign(UNDER_OK, j.underOk || {}); RULES_CHECKED = j.checked || ''; } } catch (e) {} })();
 // Errors on the client's screen are reported (no personal details: the message, the screen and the version).
@@ -1191,7 +1193,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { fetch(API, { m
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '51';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '52';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
