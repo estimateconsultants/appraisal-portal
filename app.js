@@ -139,7 +139,9 @@ function codeStep() {
       const j = await call('p2_code_verify', { email: S.email, code: val(), remember: $('rm').checked, run: RUN });
       if (!j.ok) { $('er').textContent = j.message; ins.forEach((x) => { x.value = ''; }); ins[0].focus(); return; }
       S.token = j.token; store.set('ec_tok', j.token, $('rm').checked); S.account = j.account; S.files = j.files || []; snap.save();
-      afterSignIn();
+      // A client who opened a link to their claim (e.g. #EC-2026-0082 from "Your appraisal is complete") lands on that claim
+      // after signing in, with its invoice and documents, not on the account home (Kevin, Dec 4 2026).
+      openFromHash();
     } catch (err) { $('er').textContent = 'Couldn’t check the code. Try again.'; } finally { busy(b, false); }
   };
 }
@@ -1128,6 +1130,18 @@ function openFromHash() {
       else toast(j.message || 'This link has expired.', 7000);
     } catch (e) {}
   }
+  // A personal link from a client email ("Your appraisal is complete", a new document or payment): ?k=<key>#<claim> opens
+  // that claim with no sign-in, with its payment and documents (Kevin, Dec 4 2026: "the link is just to him, he shouldn't
+  // have to log in or anything"). A key that has expired falls back to the email sign-in.
+  const ck = Q.get('k');
+  if (ck && /^[A-Za-z0-9_.-]{20,600}$/.test(ck)) {
+    loading('Opening your claim');
+    history.replaceState(null, '', location.pathname + location.hash);
+    try { const j = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'p2_code_verify', claimKey: ck, remember: true, run: RUN }) }).then((x) => x.json());
+      if (j.ok) { S.email = j.email; S.token = j.token; store.set('ec_tok', j.token, true); S.account = j.account; S.files = j.files || []; snap.save(); return openFromHash(); }
+      if (!S.token) return signIn(j.message || 'This link has expired. Enter your email and we\u2019ll send you a sign-in code.');
+    } catch (e) { if (!S.token) return signIn('Couldn\u2019t open your claim. Check your connection and try again.'); }
+  }
   // One-tap sign-in link from the code email.
   const lk = Q.get('login');
   if (lk && /^[a-f0-9]{32,64}$/.test(lk)) {
@@ -1177,7 +1191,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { fetch(API, { m
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '50';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '51';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
