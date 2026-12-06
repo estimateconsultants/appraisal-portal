@@ -1,4 +1,10 @@
 {
+  "rewrites": [
+    {
+      "source": "/api/p2",
+      "destination": "https://office.estimateconsultants.com/api/portal"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
