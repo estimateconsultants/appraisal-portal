@@ -15,7 +15,16 @@ The page has two servers. Clients whose file lives in the office app are served 
   `p2_where`. `here`: the whole session uses the office app, remembered as `ec_srv=office` next to the token (same
   storage, removed with it). `not_here`, an error or no answer in 6 seconds: the Apps Script. A session never mixes the
   two; a signed-out client is asked again at the next sign-in.
-- Always the Apps Script: the staff preview (`?view=`), invites (`?inv=`), back from paying signed out (`?paid&s=`).
+- Claim links carry their server in their shape (office: 43 letters, digits, - and _; Apps Script: always a "."), so a
+  claim link is never sent to the other server, not even to ask.
+- The ping, the state rules and error reports go to the session's server; before sign-in, to the server of the link in
+  the address (`?k=`, `?login=`), else (a new visitor, nothing personal) the Apps Script.
+- Always the Apps Script, on purpose: the staff preview (`?view=`) and invites (`?inv=`) are made by the current app, and
+  only its embedded checkout sends a client back here signed out (`?paid&s=`). None carries an office client's email,
+  token or claim link.
+- One case can still reach the Apps Script with an email: a new sign-in whose `p2_where` gets no answer (office app down
+  or over 6 seconds) goes to the Apps Script as before (the milestone 5 rule).
+- The signed agreement is one row; with the office app it opens the signed copy (`agreement.docId`, v56).
 - Uploads over 3 MB go to the office app in parts and come back in parts (the office app's size per request); the rest
   of the page sees one request and one answer.
 - No screen changed. Office-app files pay on the website's card page (the invoice's pay link) instead of the embedded

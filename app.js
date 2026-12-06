@@ -123,20 +123,40 @@ async function officeSend(payload) {
   return j;
 }
 // The session's server for this request. Signed out, the first question decides (and is asked again for a new email).
+// Claim links carry their server in their shape: the office app's are 43 letters, digits, - and _; the Apps Script's
+// always have a "." in them. So a claim link is never sent to the other server, not even to ask.
+const OFFICE_KEY = /^[A-Za-z0-9_-]{43}$/;
+const keyServer = (k) => (OFFICE_KEY.test(String(k || '')) ? 'office' : 'gas');
+// Requests with nothing personal that a page sends before anyone signs in (the wake-up ping, the state rules, error
+// reports): they go to the server of the session this page is opening, so an office-app client's page never talks to
+// the Apps Script. A personal link in the address decides it; with none, a new visitor: the Apps Script, as before.
+let BOOT = null;
+function bootServer() {
+  if (!BOOT) {
+    const k = Q.get('k'), lk = Q.get('login');
+    BOOT = S.token ? Promise.resolve(SRV) : k && /^[A-Za-z0-9_.-]{20,600}$/.test(k) ? Promise.resolve(keyServer(k)) : lk && /^[a-f0-9]{32,64}$/.test(lk) ? pick({ link: lk }) : Promise.resolve('gas');
+  }
+  return BOOT;
+}
 async function route(payload) {
   const a = payload.action;
+  // Left on the Apps Script on purpose: the staff preview and invites are made by the current app, and only its
+  // embedded checkout sends a client back here signed out (?paid&s=); none carries an office client's email or token.
   if (VIEW || /^(p2_view|p2_invite|p2_paydone)$/.test(a)) return 'gas';
+  if (a === 'p2_code_verify' && payload.claimKey) return keyServer(payload.claimKey);
+  if (/^(p2_ping|p2_rules_all|p2_err)$/.test(a)) return S.token ? SRV : bootServer();
   if (!S.token && a === 'p2_code_request') return pick({ email: String(payload.email || '').trim().toLowerCase() });
-  if (!S.token && a === 'p2_code_verify') return payload.claimKey ? pick({ claimKey: payload.claimKey }) : payload.link ? pick({ link: payload.link }) : pick({ email: String(payload.email || '').trim().toLowerCase() });
-  if (a === 'p2_code_verify' && payload.claimKey) return pick({ claimKey: payload.claimKey });
+  if (!S.token && a === 'p2_code_verify') return payload.link ? pick({ link: payload.link }) : pick({ email: String(payload.email || '').trim().toLowerCase() });
   return SRV;
 }
 async function send(payload) {
   const srv = await route(payload);
   if (srv !== 'office') return post('gas', payload);
+  if (payload.action === 'p2_code_verify' && payload.claimKey) SRV = 'office';
   const j = await officeSend(payload);
-  // A client the office app does not serve (yet) when the session starts: the Apps Script, as before.
-  if (j && j.reason === 'not_here' && !S.token) { SRV = 'gas'; return post('gas', payload); }
+  // A client the office app does not serve (yet) when the session starts: the Apps Script, as before (never with an
+  // office-app claim link, and never with an office-app session's token).
+  if (j && j.reason === 'not_here' && !S.token && !payload.claimKey && /^(p2_code_request|p2_code_verify)$/.test(payload.action)) { SRV = 'gas'; return post('gas', payload); }
   return j;
 }
 // The requests that went straight to the server before (no token, no firm code): the same body, routed.
@@ -658,7 +678,8 @@ function claim(id) {
   const estLabel = f.kind === 'tl' ? 'Estimated appraisal clause settlement' : 'Estimated settlement';
   const offerNote = f.kind === 'tl' ? 'Before sales tax, title and tag fees, and before your deductible' : 'The insurer’s offer for your diminished value';
   const estTxt = f.estimate ? money(f.estimate.low) + (f.estimate.high ? ' to ' + money(f.estimate.high) : '') : '';
-  const docRows = (f.agreement && f.agreement.signed ? `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">Appraisal agreement</span><span class="d ok">Signed</span></span><span class="tag ok">Signed</span></div>` : '')
+  // One row for the signed agreement; it opens the signed copy when the server gives its document id (office app).
+  const docRows = (f.agreement && f.agreement.signed ? `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">Appraisal agreement</span><span class="d ok">Signed</span></span>${f.agreement.docId ? `<button class="upbtn" type="button" data-doc="${esc(f.agreement.docId)}">Open</button>` : '<span class="tag ok">Signed</span>'}</div>` : '')
     + (f.docs || []).map((x) => `<div class="li" id="d_${esc(x.id)}"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.name.replace(/\.pdf$/i, ''))}</span>${f.locked ? '<span class="d">Opens once your balance is paid</span>' : '<span class="d">Ready</span>'}</span>${f.locked ? '<span class="tag">Locked</span>' : `<button class="upbtn" type="button" data-doc="${esc(x.id)}">Open</button>`}</div>`).join('');
   const letters = lettersBlock(f);
   view(`<div><div class="backrow"><a href="#" id="hm" class="back">${BACK}Your claims</a></div>
@@ -1281,7 +1302,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '55';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '56';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
