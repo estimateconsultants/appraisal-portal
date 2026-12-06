@@ -574,7 +574,7 @@ function nextAction(f) {
   if (open.length) { const b = open.find((x) => x.back); return { t: b ? 'Please send this again: ' + b.name : open.length === 1 ? 'Send us: ' + open[0].name : 'Send us ' + open.length + ' items', d: b ? esc(b.back) : esc(open.map((x) => x.name).join(', ')) + '. Photos or PDFs.', btn: `<a class="btn red" href="#todo" data-jump="todo">${b ? 'Send it again' : 'Upload now'} ${ARROW}</a>` }; }
   if (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) return { t: 'Decide on the insurer’s offer', d: 'Their final offer is ' + money(f.offer) + '. The numbers are side by side below.', btn: `<a class="btn red" href="#value" data-jump="value">See the offer ${ARROW}</a>` };
   const s = (f.steps || []).find((x) => !x.done);
-  return { t: 'Nothing needed from you right now', d: s ? 'We’re working on it. Next: ' + esc(s.note || s.name) + '. We’ll email you when there’s something new.' : 'We’ll email you when there’s something new.', btn: '', calm: true };
+  return { t: 'Nothing needed from you right now', d: s ? 'We’re working on it. Next: ' + esc(String(s.note || s.name).replace(/\.$/, '')) + '. We’ll email you when there’s something new.' : 'We’ll email you when there’s something new.', btn: '', calm: true };
 }
 const money = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 // ---------- Progress: a car on a night road. Steps done are behind it; its headlights light up the step it's on now. ----------
@@ -1303,7 +1303,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '57';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '58';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
