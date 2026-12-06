@@ -432,7 +432,7 @@ function renderSetup() {
     <div><label class="f" for="vin">${ser ? 'VIN or serial number' : 'VIN'} <span class="muted">${ser ? serHint : '(17 characters, on the registration or driver’s door)'}</span></label><input class="in" id="vin" maxlength="17" autocapitalize="characters" value="${esc(v.vin)}" autofocus style="text-transform:uppercase;letter-spacing:.06em"></div>
     <p class="hint" id="vd" style="margin:-4px 0 0">${esc(v.desc ? v.desc : '')}</p>
     ${'BarcodeDetector' in window ? '<div><label class="upbtn" for="vscan">Scan the VIN barcode</label><input type="file" id="vscan" accept="image/*" capture="environment" hidden><p class="hint" style="margin-top:6px">On the driver’s door frame or the registration.</p></div>' : ''}
-    <div id="vman" class="stack"${v.manual ? '' : ' hidden'}><p class="meta" style="margin:0">${ser ? 'Enter the year, make and model. We’ll check them by hand.' : 'Enter the year, make and model instead. We’ll check the VIN by hand.'}</p>
+    <div id="vman" class="stack"${v.manual ? '' : ' hidden'}><p class="meta" style="margin:0">${ser ? 'Enter the year, make and model. We’ll check them by hand.' : 'We couldn’t read that VIN. Enter the year, make and model, and we’ll check the VIN by hand.'}</p>
       <div class="grid3"><div><label class="f" for="vy">Year</label><input class="in" id="vy" inputmode="numeric" maxlength="4" value="${esc(v.manual ? v.year : '')}"></div><div><label class="f" for="vmk">Make</label><input class="in" id="vmk" value="${esc(v.manual ? v.make : '')}"></div><div><label class="f" for="vmd">Model</label><input class="in" id="vmd" value="${esc(v.manual ? v.model : '')}"></div></div></div>
     <div><label class="f" for="mi">Mileage</label><input class="in" id="mi" inputmode="numeric" value="${esc(v.mileage)}"></div>
     <button class="btn red" type="submit">Continue ${ARROW}</button></form>`);
@@ -1303,7 +1303,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '58';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '59';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();

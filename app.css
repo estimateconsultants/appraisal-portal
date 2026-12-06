@@ -52,6 +52,8 @@ main{max-width:560px;margin:0 auto;padding:0 18px 110px;min-height:70vh}
 .cnt{font-size:14px;color:var(--muted)}
 
 .stack{display:flex;flex-direction:column;gap:12px}
+/* A hidden block stays hidden whatever its layout class says (the year, make and model boxes showed beside the VIN). */
+[hidden]{display:none!important}
 
 /* forms */
 label.f{display:block;font-size:14px;font-weight:600;color:var(--soft);margin:0 0 8px}

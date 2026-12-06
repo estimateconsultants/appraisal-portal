@@ -175,6 +175,7 @@
     "Scan the VIN barcode": "Escanear el código de barras del VIN",
     "On the driver’s door frame or the registration.": "En el marco de la puerta del conductor o en el registro.",
     "Enter the year, make and model instead. We’ll check the VIN by hand.": "Escriba el año, la marca y el modelo. Revisaremos el VIN a mano.",
+    "We couldn’t read that VIN. Enter the year, make and model, and we’ll check the VIN by hand.": "No pudimos leer ese VIN. Escriba el año, la marca y el modelo, y revisaremos el VIN a mano.",
     "Year": "Año",
     "Make": "Marca",
     "Model": "Modelo",
