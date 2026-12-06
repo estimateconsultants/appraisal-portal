@@ -392,10 +392,8 @@ function renderSetup() {
     const row = (t) => `<button class="li" type="button" data-t="${t[0]}"><span class="bd"><span class="nm">${esc(t[1])}</span><span class="d">${esc(t[2])}</span></span>${CHEV}</button>`;
     wrap(`<h1 class="h">What’s the appraisal for?</h1>
     <p class="grp">After an accident</p><div class="list">${TYPES.filter((t) => t[3]).map(row).join('')}</div>
-    <p class="grp">Other appraisals</p><div class="list">${TYPES.filter((t) => !t[3]).map(row).join('')}</div>
-    <p class="mt" style="margin-bottom:0"><button class="link" type="button" id="ns">Not sure which one? Start with diminished value</button></p>`);
+    <p class="grp">Other appraisals</p><div class="list">${TYPES.filter((t) => !t[3]).map(row).join('')}</div>`);
     app.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { s.type = b.dataset.t; s.labels = { type: b.querySelector('.nm').textContent }; s.i = 1; s.dir = ''; renderSetup(); }; });
-    $('ns').onclick = () => { s.type = 'dv'; s.labels = { type: 'Diminished value' }; s.i = 1; renderSetup(); };
   } else if (q.id === 'zip' && s.preZip && !s.zipShown && s.dir !== 'rev') {
     s.zipShown = 1; const st0 = zipState(s.zip); return answer('zip', s.zip, s.zip + ', ' + st0.n);
   } else if (q.id === 'acc' && s.preAcc && !s.accShown && s.dir !== 'rev') {
@@ -1303,7 +1301,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '59';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '60';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
