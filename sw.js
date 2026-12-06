@@ -4,8 +4,8 @@ const ASSETS_TO_CACHE = [
   '/index.html',
   '/manifest.json',
   '/logo.png',
-  '/es.js?v=24',
-  '/app.js?v=54',
+  '/es.js?v=25',
+  '/app.js?v=55',
   '/app.css?v=18'
 ];
 

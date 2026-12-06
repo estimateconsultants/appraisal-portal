@@ -8,6 +8,15 @@ const ZIPR = [[5,5,'NY'],[10,27,'MA'],[28,29,'RI'],[30,38,'NH'],[39,49,'ME'],[50
 const TYPES = [['dv','Diminished value','The value your car lost after an accident someone else caused',1],['ncdv','North Carolina appraisal','Diminished value through the NC appraisal process, NC cars only',1],['tl','Total loss','The insurer’s total loss offer looks too low',1],
   ['estate','Estate or probate','A vehicle’s value for an estate'],['divorce','Divorce','A vehicle’s value for a settlement'],['bank','Bank or lender','Value for a loan or collateral'],['irs','IRS donation','Value for a donated vehicle'],['classic','Classic or exotic','Collector, exotic and custom vehicles'],['equip','Heavy equipment','Construction and farm equipment'],['rv','RV or camper','Motorhomes, campers and trailers']];
 const DVT = { dv: 1, dvself: 1, ncdv: 1 };
+// A diminished value pick with the accident in North Carolina is the North Carolina appraisal ($199 + $199): the server
+// creates the file that way, so the portal shows it with the same name, price and notes as the "North Carolina appraisal"
+// tile. The type sent stays as picked (dv), so changing the accident state later still works (Kevin, Dec 5 2026).
+function shownType(s) { const a = accState(); return s.type === 'ncdv' || (DVT[s.type] && a && a.code === 'NC') ? 'ncdv' : s.type; }
+// Only appraisal clause files (total loss) and North Carolina files have an agreement to sign (Kevin, Dec 5 2026).
+const SIGNS = { tl: 1, ncdv: 1 };
+// Classics built before 1981, heavy equipment and trailers may give a serial number (5 to 17 letters and digits)
+// instead of a 17-character VIN (Kevin, Dec 5 2026). Every other type needs the 17-character VIN.
+const SERIAL_OK = { classic: 1, equip: 1, rv: 1 };
 // When the state rules were last checked (set once the server's table loads). Declared up here: a saved claim setup can
 // reopen on its last screen before the rest of this file has run.
 let RULES_CHECKED = '';
@@ -324,20 +333,21 @@ function renderSetup() {
     <div class="list mt">${q.opts.map((o) => `<button class="li opt" type="button" data-v="${o[1]}"><span class="rad" aria-hidden="true"></span><span class="bd">${esc(o[0])}</span></button>`).join('')}</div>`);
     app.querySelectorAll('.opt').forEach((b) => { b.onclick = () => answer(q.id, b.dataset.v, b.querySelector('.bd').textContent); });
   } else if (q.id === 'vehicle') {
-    const v = s.vehicle;
+    const v = s.vehicle, ser = !!SERIAL_OK[s.type];
+    const serHint = s.type === 'classic' ? '(17 characters, or the serial number on vehicles built before 1981)' : s.type === 'equip' ? '(on the frame or the serial number plate)' : '(on the registration, title or frame plate)';
     if (v.year && v.mileage && s.dir !== 'rev' && !s.vehShown) { s.vehShown = 1; const why = vehicleStop(); if (why) return stopScreen(why); s.i++; return renderSetup(); }
-    wrap(`<h1 class="h">Your vehicle</h1><p class="lead">The VIN tells us the year, make and model.</p>
+    wrap(`<h1 class="h">Your vehicle</h1><p class="lead">${ser ? 'A 17-character VIN tells us the year, make and model. With a serial number, enter them below.' : 'The VIN tells us the year, make and model.'}</p>
     <form id="f" class="mt stack" novalidate>
-    <div><label class="f" for="vin">VIN <span class="muted">(17 characters, on the registration or driver’s door)</span></label><input class="in" id="vin" maxlength="17" autocapitalize="characters" value="${esc(v.vin)}" autofocus style="text-transform:uppercase;letter-spacing:.06em"></div>
+    <div><label class="f" for="vin">${ser ? 'VIN or serial number' : 'VIN'} <span class="muted">${ser ? serHint : '(17 characters, on the registration or driver’s door)'}</span></label><input class="in" id="vin" maxlength="17" autocapitalize="characters" value="${esc(v.vin)}" autofocus style="text-transform:uppercase;letter-spacing:.06em"></div>
     <p class="hint" id="vd" style="margin:-4px 0 0">${esc(v.desc ? v.desc : '')}</p>
     ${'BarcodeDetector' in window ? '<div><label class="upbtn" for="vscan">Scan the VIN barcode</label><input type="file" id="vscan" accept="image/*" capture="environment" hidden><p class="hint" style="margin-top:6px">On the driver’s door frame or the registration.</p></div>' : ''}
-    <div id="vman" class="stack"${v.manual ? '' : ' hidden'}><p class="meta" style="margin:0">Enter the year, make and model instead. We’ll check the VIN by hand.</p>
+    <div id="vman" class="stack"${v.manual ? '' : ' hidden'}><p class="meta" style="margin:0">${ser ? 'Enter the year, make and model. We’ll check them by hand.' : 'Enter the year, make and model instead. We’ll check the VIN by hand.'}</p>
       <div class="grid3"><div><label class="f" for="vy">Year</label><input class="in" id="vy" inputmode="numeric" maxlength="4" value="${esc(v.manual ? v.year : '')}"></div><div><label class="f" for="vmk">Make</label><input class="in" id="vmk" value="${esc(v.manual ? v.make : '')}"></div><div><label class="f" for="vmd">Model</label><input class="in" id="vmd" value="${esc(v.manual ? v.model : '')}"></div></div></div>
     <div><label class="f" for="mi">Mileage</label><input class="in" id="mi" inputmode="numeric" value="${esc(v.mileage)}"></div>
     <button class="btn red" type="submit">Continue ${ARROW}</button></form>`);
     const decode = async () => {
       const vin = $('vin').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); $('vin').value = vin;
-      if (vin.length !== 17) { $('vd').textContent = ''; return; }
+      if (vin.length !== 17) { $('vd').textContent = ''; if (ser && vin.length >= 5) { if (!v.manual) v.year = ''; $('vman').hidden = false; } return; }   // a serial number: no VIN lookup
       $('vd').innerHTML = '<span class="sp" style="width:14px;height:14px;border-width:2px;vertical-align:-2px"></span> Looking it up…';
       try {
         const j = await fetch('https://vpic.nhtsa.dot.gov/api/vehicles/decodevinvalues/' + vin + '?format=json').then((r) => r.json()), x = (j.Results || [])[0] || {};
@@ -350,13 +360,18 @@ function renderSetup() {
         const hit = codes.map((c) => String(c.rawValue || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^I(?=[A-HJ-NPR-Z0-9]{17}$)/, '')).find((x) => /^[A-HJ-NPR-Z0-9]{17}$/.test(x));
         if (hit) { $('vin').value = hit; decode(); } else toast('We couldn’t read a VIN barcode in that photo. Type the VIN instead.'); } catch (e) { toast('We couldn’t read that photo. Type the VIN instead.'); } };
     $('vin').oninput = () => { if ($('vin').value.replace(/[^A-Za-z0-9]/g, '').length === 17) decode(); };
+    if (ser) $('vin').onchange = () => { if ($('vin').value.replace(/[^A-Za-z0-9]/g, '').length !== 17) decode(); };   // a serial number: ask for the year, make and model once they leave the box
     if (v.vin && !v.year) decode();
     $('f').onsubmit = (e) => { e.preventDefault(); v.vin = $('vin').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); v.mileage = $('mi').value.replace(/[^\d]/g, '');
-      if (v.vin.length !== 17) return toast('Enter the 17-character VIN.');
+      const serial = v.vin.length !== 17;
+      if (serial && !ser) return toast('Enter the 17-character VIN.');
+      if (serial && (v.vin.length < 5)) return toast('Enter the 17-character VIN or the serial number.');
+      if (serial) { v.year = ''; if ($('vman').hidden) { $('vman').hidden = false; return toast('Enter the year, make and model.'); } }
       if (!v.year && !$('vman').hidden) { const y = $('vy').value.replace(/\D/g, ''), mk = $('vmk').value.trim(), md = $('vmd').value.trim();
         if (!/^(19|20)\d\d$/.test(y) || !mk || !md) return toast('Enter the year, make and model.');
         Object.assign(v, { year: y, make: titleCase(mk), model: md, trim: '', manual: true }); v.desc = [y, v.make, md].join(' '); }
       if (!v.year) return toast('Check the VIN, or enter the year, make and model.'); if (!v.mileage) return toast('Enter the mileage.');
+      if (serial && s.type === 'classic' && Number(v.year) >= 1981) return toast('Vehicles built in 1981 or later have a 17-character VIN. Enter the VIN.');
       const why = vehicleStop(); if (why) return stopScreen(why);
       s.i++; s.dir = ''; renderSetup(); };
   } else if (q.id === 'expect') {
@@ -391,15 +406,16 @@ function renderSetup() {
     }
   } else if (q.id === 'summary') {
     const st = zipState(s.zip), L = s.labels || {}, a = S.account || {};
-    const rows = [['Name', a.name], ['Email', a.email], ['Phone', fmtPhone(a.phone)], ['Vehicle', s.vehicle.desc], ['VIN', s.vehicle.vin], ['Mileage', Number(s.vehicle.mileage).toLocaleString('en-US')]]
+    const rows = [['Name', a.name], ['Email', a.email], ['Phone', fmtPhone(a.phone)], ['Vehicle', s.vehicle.desc], [String(s.vehicle.vin || '').length === 17 ? 'VIN' : 'Serial number', s.vehicle.vin], ['Mileage', Number(s.vehicle.mileage).toLocaleString('en-US')]]
       .concat([['service', 'Service'], ['zip', 'Insured at'], ['acc', 'Accident in'], ['fault', 'At fault'], ['date', 'Accident date'], ['prior', 'Earlier accident'], ['lease', 'Leased'], ['repair', 'Repairs']].filter((x) => L[x[0]]).map((x) => [x[1], L[x[0]]])).filter((r) => r[1]);
     // "an estate…", "an IRS donation…", "an RV…", "a total loss…": lower-case the first word unless it's an abbreviation (IRS, RV) or North Carolina.
     const aName = (n) => { const ab = /^[A-Z]{2}/.test(n), w = ab || /^North Carolina/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1); return ((ab ? /^[AEFHILMNORSX]/ : /^[aeiou]/i).test(w) ? 'an ' : 'a ') + w; };
-    const name = s.type === 'ncdv' ? 'North Carolina diminished value appraisal' : s.type === 'dv' ? 'Diminished value, full service' : s.type === 'dvself' ? 'Diminished value, self-service' : (L.type || '') + ' appraisal';
+    const t = shownType(s);
+    const name = t === 'ncdv' ? 'North Carolina diminished value appraisal' : t === 'dv' ? 'Diminished value, full service' : t === 'dvself' ? 'Diminished value, self-service' : (L.type || '') + ' appraisal';
     wrap(`<h1 class="h">Check your details</h1><p class="lead"><span class="ok">Your claim qualifies</span> for ${esc(aName(name))}.</p>
     <dl class="list sum mt">${rows.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>
     ${s.type === 'tl' && s.expect && s.expect.value ? '<h2 class="h2 mt">' + (settleRange(s.expect.offer, s.expect.value) ? 'Where we’d expect it to settle' : 'Our appraised value') + '</h2>' + expectHtml(s.expect) : ''}
-    ${priceHtml(s.type, !!s.vr)}
+    ${priceHtml(t, !!s.vr)}
     <div class="mt"><label class="f" for="fnd">How did you find us?</label><select class="in" id="fnd">${FOUND.map((o) => `<option value="${o[0]}"${o[0] === (s.found || '') ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>
     ${DVT[s.type] ? '<p class="note mt-s">Insurers often offer much less than the full diminished value at first. We’ll give you our honest estimate of where it may settle once we’ve done the appraisal.</p>' : ''}
     ${DVT[s.type] && st && st.code === 'MD' && /unins|under/.test(s.a.fault || '') ? '<p class="note mt-s">Maryland: the state insurance department says uninsured and underinsured motorist coverage must pay diminished value, and insurers can’t exclude it (Bulletin 24-8, April 2024).</p>' : ''}
@@ -430,7 +446,7 @@ function priceHtml(type, credit) {
   const P = { dv: [['Due when you sign', '$299'], ['When the insurer’s offer comes in', '+ $199']], dvself: [['Due when you sign', '$299']], ncdv: [['Due when you sign', '$199'], ['When the appraisal award is signed', '+ $199']],
     tl: [['Due when you sign', '$299']], rv: [['Due when you sign', '$499']] }[type] || [['Due when you sign', '$299']];
   const note = type === 'dv' ? 'The $199 isn’t charged if the insurer’s offer doesn’t reach $498.' : type === 'ncdv' ? 'The second $199 is due when the award is signed, whatever the amount.' : '';
-  return `<h2 class="h2 mt">Your price</h2><dl class="list sum price">${P.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${note ? `<p class="meta" style="margin-top:8px">${esc(note)}</p>` : ''}${credit ? '<p class="meta ok" style="margin-top:6px">Your MarketTrue Valuation Report price is credited toward this.</p>' : ''}<p class="meta" style="margin-top:6px">You’ll sign the agreement and pay securely on your claim page.</p>`;
+  return `<h2 class="h2 mt">Your price</h2><dl class="list sum price">${P.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${note ? `<p class="meta" style="margin-top:8px">${esc(note)}</p>` : ''}${credit ? '<p class="meta ok" style="margin-top:6px">Your MarketTrue Valuation Report price is credited toward this.</p>' : ''}<p class="meta" style="margin-top:6px">${SIGNS[type] ? 'You’ll sign the agreement and pay securely on your claim page.' : 'You’ll pay securely on your claim page.'}</p>`;
 }
 // Reads the VIN as soon as we have one (from a link or typed), so the vehicle screen can be skipped or filled in.
 async function decodeVin(v) {
@@ -1195,7 +1211,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { fetch(API, { m
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '53';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '54';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
