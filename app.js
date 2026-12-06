@@ -12,7 +12,9 @@ const DVT = { dv: 1, dvself: 1, ncdv: 1 };
 // A diminished value pick with the accident in North Carolina is the North Carolina appraisal ($199 + $199): the server
 // creates the file that way, so the portal shows it with the same name, price and notes as the "North Carolina appraisal"
 // tile. The type sent stays as picked (dv), so changing the accident state later still works (Kevin, Dec 5 2026).
-function shownType(s) { const a = accState(); return s.type === 'ncdv' || (DVT[s.type] && a && a.code === 'NC') ? 'ncdv' : s.type; }
+// Full-service diminished value ($299 + $199) is no longer offered (Kevin, Dec 6 2026): a diminished value pick outside
+// North Carolina is always shown as self-service. Existing full-service files still show from their own file data.
+function shownType(s) { const a = accState(); return s.type === 'ncdv' || (DVT[s.type] && a && a.code === 'NC') ? 'ncdv' : s.type === 'dv' ? 'dvself' : s.type; }
 // Only appraisal clause files (total loss) and North Carolina files have an agreement to sign (Kevin, Dec 5 2026).
 const SIGNS = { tl: 1, ncdv: 1 };
 // Classics built before 1981, heavy equipment and trailers may give a serial number (5 to 17 letters and digits)
@@ -311,9 +313,9 @@ function questions() {
     { id: 'lease', title: 'Is the car leased?', sub: '', opts: [['No', 'n'], ['Yes, it’s leased', 'y']] },
     { id: 'repair', title: 'Has it been repaired?', sub: 'We can start either way.', opts: [['Yes, repairs are done', 'done'], ['Being repaired now', 'now'], ['Not yet', 'not']] });
   const ncAcc = !!(acc && acc.code === 'NC');
-  // Full service (we contact the insurer, $299 + $199) is offered to new clients only for North Carolina accidents: there we
-  // handle the claim until we know whether it qualifies for the state's appraisal process, and self-service is offered only
-  // after we confirm it doesn't (done from the office, not here). Every other state is self-service. (Kevin, Nov 30.)
+  // North Carolina accidents: the pick stays dv and the server makes it the North Carolina appraisal (see shownType); self-service
+  // is offered there only after we confirm it doesn't qualify (done from the office, not here). Every other state is
+  // self-service. Full service is no longer offered to anyone new (Kevin, Dec 6 2026).
   if (ncAcc && s.type === 'dvself') { s.type = 'dv'; if (s.labels) delete s.labels.service; }
   if (acc && !ncAcc && s.type === 'dv') { s.type = 'dvself'; s.labels = s.labels || {}; s.labels.service = 'You handle the insurer: $299, with our appraisal, a demand letter and a claim guide'; }
   qs.push({ id: 'summary' });
@@ -371,7 +373,6 @@ function stopFor(id, v) {
 }
 function answer(id, v, label) {
   const s = S.setup;
-  if (id === 'service') { s.type = v === 'self' ? 'dvself' : 'dv'; s.labels = s.labels || {}; s.labels.service = label; s.i++; s.dir = ''; return renderSetup(); }
   s.a[id] = v; s.labels = s.labels || {}; s.labels[id] = label || v;
   const stop = stopFor(id, v); if (stop) return stopScreen(stop);
   if (id === 'lease' && v === 'y') return leaseNote();
@@ -501,7 +502,7 @@ function renderSetup() {
     // "an estate…", "an IRS donation…", "an RV…", "a total loss…": lower-case the first word unless it's an abbreviation (IRS, RV) or North Carolina.
     const aName = (n) => { const ab = /^[A-Z]{2}/.test(n), w = ab || /^North Carolina/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1); return ((ab ? /^[AEFHILMNORSX]/ : /^[aeiou]/i).test(w) ? 'an ' : 'a ') + w; };
     const t = shownType(s);
-    const name = t === 'ncdv' ? 'North Carolina diminished value appraisal' : t === 'dv' ? 'Diminished value, full service' : t === 'dvself' ? 'Diminished value, self-service' : (L.type || '') + ' appraisal';
+    const name = t === 'ncdv' ? 'North Carolina diminished value appraisal' : t === 'dvself' ? 'Diminished value, self-service' : (L.type || '') + ' appraisal';
     wrap(`<h1 class="h">Check your details</h1><p class="lead"><span class="ok">Your claim qualifies</span> for ${esc(aName(name))}.</p>
     <dl class="list sum mt">${rows.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>
     ${s.type === 'tl' && s.expect && s.expect.value ? '<h2 class="h2 mt">' + (settleRange(s.expect.offer, s.expect.value) ? 'Where we’d expect it to settle' : 'Our appraised value') + '</h2>' + expectHtml(s.expect) : ''}
@@ -533,9 +534,9 @@ function isExotic(v) { return EXOTIC_MAKE.test(String(v.make || '').trim()) || E
 function vehicleStop() { const s = S.setup, v = s.vehicle; if (!DVT[s.type]) return ''; if (isExotic(v)) return 'exotic'; if (parseInt(v.year, 10) < new Date().getFullYear() - 10) return 'age'; if (Number(v.mileage) >= 100000) return 'miles'; return ''; }
 // The price of the chosen service, shown in full before the claim is set up (no surprises at the payment step).
 function priceHtml(type, credit) {
-  const P = { dv: [['Due when you sign', '$299'], ['When the insurer’s offer comes in', '+ $199']], dvself: [['Due when you sign', '$299']], ncdv: [['Due when you sign', '$199'], ['When the appraisal award is signed', '+ $199']],
+  const P = { dvself: [['Due when you sign', '$299']], ncdv: [['Due when you sign', '$199'], ['When the appraisal award is signed', '+ $199']],
     tl: [['Due when you sign', '$299']], rv: [['Due when you sign', '$499']] }[type] || [['Due when you sign', '$299']];
-  const note = type === 'dv' ? 'The $199 isn’t charged if the insurer’s offer doesn’t reach $498.' : type === 'ncdv' ? 'The second $199 is due when the award is signed, whatever the amount.' : '';
+  const note = type === 'ncdv' ? 'The second $199 is due when the award is signed, whatever the amount.' : '';
   return `<h2 class="h2 mt">Your price</h2><dl class="list sum price">${P.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${note ? `<p class="meta" style="margin-top:8px">${esc(note)}</p>` : ''}${credit ? '<p class="meta ok" style="margin-top:6px">Your MarketTrue Valuation Report price is credited toward this.</p>' : ''}<p class="meta" style="margin-top:6px">${SIGNS[type] ? 'You’ll sign the agreement and pay securely on your claim page.' : 'You’ll pay securely on your claim page.'}</p>`;
 }
 // Reads the VIN as soon as we have one (from a link or typed), so the vehicle screen can be skipped or filled in.
@@ -1302,7 +1303,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '56';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '57';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
