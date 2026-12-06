@@ -212,8 +212,6 @@
     'Before this one. We’ll verify the vehicle’s accident history.': 'Antes de este. Verificaremos el historial de accidentes del vehículo.', 'No': 'No', 'Yes': 'Sí', 'Not sure': 'No estoy seguro',
     'Is the car leased?': '¿El auto es arrendado (leasing)?', 'Yes, it’s leased': 'Sí, es arrendado', 'Has it been repaired?': '¿Ya lo repararon?', 'We can start either way.': 'Podemos empezar de cualquier forma.',
     'Yes, repairs are done': 'Sí, ya está reparado', 'Being repaired now': 'Lo están reparando', 'Not yet': 'Todavía no',
-    'How do you want to handle the insurer?': '¿Cómo quiere manejar a la aseguradora?', 'Full service: the $199 isn’t charged if the insurer’s offer doesn’t reach $498.': 'Servicio completo: no se cobran los $199 si la oferta de la aseguradora no llega a $498.',
-    'We handle it: $299 now, $199 when the offer comes in': 'Nosotros lo manejamos: $299 ahora, $199 cuando llegue la oferta', 'You handle it: $299, with our appraisal and a demand letter': 'Usted lo maneja: $299, con nuestro avalúo y una carta de reclamo',
     'Check your lease first': 'Primero revise su contrato de arrendamiento',
     'On a leased car, the leasing company may own the diminished value claim, since they own the car. Your lease or the leasing company can tell you who can file it. We can still do your appraisal either way.': 'En un auto arrendado, la compañía de arrendamiento puede ser dueña del reclamo de valor disminuido, porque el auto es suyo. Su contrato o la compañía le pueden decir quién puede presentarlo. Igual podemos hacer su avalúo.',
     'Change my answer': 'Cambiar mi respuesta', 'Check your details': 'Revise sus datos', 'Your claim qualifies': 'Su reclamo califica',
