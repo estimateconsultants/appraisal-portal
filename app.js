@@ -432,7 +432,7 @@ function renderSetup() {
     ${'BarcodeDetector' in window ? '<div><label class="upbtn" for="vscan">Scan the VIN barcode</label><input type="file" id="vscan" accept="image/*" capture="environment" hidden><p class="hint" style="margin-top:6px">On the driver’s door frame or the registration.</p></div>' : ''}
     <div id="vman" class="stack"${v.manual ? '' : ' hidden'}><p class="meta" style="margin:0">${ser ? 'Enter the year, make and model. We’ll check them by hand.' : 'We couldn’t read that VIN. Enter the year, make and model, and we’ll check the VIN by hand.'}</p>
       <div class="grid3"><div><label class="f" for="vy">Year</label><input class="in" id="vy" inputmode="numeric" maxlength="4" value="${esc(v.manual ? v.year : '')}"></div><div><label class="f" for="vmk">Make</label><input class="in" id="vmk" value="${esc(v.manual ? v.make : '')}"></div><div><label class="f" for="vmd">Model</label><input class="in" id="vmd" value="${esc(v.manual ? v.model : '')}"></div></div></div>
-    <div><label class="f" for="mi">Mileage</label><input class="in" id="mi" inputmode="numeric" value="${esc(v.mileage)}"></div>
+    <div><label class="f" for="mi">Exact mileage</label><input class="in" id="mi" inputmode="numeric" value="${esc(v.mileage)}"><p class="hint" style="margin-top:6px">${DVT[s.type] ? 'The exact number, not rounded. It’s on your repair estimate.' : s.type === 'tl' ? 'The exact number, not rounded. It’s on the insurer’s valuation report.' : 'The exact number on the odometer, not rounded.'}</p></div>
     <button class="btn red" type="submit">Continue ${ARROW}</button></form>`);
     const decode = async () => {
       const vin = $('vin').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); $('vin').value = vin;
@@ -459,7 +459,7 @@ function renderSetup() {
       if (!v.year && !$('vman').hidden) { const y = $('vy').value.replace(/\D/g, ''), mk = $('vmk').value.trim(), md = $('vmd').value.trim();
         if (!/^(19|20)\d\d$/.test(y) || !mk || !md) return toast('Enter the year, make and model.');
         Object.assign(v, { year: y, make: titleCase(mk), model: md, trim: '', manual: true }); v.desc = [y, v.make, md].join(' '); }
-      if (!v.year) return toast('Check the VIN, or enter the year, make and model.'); if (!v.mileage) return toast('Enter the mileage.');
+      if (!v.year) return toast('Check the VIN, or enter the year, make and model.'); if (!v.mileage) return toast('Enter the exact mileage.');
       if (serial && s.type === 'classic' && Number(v.year) >= 1981) return toast('Vehicles built in 1981 or later have a 17-character VIN. Enter the VIN.');
       const why = vehicleStop(); if (why) return stopScreen(why);
       s.i++; s.dir = ''; renderSetup(); };
@@ -1301,7 +1301,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '60';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '61';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
