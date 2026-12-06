@@ -1,5 +1,6 @@
 // Estimate Consultants client portal (v2). Plain JS, no build step.
-// Talks to the Appraisals app (Apps Script) with actions p2_*; every rule checked here is checked again there.
+// Talks to its server with actions p2_*: the office app for clients whose file is there, else the Appraisals app
+// (Apps Script); see "which server" below. Every rule checked here is checked again there.
 'use strict';
 const API = 'https://script.google.com/macros/s/AKfycbw9irQ5WbSoTcrPq8d4EU7L0U0pF3XJ-akfX7SS1LvdYOohEtF6-d_967_T-UEhsgrK/exec';
 const STATES = {"AL":{"n":"Alabama","dl":6,"um":"none"},"AK":{"n":"Alaska","dl":2,"um":"both"},"AZ":{"n":"Arizona","dl":2,"um":"none"},"AR":{"n":"Arkansas","dl":3,"um":"both"},"CA":{"n":"California","dl":3,"um":"both"},"CO":{"n":"Colorado","dl":3,"um":"both"},"CT":{"n":"Connecticut","dl":2,"um":"none"},"DE":{"n":"Delaware","dl":2,"um":"both"},"DC":{"n":"District of Columbia","dl":3,"um":"both"},"FL":{"n":"Florida","dl":2,"um":"none"},"GA":{"n":"Georgia","dl":4,"um":"both"},"HI":{"n":"Hawaii","dl":2,"um":"none"},"ID":{"n":"Idaho","dl":3,"um":"none"},"IL":{"n":"Illinois","dl":5,"um":"both"},"IN":{"n":"Indiana","dl":2,"um":"both"},"IA":{"n":"Iowa","dl":5,"um":"none"},"KS":{"n":"Kansas","dl":2,"um":"none"},"KY":{"n":"Kentucky","dl":2,"um":"none"},"LA":{"n":"Louisiana","dl":2,"um":"both"},"ME":{"n":"Maine","dl":6,"um":"none"},"MD":{"n":"Maryland","dl":3,"um":"both"},"MA":{"n":"Massachusetts","dl":3,"um":"none","noCert":true},"MI":{"n":"Michigan","dl":3,"um":"none","noDV":true},"MN":{"n":"Minnesota","dl":6,"um":"none"},"MS":{"n":"Mississippi","dl":3,"um":"both"},"MO":{"n":"Missouri","dl":5,"um":"none"},"MT":{"n":"Montana","dl":2,"um":"none"},"NE":{"n":"Nebraska","dl":4,"um":"none","noDV":true},"NV":{"n":"Nevada","dl":3,"um":"none"},"NH":{"n":"New Hampshire","dl":3,"um":"none"},"NJ":{"n":"New Jersey","dl":6,"um":"both"},"NM":{"n":"New Mexico","dl":4,"um":"both"},"NY":{"n":"New York","dl":3,"um":"none"},"NC":{"n":"North Carolina","dl":3,"um":"uninsured","ncAppraisal":true},"ND":{"n":"North Dakota","dl":6,"um":"none"},"OH":{"n":"Ohio","dl":2,"um":"none"},"OK":{"n":"Oklahoma","dl":2,"um":"none"},"OR":{"n":"Oregon","dl":6,"um":"both"},"PA":{"n":"Pennsylvania","dl":2,"um":"none"},"RI":{"n":"Rhode Island","dl":10,"um":"both"},"SC":{"n":"South Carolina","dl":3,"um":"both"},"SD":{"n":"South Dakota","dl":6,"um":"none"},"TN":{"n":"Tennessee","dl":3,"um":"both"},"TX":{"n":"Texas","dl":2,"um":"both"},"UT":{"n":"Utah","dl":3,"um":"both"},"VT":{"n":"Vermont","dl":3,"um":"both"},"VA":{"n":"Virginia","dl":5,"um":"both"},"WA":{"n":"Washington","dl":3,"um":"both"},"WV":{"n":"West Virginia","dl":2,"um":"both"},"WI":{"n":"Wisconsin","dl":3,"um":"none"},"WY":{"n":"Wyoming","dl":4,"um":"none"}};
@@ -58,14 +59,13 @@ const CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" strok
 
 // ---------- storage (works even when the browser blocks it) ----------
 const store = { get(k) { try { return localStorage.getItem(k) || sessionStorage.getItem(k); } catch (e) { return null; } },
-  set(k, v, keep) { try { (keep ? localStorage : sessionStorage).setItem(k, v); } catch (e) {} },
-  del(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) {} } };
+  // The server a session belongs to (ec_srv) is kept next to its token, in the same storage, and goes with it.
+  set(k, v, keep) { try { (keep ? localStorage : sessionStorage).setItem(k, v); if (k === 'ec_tok') (keep ? localStorage : sessionStorage).setItem('ec_srv', SRV); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); if (k === 'ec_tok') { localStorage.removeItem('ec_srv'); sessionStorage.removeItem('ec_srv'); } } catch (e) {} } };
 let S = { token: store.get('ec_tok'), account: null, files: [], email: '', setup: null };
 // Last known account and claims, so a returning client sees their claim instantly while the fresh copy loads.
 const snap = { save() { if (S.token && !VIEW) store.set('ec_snap', JSON.stringify({ a: S.account, f: S.files }), (() => { try { return !!localStorage.getItem('ec_tok'); } catch (e) { return false; } })()); },
   load() { try { const o = JSON.parse(store.get('ec_snap') || 'null'); if (o && o.a) { S.account = o.a; S.files = o.f || []; return true; } } catch (e) {} return false; } };
-// Wake the server as the page opens, so the first real request doesn't wait on a cold start.
-try { fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: '{"action":"p2_ping"}' }).catch(() => {}); } catch (e) {}
 // Full-screen loader (the MarketTrue gauge) for the few steps that wait on the server.
 function loading(msg) { app.innerHTML = '<div class="loadr"><svg width="88" height="88" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 44a22 22 0 0 1 44 0" fill="none" stroke="#332c2f" stroke-width="6" stroke-linecap="round"/><path class="arc" d="M10 44a22 22 0 0 1 44 0" fill="none" stroke="#3ddc84" stroke-width="6" stroke-linecap="round"/><path class="ndl" d="M32 40 32 20" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="40" r="5" fill="#fff"/></svg><p>' + esc(msg || 'Loading') + '</p></div>'; }
 
@@ -75,14 +75,84 @@ const VIEW = (Q.get('view') || '').replace(/[^a-f0-9]/g, '');
 // with every request, so the office app can put the firm's 15% on this client's file.
 let FIRM = (Q.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
 try { if (FIRM.length >= 3) localStorage.setItem('ec_firm', FIRM); else FIRM = localStorage.getItem('ec_firm') || ''; } catch (e) { if (FIRM.length < 3) FIRM = ''; }
+// ---------- which server: the office app or the Apps Script ----------
+// Clients whose file lives in the office app are served by it, through this site's own /api/p2 (vercel.json rewrites it
+// to the office app, so there is no cross-site request). Everyone else is served by the Apps Script exactly as before.
+// The first question of a session (an email, a claim link, a sign-in link) asks the office app "p2_where"; "here" puts
+// the whole session there (remembered next to the token); "not_here", an error or no answer in 6 seconds: the Apps
+// Script. A session never mixes the two. The staff preview, invites and back-from-paying links stay on the Apps Script.
+const OFFICE = '/api/p2';
+const PART = 4194304; // a big upload or download goes in parts of 3 MB (4 MB of base64), the office app's size per request
+let SRV = (() => { try { return S.token && store.get('ec_srv') === 'office' ? 'office' : 'gas'; } catch (e) { return 'gas'; } })();
+const PICKED = {};
+async function post(srv, payload) {
+  if (srv !== 'office') return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }).then((r) => r.json());
+  const r = await fetch(OFFICE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), credentials: 'omit' });
+  if (!r.ok && r.status !== 413) throw new Error('office ' + r.status);
+  return r.json();
+}
+// Ask the office app once per email / link which server a new session goes to.
+async function pick(q) {
+  const key = JSON.stringify(q);
+  if (PICKED[key]) return (SRV = PICKED[key]);
+  let srv = 'gas';
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch(OFFICE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action: 'p2_where' }, q)), credentials: 'omit', signal: ctl.signal });
+    clearTimeout(t);
+    const j = r.ok ? await r.json() : null;
+    if (j && j.ok && j.where === 'here') srv = 'office';
+  } catch (e) {}
+  return (SRV = PICKED[key] = srv);
+}
+// Big files to and from the office app, in parts (the page sees one request and one answer, as before).
+async function officeSend(payload) {
+  if (payload.action === 'p2_upload' && typeof payload.data === 'string' && payload.data.length > PART) {
+    const d = payload.data, n = Math.ceil(d.length / PART), size = Math.floor(d.length * 3 / 4) - (d.endsWith('==') ? 2 : d.endsWith('=') ? 1 : 0);
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+    let j = null;
+    for (let i = 0; i < n; i++) { j = await post('office', Object.assign({}, payload, { data: d.slice(i * PART, (i + 1) * PART), part: { id, i, n, size } })); if (!j || !j.ok) return j; }
+    return j;
+  }
+  let j = await post('office', payload);
+  if (j && j.ok && j.parts > 1 && typeof j.data === 'string') {
+    const all = [j.data];
+    for (let i = 1; i < j.parts; i++) { const x = await post('office', Object.assign({}, payload, { part: i })); if (!x || !x.ok) return x; all.push(x.data); }
+    j = Object.assign({}, j, { data: all.join('') }); delete j.part; delete j.parts;
+  }
+  return j;
+}
+// The session's server for this request. Signed out, the first question decides (and is asked again for a new email).
+async function route(payload) {
+  const a = payload.action;
+  if (VIEW || /^(p2_view|p2_invite|p2_paydone)$/.test(a)) return 'gas';
+  if (!S.token && a === 'p2_code_request') return pick({ email: String(payload.email || '').trim().toLowerCase() });
+  if (!S.token && a === 'p2_code_verify') return payload.claimKey ? pick({ claimKey: payload.claimKey }) : payload.link ? pick({ link: payload.link }) : pick({ email: String(payload.email || '').trim().toLowerCase() });
+  if (a === 'p2_code_verify' && payload.claimKey) return pick({ claimKey: payload.claimKey });
+  return SRV;
+}
+async function send(payload) {
+  const srv = await route(payload);
+  if (srv !== 'office') return post('gas', payload);
+  const j = await officeSend(payload);
+  // A client the office app does not serve (yet) when the session starts: the Apps Script, as before.
+  if (j && j.reason === 'not_here' && !S.token) { SRV = 'gas'; return post('gas', payload); }
+  return j;
+}
+// The requests that went straight to the server before (no token, no firm code): the same body, routed.
+function raw(payload) {
+  if (SRV === 'office' && S.token && payload.action === 'p2_code_verify' && payload.claimKey) payload = Object.assign({ token: S.token }, payload);
+  return send(payload);
+}
 async function call(action, body) {
   if (VIEW && !/^(p2_view|p2_doc|p2_upload_get|p2_rules_all|p2_err)$/.test(action)) { toast('Preview only. Nothing is saved or sent from here.'); throw new Error('preview'); }
   if (VIEW) body = Object.assign({ view: VIEW }, body || {});
-  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, token: S.token }, FIRM ? { firmCode: FIRM } : {}, body || {})) });
-  const j = await r.json();
-  if (j && j.reason === 'session') { store.del('ec_tok'); S.token = null; signIn(); throw new Error('Please sign in again.'); }
+  const j = await send(Object.assign({ action, token: S.token }, FIRM ? { firmCode: FIRM } : {}, body || {}));
+  if (j && j.reason === 'session') { store.del('ec_tok'); S.token = null; SRV = 'gas'; signIn(); throw new Error('Please sign in again.'); }
   return j;
 }
+// Wake the server as the page opens, so the first real request doesn't wait on a cold start.
+try { raw({ action: 'p2_ping' }).catch(() => {}); } catch (e) {}
 function busy(btn, on) { if (!btn) return; if (on) { btn.dataset.t = btn.innerHTML; btn.innerHTML = '<span class="sp"></span>'; btn.classList.add('busy'); } else { btn.innerHTML = btn.dataset.t || btn.innerHTML; btn.classList.remove('busy'); } }
 function toast(t, ms) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, ms || 4000); }
 function prog(p) { const i = document.querySelector('#prog i'); if (i) i.style.width = (p || 0) + '%'; }
@@ -1136,7 +1206,7 @@ function openFromHash() {
 (async function boot() {
   if (VIEW) {   // staff preview of a client's claim page, read-only
     loading('Opening the preview');
-    try { const j = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'p2_view', view: VIEW }) }).then((x) => x.json());
+    try { const j = await raw({ action: 'p2_view', view: VIEW });
       if (!j.ok) { app.innerHTML = '<p class="err" style="margin-top:80px">' + esc(j.message || 'This preview link expired.') + '</p>'; return; }
       S.account = j.account; S.files = j.files || []; S.token = null;
       const bar = document.createElement('div'); bar.className = 'viewbar'; bar.textContent = 'Preview of what ' + ((j.account && j.account.name) || 'the client') + ' sees. Nothing you click here is saved or sent.'; document.body.prepend(bar);
@@ -1146,7 +1216,7 @@ function openFromHash() {
   const invId = Q.get('paid') ? '' : Q.get('inv');
   if (invId && /^[a-f0-9]{32}$/.test(invId)) {
     loading('Opening your claim');
-    try { const j = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'p2_invite', inv: invId }) }).then((x) => x.json());
+    try { const j = await raw({ action: 'p2_invite', inv: invId });
       if (j.ok) { S.inv = Object.assign({ id: invId }, j.invite); S.email = S.inv.email; snap.load(); if (S.account && S.account.email && S.account.email !== S.inv.email) { store.del('ec_tok'); store.del('ec_snap'); S.token = null; S.account = null; S.files = []; } }
       else toast(j.message || 'This link has expired.', 7000);
     } catch (e) {}
@@ -1158,7 +1228,7 @@ function openFromHash() {
   if (ck && /^[A-Za-z0-9_.-]{20,600}$/.test(ck)) {
     loading('Opening your claim');
     history.replaceState(null, '', location.pathname + location.hash);
-    try { const j = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'p2_code_verify', claimKey: ck, remember: true, run: RUN }) }).then((x) => x.json());
+    try { const j = await raw({ action: 'p2_code_verify', claimKey: ck, remember: true, run: RUN });
       if (j.ok) { S.email = j.email; S.token = j.token; store.set('ec_tok', j.token, true); S.account = j.account; S.files = j.files || []; snap.save(); return openFromHash(); }
       if (!S.token) return signIn(j.message || 'This link has expired. Enter your email and we\u2019ll send you a sign-in code.');
     } catch (e) { if (!S.token) return signIn('Couldn\u2019t open your claim. Check your connection and try again.'); }
@@ -1168,7 +1238,7 @@ function openFromHash() {
   if (lk && /^[a-f0-9]{32,64}$/.test(lk)) {
     loading('Signing you in');
     history.replaceState(null, '', location.pathname + location.hash);
-    try { const j = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'p2_code_verify', link: lk, remember: true, run: RUN }) }).then((x) => x.json());
+    try { const j = await raw({ action: 'p2_code_verify', link: lk, remember: true, run: RUN });
       if (j.ok) { S.email = j.email; S.token = j.token; store.set('ec_tok', j.token, true); S.account = j.account; S.files = j.files || []; snap.save(); return openFromHash(); }
       S.email = ''; return signIn(j.message || 'That sign-in link expired. Please send a new code.');
     } catch (e) { return signIn('Couldn’t sign you in. Check your connection and try again.'); }
@@ -1179,10 +1249,10 @@ function openFromHash() {
   if (!S.token && pf0 && /^cs_(test|live)_[A-Za-z0-9]+$/.test(ps0)) {
     loading('Confirming your payment and getting your documents ready');
     try {
-      const j = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'p2_paydone', session: ps0 }) }).then((x) => x.json());
+      const j = await raw({ action: 'p2_paydone', session: ps0 });
       const lk0 = j && j.link ? (/[?&]login=([a-f0-9]+)/.exec(j.link) || [])[1] : '';
       if (lk0) {
-        const v = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'p2_code_verify', link: lk0, remember: true, run: RUN }) }).then((x) => x.json());
+        const v = await raw({ action: 'p2_code_verify', link: lk0, remember: true, run: RUN });
         if (v.ok) { S.email = v.email; S.token = v.token; store.set('ec_tok', v.token, true); S.account = v.account; S.files = v.files || []; snap.save(); history.replaceState(null, '', location.pathname + '#' + pf0); $('meBtn').hidden = false; claim(pf0); toast('Payment received. Thank you. Your documents are below and in your email.', 7000); return; }
       }
     } catch (e) {}
@@ -1203,15 +1273,15 @@ function openFromHash() {
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 // The state rules come from one table on the server (the copy above is only a fallback while it loads).
-(async () => { try { const j = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: '{"action":"p2_rules_all"}' }).then((r) => r.json());
+(async () => { try { const j = await raw({ action: 'p2_rules_all' });
   if (j && j.ok && j.states && Object.keys(j.states).length > 40) { Object.keys(STATES).forEach((k) => { if (!j.states[k]) delete STATES[k]; }); Object.assign(STATES, j.states); Object.keys(UNDER_OK).forEach((k) => delete UNDER_OK[k]); Object.assign(UNDER_OK, j.underOk || {}); RULES_CHECKED = j.checked || ''; } } catch (e) {} })();
 // Errors on the client's screen are reported (no personal details: the message, the screen and the version).
 let errN = 0;
-const reportErr = (msg, where) => { if (errN++ > 5) return; try { fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'p2_err', msg: String(msg || '').slice(0, 300), where: String(where || '').replace(/[?#].*$/, '').slice(0, 120), v: APP_V, ua: navigator.userAgent.slice(0, 120) }) }).catch(() => {}); } catch (e) {} };
+const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 'p2_err', msg: String(msg || '').slice(0, 300), where: String(where || '').replace(/[?#].*$/, '').slice(0, 120), v: APP_V, ua: navigator.userAgent.slice(0, 120) }).catch(() => {}); } catch (e) {} };
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '54';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '55';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
