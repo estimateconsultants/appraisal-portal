@@ -686,7 +686,7 @@ function claim(id) {
     const esPage = (window.EC_LANG || 'en') === 'es';
     const rrLines = f.repairRead ? (esPage ? f.repairRead.linesEs : f.repairRead.lines) || [] : [];
     const rr = (x.id === 'repair' || (x.id === 'estimate' && !needs.some((n) => n.id === 'repair' && (n.files || []).length))) && got && rrLines.length
-      ? `<details class="esread"><summary>${f.repairRead.final ? (esPage ? 'Lo que muestra la factura' : 'What the invoice shows') : (esPage ? 'Lo que muestra el presupuesto' : 'What the estimate shows')}</summary><ul>${rrLines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></details>` : '';
+      ? `<details class="esread"><summary>${f.repairRead.final ? (esPage ? 'Lo que muestra la factura' : 'What the invoice shows') : (esPage ? 'Lo que muestra el estimado' : 'What the estimate shows')}</summary><ul>${rrLines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></details>` : '';
     return `<div class="li${x.back ? ' sentback' : ''}" id="n_${esc(x.id)}"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.name)}</span>${sub}${ex}${rr}<span class="d upst" hidden></span></span>${right}</div>`;
   };
   const showOffer = f.kind === 'dv' || f.kind === 'tl', invs = f.invoices || [], dueInv = invs.filter((x) => x.status === 'due'); const needSign = !!(f.agreement && !f.agreement.signed);
