@@ -680,7 +680,7 @@ function claim(id) {
     const ex = EXS[x.id] && !x.done && !shots ? `<button class="link exlink" type="button" data-ex="${esc(x.id)}">See an example</button>` : '';
     // What we read on the repair estimate or final invoice (the office's plain client lines; English only, so a Spanish
     // page never mixes languages).
-    const rr = x.id === 'repair' && got && f.repairRead && (f.repairRead.lines || []).length && (window.EC_LANG || 'en') !== 'es'
+    const rr = (x.id === 'repair' || (x.id === 'estimate' && !needs.some((n) => n.id === 'repair' && (n.files || []).length))) && got && f.repairRead && (f.repairRead.lines || []).length && (window.EC_LANG || 'en') !== 'es'
       ? `<details class="esread"><summary>${f.repairRead.final ? 'What the invoice shows' : 'What the estimate shows'}</summary><ul>${f.repairRead.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></details>` : '';
     return `<div class="li${x.back ? ' sentback' : ''}" id="n_${esc(x.id)}"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.name)}</span>${sub}${ex}${rr}<span class="d upst" hidden></span></span>${right}</div>`;
   };
@@ -1364,7 +1364,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '66';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '67';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
