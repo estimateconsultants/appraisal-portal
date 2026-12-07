@@ -1,11 +1,11 @@
-const CACHE_NAME = 'ec-appraisal-portal-v43';
+const CACHE_NAME = 'ec-appraisal-portal-v44';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/manifest.json',
   '/logo.png',
-  '/es.js?v=33',
-  '/app.js?v=70',
+  '/es.js?v=34',
+  '/app.js?v=71',
   '/app.css?v=21'
 ];
 
