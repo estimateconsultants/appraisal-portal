@@ -178,7 +178,7 @@
     "We couldn’t read that VIN. Enter the year, make and model, and we’ll check the VIN by hand.": "No pudimos leer ese VIN. Escriba el año, la marca y el modelo, y revisaremos el VIN a mano.",
     "Year": "Año",
     "Exact mileage": "Millaje exacto",
-    "The exact number, not rounded. It’s on your repair estimate.": "El número exacto, sin redondear. Está en su presupuesto de reparación.",
+    "The exact number, not rounded. It’s on your repair estimate.": "El número exacto, sin redondear. Está en su estimado de reparación.",
     "The exact number, not rounded. It’s on the insurer’s valuation report.": "El número exacto, sin redondear. Está en el informe de valuación de la aseguradora.",
     "The exact number on the odometer, not rounded.": "El número exacto del odómetro, sin redondear.",
     "Enter the exact mileage.": "Escriba el millaje exacto.",
@@ -200,7 +200,7 @@
     'Your name and phone': 'Su nombre y teléfono', 'These go on your claim file.': 'Se guardan en el expediente de su reclamo.', 'Full name': 'Nombre completo', 'Phone': 'Teléfono',
     'Continue': 'Continuar', 'Back': 'Atrás', 'What’s the appraisal for?': '¿Para qué es el avalúo?', 'After an accident': 'Después de un accidente', 'Other appraisals': 'Otros avalúos',
     'Diminished value': 'Valor disminuido', 'The value your car lost after an accident someone else caused': 'El valor que perdió su auto después de un accidente que causó otra persona',
-    'North Carolina appraisal': 'Avalúo de Carolina del Norte', 'Diminished value through the NC appraisal process, NC cars only': 'Valor disminuido por el proceso de avalúo de Carolina del Norte, solo para accidentes allí',
+    'North Carolina appraisal': 'Avalúo de Carolina del Norte', 'Total loss appraisal clause': 'Cláusula de avalúo por pérdida total', 'Appraisal clause, own policy': 'Cláusula de avalúo, póliza propia', 'Diminished value, full service': 'Valor disminuido, servicio completo', 'Diminished value, no insurer': 'Valor disminuido, sin aseguradora', 'Invoice and documents': 'Factura y documentos', 'Diminished value through the NC appraisal process, NC cars only': 'Valor disminuido por el proceso de avalúo de Carolina del Norte, solo para accidentes allí',
     'Total loss': 'Pérdida total', 'The insurer’s total loss offer looks too low': 'La oferta de pérdida total de la aseguradora parece muy baja',
     'Estate or probate': 'Herencia o sucesión', 'A vehicle’s value for an estate': 'El valor de un vehículo para una herencia', 'Divorce': 'Divorcio', 'A vehicle’s value for a settlement': 'El valor de un vehículo para un acuerdo',
     'Bank or lender': 'Banco o prestamista', 'Value for a loan or collateral': 'Valor para un préstamo o garantía', 'IRS donation': 'Donación (IRS)', 'Value for a donated vehicle': 'Valor de un vehículo donado',
@@ -227,7 +227,7 @@
     'We need from you': 'Necesitamos de usted', 'Your documents': 'Sus documentos', 'Upload': 'Subir', 'Add more': 'Agregar más', 'Checked': 'Revisado',
     'Anything else': 'Algo más', 'Other photos or documents you want us to have': 'Otras fotos o documentos que quiera enviarnos', 'Other documents': 'Otros documentos',
     'Photos or PDFs. We’ll check each one and mark it when it’s good.': 'Fotos o PDF. Revisaremos cada uno y lo marcaremos cuando esté bien.',
-    'The insurer’s offer': 'La oferta de la aseguradora', 'Before sales tax, title and tag fees': 'Antes del impuesto sobre la venta y los cargos de título y placas', 'Offer amount': 'Monto de la oferta', 'Save': 'Guardar', 'From your repair estimate. Check it, then press Save.': 'De su presupuesto de reparación. Revíselo y presione Guardar.', 'From your final repair invoice. Check it, then press Save.': 'De su factura final de reparación. Revíselo y presione Guardar.', 'From the insurer’s valuation report. Check it, then press Save.': 'Del informe de valuación de la aseguradora. Revíselo y presione Guardar.', 'From your registration. Check it, then press Save.': 'De su registro. Revíselo y presione Guardar.', 'From your title. Check it, then press Save.': 'De su título. Revíselo y presione Guardar.', 'From your documents. Check it, then press Save.': 'De sus documentos. Revíselo y presione Guardar.', 'Change it': 'Cambiarla', 'Progress': 'Avance', 'Latest update': 'Última novedad',
+    'The insurer’s offer': 'La oferta de la aseguradora', 'Before sales tax, title and tag fees': 'Antes del impuesto sobre la venta y los cargos de título y placas', 'Offer amount': 'Monto de la oferta', 'Save': 'Guardar', 'From your repair estimate. Check it, then press Save.': 'De su estimado de reparación. Revíselo y presione Guardar.', 'From your final repair invoice. Check it, then press Save.': 'De su factura final de reparación. Revíselo y presione Guardar.', 'From the insurer’s valuation report. Check it, then press Save.': 'Del informe de valuación de la aseguradora. Revíselo y presione Guardar.', 'From your registration. Check it, then press Save.': 'De su registro. Revíselo y presione Guardar.', 'From your title. Check it, then press Save.': 'De su título. Revíselo y presione Guardar.', 'From your documents. Check it, then press Save.': 'De sus documentos. Revíselo y presione Guardar.', 'Change it': 'Cambiarla', 'Progress': 'Avance', 'Latest update': 'Última novedad',
     'Questions? Email': '¿Preguntas? Escríbanos a', 'Your claims ': 'Sus reclamos', 'Sign out': 'Cerrar sesión', 'Your account': 'Su cuenta',
     'Choose another photo': 'Elegir otra foto', 'Send it anyway': 'Enviarla de todos modos', 'This photo looks blurry.': 'Esta foto se ve borrosa.', 'This photo looks too dark to read.': 'Esta foto está muy oscura.',
     'This photo is very small, so details may not show.': 'Esta foto es muy pequeña y puede que no se vean los detalles.',
@@ -333,6 +333,8 @@
   };
   // Pieces inside longer text (sentences joined together, or with names and numbers)
   const R = [
+    // An invoice or file line "<service> - <year make model>": the service name is translated, the vehicle is left as is.
+    [/^([A-Z][A-Za-z ,’'()-]+?) - ((?:19|20)\d{2} .+)$/, (m, a, b) => tr(a) + ' - ' + b],
     [/^Preview of what (.+) sees\. Nothing you click here is saved or sent\.$/, 'Vista previa de lo que ve $1. Nada de lo que toque aquí se guarda ni se envía.'],
     [/^State rules last checked (\w+) (\d{4})\. General information, not legal advice\.$/, (m, mo, y) => 'Reglas estatales revisadas por última vez en ' + ({ January: 'enero', February: 'febrero', March: 'marzo', April: 'abril', May: 'mayo', June: 'junio', July: 'julio', August: 'agosto', September: 'septiembre', October: 'octubre', November: 'noviembre', December: 'diciembre' }[mo] || mo) + ' de ' + y + '. Información general, no asesoría legal.'],
     [/^Still sending (\d+) photos\. Keep this open a moment\.$/, 'Todavía se están enviando $1 fotos. Mantenga esto abierto un momento.'], [/^(\d+) photos still to take$/, 'Faltan $1 fotos'], [/^1 photo still to take$/, 'Falta 1 foto'],
