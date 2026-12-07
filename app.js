@@ -289,10 +289,10 @@ function expectHtml(x) {
   ${rg ? `<div class="exp-set"><p class="meta">Estimated appraisal clause settlement</p><p class="exp-rng">${money(rg.low)} to ${money(rg.high)}</p>
     <div class="exp-bar" aria-hidden="true"><i></i></div><div class="exp-ends" aria-hidden="true"><span>${money(x.offer)}</span><span>${money(x.value)}</span></div>
     <p class="meta">Before tax and fees. Our estimate, not a promise.</p></div><p class="exp-how">The two values it sits between</p>` : ''}
-  <div class="exp-row"><div><p class="meta">The insurer’s value</p><p class="num">${money(x.offer)}</p><p class="meta">Before tax and fees</p></div><div class="exp-mt">${MT_MARK}<p class="num ok">${money(x.value)}</p><p class="meta">Our appraised value, before tax and fees</p></div></div>
+  <div class="exp-row"><div><p class="meta">The insurer’s value</p><p class="num">${money(x.offer)}</p><p class="meta">Before tax and fees</p></div><div class="exp-mt">${MT_MARK}<p class="num ok">${money(x.value)}</p><p class="meta">MarketTrue Market Value, before tax and fees</p></div></div>
   ${gap > 0 ? `<p class="exp-gap">Our value is <b>${money(gap)}</b> above the insurer’s.</p>` : ''}</div>
   ${rg ? `<p class="upd" style="margin-top:16px">Under the appraisal clause, each side names an appraiser and the two agree on the value, with an umpire if they can’t. These claims usually end up about 35% to 58% of the way from the insurer’s value to ours.</p><p class="upd" style="margin-top:10px">This is our value for a car with a clean title, no earlier accidents or damage, and normal wear. The certified appraisal can come out higher or lower once we check the title, the vehicle history, the options and the condition.</p><div class="exp-note"><p class="exp-nt">If our review lowers the value</p><p class="upd">If our review lowers the value shown here, we’ll tell you the new value and why before we finalize the appraisal. If you choose not to go ahead then, we refund what you paid.</p></div>`
-    : '<p class="upd" style="margin-top:16px">Our appraised value isn’t above the insurer’s value, so the appraisal clause is unlikely to raise your offer. You can still continue if you want a certified appraisal.</p>'}`;
+    : '<p class="upd" style="margin-top:16px">Our MarketTrue Market Value isn’t above the insurer’s value, so the appraisal clause is unlikely to raise your offer. You can still continue if you want a certified appraisal.</p>'}`;
 }
 function startSetup(type, pre) {
   pre = pre || {};
@@ -468,12 +468,12 @@ function renderSetup() {
     const next = () => { s.i++; s.dir = ''; renderSetup(); };
     if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(String(v.vin || '').toUpperCase()) || !v.mileage || !zipState(s.zip)) return s.dir === 'rev' ? (s.i--, renderSetup()) : next();   // nothing to look up with
     if (x.value) {
-      wrap(`<h1 class="h">${settleRange(x.offer, x.value) ? 'Where we’d expect it to settle' : 'Our appraised value'}</h1><p class="lead">${esc(v.desc || 'Your vehicle')}</p>${expectHtml(x)}
+      wrap(`<h1 class="h">${settleRange(x.offer, x.value) ? 'Where we’d expect it to settle' : 'Our MarketTrue Market Value'}</h1><p class="lead">${esc(v.desc || 'Your vehicle')}</p>${expectHtml(x)}
       <button class="btn red mt" type="button" id="go">Continue ${ARROW}</button><p class="mt" style="margin-bottom:0"><button class="link" type="button" id="again">Change the insurer’s value</button></p>`);
       $('go').onclick = next; $('again').onclick = () => { s.expect = { offer: x.offer }; renderSetup(); };
     } else if (x.run) {
       const src = MT_EMBED + '?portal=1&vin=' + encodeURIComponent(String(v.vin).toUpperCase()) + '&miles=' + encodeURIComponent(v.mileage) + '&zip=' + encodeURIComponent(s.zip) + '&offer=' + encodeURIComponent(x.offer);
-      wrap(`<h1 class="h">Our appraised value for your car</h1><p class="lead">From matching cars sold and for sale near you. It usually takes about a minute.</p>
+      wrap(`<h1 class="h">Our MarketTrue Market Value for your car</h1><p class="lead">From matching cars sold and for sale near you. It usually takes about a minute.</p>
       <iframe id="mtf" title="MarketTrue Market Value" src="${esc(src)}" style="width:100%;height:520px;border:0;border-radius:12px;margin-top:14px;background:transparent" loading="eager"></iframe>
       <p class="mt" style="margin-bottom:0"><button class="link" type="button" id="skip">Continue without it</button></p>`);
       const onMsg = (e) => {
@@ -486,7 +486,7 @@ function renderSetup() {
       window.addEventListener('message', onMsg);
       $('skip').onclick = () => { window.removeEventListener('message', onMsg); s.expect = { offer: x.offer }; next(); };
     } else {
-      wrap(`<h1 class="h">See where we’d expect it to settle</h1><p class="lead">Before you pay anything, see our appraised value for your car and where an appraisal clause claim like yours usually ends up.</p>
+      wrap(`<h1 class="h">See where we’d expect it to settle</h1><p class="lead">Before you pay anything, see our MarketTrue Market Value for your car and where an appraisal clause claim like yours usually ends up.</p>
       <form id="f" class="mt" novalidate><label class="f" for="ov">The insurer’s value for your car</label><input class="in" id="ov" inputmode="numeric" autocomplete="off" placeholder="Before tax and fees" value="${x.offer ? esc(x.offer) : ''}" autofocus>
       <p class="hint">The vehicle value on their report or offer, before sales tax, fees and your deductible.</p><button class="btn red mt" type="submit">Show me ${ARROW}</button></form>
       <p class="mt" style="margin-bottom:0"><button class="link" type="button" id="skip">Skip this</button></p>`);
@@ -503,7 +503,7 @@ function renderSetup() {
     const name = t === 'ncdv' ? 'North Carolina diminished value appraisal' : t === 'dvself' ? 'Diminished value, self-service' : (L.type || '') + ' appraisal';
     wrap(`<h1 class="h">Check your details</h1><p class="lead"><span class="ok">Your claim qualifies</span> for ${esc(aName(name))}.</p>
     <dl class="list sum mt">${rows.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>
-    ${s.type === 'tl' && s.expect && s.expect.value ? '<h2 class="h2 mt">' + (settleRange(s.expect.offer, s.expect.value) ? 'Where we’d expect it to settle' : 'Our appraised value') + '</h2>' + expectHtml(s.expect) : ''}
+    ${s.type === 'tl' && s.expect && s.expect.value ? '<h2 class="h2 mt">' + (settleRange(s.expect.offer, s.expect.value) ? 'Where we’d expect it to settle' : 'Our MarketTrue Market Value') + '</h2>' + expectHtml(s.expect) : ''}
     ${priceHtml(t, !!s.vr)}
     <div class="mt"><label class="f" for="fnd">How did you find us?</label><select class="in" id="fnd">${FOUND.map((o) => `<option value="${o[0]}"${o[0] === (s.found || '') ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>
     ${DVT[s.type] ? '<p class="note mt-s">Insurers often offer much less than the full diminished value at first. We’ll give you our honest estimate of where it may settle once we’ve done the appraisal.</p>' : ''}
@@ -720,7 +720,7 @@ function claim(id) {
   carPhoto(f);
   app.querySelectorAll('[data-ex]').forEach((b) => { b.onclick = () => showExample(b.dataset.ex); });
   app.querySelectorAll('[data-shots]').forEach((b) => { b.onclick = () => photoTool(f, id, b.dataset.shots); });
-  app.querySelectorAll('[data-letter]').forEach((b) => { b.onclick = () => openLetter(f, id, b.dataset.letter); });
+  app.querySelectorAll('[data-letter]').forEach((b) => { b.onclick = () => (b.dataset.letter === 'guide' ? openGuide(f, id, b) : openLetter(f, id, b.dataset.letter)); });
   app.querySelectorAll('[data-saved]').forEach((b) => { b.onclick = () => getLetter(f, b, b.dataset.saved); });
   $('hm').onclick = (e) => { e.preventDefault(); history.replaceState(null, '', location.pathname); home(); };
   app.querySelectorAll('input[type=file][data-need]').forEach((inp) => { inp.onchange = () => { const list = [...inp.files]; inp.value = ''; if (list.length) uploadAll(f, inp.dataset.need, list); }; });
@@ -988,15 +988,21 @@ const LT = (f) => f.letter || {};
 const fmt$ = (n) => { const v = Number(String(n || '').replace(/[^\d.]/g, '')); return v ? '$' + v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : ''; };
 const todayStr = () => new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const SELF = (f) => /self[- ]service/i.test(f.type || '');
+// The demand and follow-up letters and the small claims sheet need the appraisal's amount: offered once it is there.
+const APPR = (f) => !!(LT(f).dv || (f.docs || []).some((d) => /apprais/i.test(String(d.name || ''))));
 // Mailing addresses an insurer itself publishes for claims mail (checked Dec 4, 2026); same as the guide sent with the
 // appraisal. Only USAA publishes one; everyone else uses the claim office address on the insurer's letter.
 const CARRIERS = [
   { re: /usaa/i, n: 'USAA', mail: 'USAA Claims Service, PO Box 33490, San Antonio, TX 78265' }
 ];
+const GUIDE_NONE = ['NE', 'MI', 'MA'];
 const LETTERS = {
   guide: {
     title: 'Your claim guide', sub: 'What to expect, the steps to follow, insurers’ claims contacts, and our money-back guarantee.', sheet: true, look: 'ec',
-    when: (f) => f.kind === 'dv' && SELF(f) && String(f.acc || '').toUpperCase() !== 'NC',   // North Carolina claims go to our appraisal clause service (see lettersBlock)
+    // The website's claim guide for the accident's state (openGuide). Not for Nebraska or Michigan (no diminished value),
+    // nor Massachusetts (no certified appraisals). A North Carolina file is self-service only when the two values were too
+    // close for the state's appraisal (the office app changes it), so it gets the guide too.
+    when: (f) => f.kind === 'dv' && SELF(f) && !GUIDE_NONE.includes(String(f.acc || '').toUpperCase()),
     // Same as the guide sent with the appraisal (main site lib/dvself-render.js). Kevin, Dec 4 2026: nothing to write in about
     // the vehicle; major insurers' contacts; check the insurer's appraisal; send, wait 20 days, follow up every 2-3 days for 2
     // weeks and keep a log; then the insurance department complaint with all the correspondence, before small claims.
@@ -1033,7 +1039,7 @@ const LETTERS = {
   },
   demand: {
     title: 'Diminished value demand letter', sub: 'To the at-fault driver’s insurer, asking them to pay your diminished value.',
-    when: (f) => f.kind === 'dv' && SELF(f),
+    when: (f) => f.kind === 'dv' && SELF(f) && APPR(f),
     fields: (f) => [['carrier', 'Insurance company', LT(f).carrier], ['adj', 'Adjuster’s name', LT(f).adj], ['claim', 'Claim number', LT(f).claim], ['atFault', 'Their insured (the at-fault driver)', LT(f).atFault],
       ['dol', 'Date of the accident', LT(f).dol], ['vin', 'VIN', LT(f).vin], ['amount', 'Diminished value from your appraisal', fmt$(LT(f).dv)], ['days', 'Days to respond', '30'],
       ['name', 'Your name', LT(f).name || (S.account || {}).name], ['address', 'Your mailing address', String(LT(f).address || '').replace(/\s*\n\s*/g, ', ')], ['phone', 'Your phone', fmtPhone((S.account || {}).phone || '')], ['email', 'Your email', (S.account || {}).email]],
@@ -1048,7 +1054,7 @@ const LETTERS = {
   },
   followup: {
     title: 'Follow-up letter', sub: 'If the insurer hasn’t answered your demand.',
-    when: (f) => f.kind === 'dv' && SELF(f),
+    when: (f) => f.kind === 'dv' && SELF(f) && APPR(f),
     fields: (f) => [['carrier', 'Insurance company', LT(f).carrier], ['adj', 'Adjuster’s name', LT(f).adj], ['claim', 'Claim number', LT(f).claim], ['sent', 'Date you sent your demand', ''],
       ['amount', 'Amount you asked for', fmt$(LT(f).dv)], ['days', 'Days to respond', '14'], ['name', 'Your name', LT(f).name || (S.account || {}).name], ['phone', 'Your phone', fmtPhone((S.account || {}).phone || '')], ['email', 'Your email', (S.account || {}).email]],
     body: (v, f) => [todayStr(), [v.carrier, v.adj ? 'Attn: ' + v.adj : ''].filter(Boolean).join('\n'),
@@ -1061,7 +1067,7 @@ const LETTERS = {
   },
   smallclaims: {
     title: 'Small claims prep sheet', sub: 'What to gather and know before filing. Print it and fill in the blanks.', sheet: true,
-    when: (f) => f.kind === 'dv' && (SELF(f) || (f.decision && f.decision.choice === 'decline')),
+    when: (f) => f.kind === 'dv' && ((SELF(f) && APPR(f)) || (f.decision && f.decision.choice === 'decline')),
     fields: (f) => [['atFault', 'The at-fault driver (who you’d file against)', LT(f).atFault], ['carrier', 'Their insurance company', LT(f).carrier], ['claim', 'Claim number', LT(f).claim],
       ['dol', 'Date of the accident', LT(f).dol], ['amount', 'Diminished value from your appraisal', fmt$(LT(f).dv)], ['offer', 'The insurer’s last offer', f.offer != null ? fmt$(f.offer) : '']],
     body: (v, f) => {
@@ -1082,13 +1088,52 @@ const LETTERS = {
 function lettersBlock(f) {
   const avail = Object.keys(LETTERS).filter((k) => LETTERS[k].when(f)), saved = f.letters || [];
   if (!avail.length && !saved.length) return '';
-  // North Carolina: no self-service guide. The state's appraisal process is the better route, and we handle it for the client.
-  const nc = f.kind === 'dv' && SELF(f) && String(f.acc || '').toUpperCase() === 'NC' ? '<div class="note" style="margin-bottom:12px"><p style="margin:0 0 6px;color:#fff;font-weight:600">North Carolina claims: we can handle this one for you</p><p style="margin:0">North Carolina lets either side demand an appraisal when the insurer’s number is more than $2,000 from ours (or 25% of the car’s value, if that’s less) and fault isn’t in dispute. Our North Carolina appraisal clause service does that for you: $199 when you sign and $199 at the award. Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a> to move your claim to it.</p></div>' : '';
+  const nc = '';
   return `<section class="sec"><h2 class="h2">Letters and forms</h2>${nc}<p class="meta" style="margin:0 0 10px">Fill these in with your details. Then print them, email them to yourself, or save them here.</p>
-  <div class="list">${avail.map((k) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(LETTERS[k].title)}</span><span class="d">${esc(LETTERS[k].sub)}</span></span><button class="btn ghost sm" type="button" data-letter="${k}">Fill in</button></div>`).join('')}
+  <div class="list">${avail.map((k) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(LETTERS[k].title)}</span><span class="d">${esc(LETTERS[k].sub)}</span></span><button class="btn ghost sm" type="button" data-letter="${k}">${k === 'guide' ? 'Open' : 'Fill in'}</button></div>`).join('')}
   ${saved.map((x) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.name)}</span><span class="d">Saved ${esc(x.at)}</span></span><button class="btn ghost sm" type="button" data-saved="${esc(x.id)}">Download</button></div>`).join('')}</div>
   <p class="meta" style="margin-top:8px">General information, not legal advice.</p></section>`;
 }
+// The claim guide for the accident's state, made by the website (main site lib/dvself-render.js, the same guide sent
+// with the appraisal). The portal's server asks the website for it (p2_guide: the website's key never reaches the
+// browser) and answers {ok, url, pdf, name} or {ok:false, error: guide_needs_state | dv_not_offered |
+// certified_not_offered}. A server without p2_guide yet: the guide drawn here (LETTERS.guide), as before.
+const GUIDE_ERR = {
+  dv_not_offered: 'We don’t offer diminished value claims for accidents in that state, so there is no claim guide for it.',
+  certified_not_offered: 'Certified appraisals aren’t offered for that state, so there is no claim guide for it.',
+};
+async function openGuide(f, id, btn, state) {
+  busy(btn, true);
+  let r = null;
+  try { r = await call('p2_guide', Object.assign({ fileId: f.fileId }, state ? { state } : {})); } catch (e) { r = null; }
+  busy(btn, false);
+  if (r && r.ok && (r.pdf || r.url)) return guideSheet(r);
+  if (r && r.error === 'guide_needs_state') return guideState(f, id);
+  if (r && GUIDE_ERR[r.error]) return toast(GUIDE_ERR[r.error], 7000);
+  // Anything else (a server without p2_guide yet, an error, no answer): the guide drawn here, never an error message.
+  return openLetter(f, id, 'guide');
+}
+// The accident's state, when the claim doesn't have it yet (the guide is written for that state's rules).
+function guideState(f, id) {
+  const m = document.createElement('div'); m.className = 'sheet paysheet';
+  const opts = Object.keys(STATES).filter((c) => !GUIDE_NONE.includes(c)).map((c) => `<option value="${c}">${esc(STATES[c].n)}</option>`).join('');
+  m.innerHTML = `<div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="gst"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px"><h2 class="h2" id="gst" style="margin:0">Your claim guide</h2><button class="link" type="button" id="gsx">Close</button></div>
+    <label class="f" for="gss">State where the accident happened</label><select class="in" id="gss"><option value=""></option>${opts}</select>
+    <p class="err" id="gse"></p><button class="btn red mt-s" type="button" id="gsg">Open your claim guide</button></div>`;
+  document.body.appendChild(m);
+  $('gsx').onclick = () => m.remove();
+  $('gsg').onclick = async () => { const c = $('gss').value; if (!c) { $('gse').textContent = 'Pick the state.'; return; } m.remove(); await openGuide(f, id, null, c); };
+}
+function guideSheet(r) {
+  const m = document.createElement('div'); m.className = 'sheet paysheet';
+  m.innerHTML = `<div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="gdt"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px"><h2 class="h2" id="gdt" style="margin:0">Your claim guide</h2><button class="link" type="button" id="gdx">Close</button></div>
+    <p class="meta" style="margin:0 0 12px">${esc(r.name || 'Your claim guide.pdf')}</p>
+    <a class="btn red" id="gdo" href="${esc(r.pdf || r.url)}" target="_blank" rel="noopener">Open your claim guide</a></div>`;
+  document.body.appendChild(m);
+  $('gdx').onclick = () => m.remove();
+  $('gdo').onclick = () => setTimeout(() => m.remove(), 300);
+}
+
 // A sheet in the look of our reports (dark title band, numbered steps, boxed guarantee): used for the claim guide.
 function guideHtml(title, parts) {
   const line = (t) => { const n = /^(\d)\.\s+(.*)$/.exec(t), q = /^(“[^”]+”)\s*(.*)$/.exec(t);
@@ -1301,7 +1346,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '61';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '63';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
