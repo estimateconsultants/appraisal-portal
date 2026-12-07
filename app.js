@@ -561,6 +561,9 @@ function nowStep(f) { const s = (f.steps || []).find((x) => !x.done); return s ?
 function seenKey(f) { return 'ec_seen_' + f.fileId; }
 function lastSeen(f) { try { return localStorage.getItem(seenKey(f)) || ''; } catch (e) { return ''; } }
 function markSeen(f) { const ups = f.updates || [], top = ups.map((u) => u.at || u.date || '').sort().pop() || String(ups.length); try { localStorage.setItem(seenKey(f), top); } catch (e) {} }
+// What the office asks the client to type (f.typed: 'vin', 'mileage'), only while the file lacks it.
+const TYPED = { vin: 'VIN', mileage: 'Exact mileage' };
+const typedOf = (f) => (f.typed || []).filter((k) => TYPED[k]);
 // The one step the client should do now. Order matters: sign, pay, send what we need, decide on the offer.
 function nextAction(f) {
   const needSign = !!(f.agreement && !f.agreement.signed), due = (f.invoices || []).filter((x) => x.status === 'due');
@@ -569,7 +572,8 @@ function nextAction(f) {
   if (due.length) { const x = due[0]; return { t: 'Make your payment', d: esc(x.desc) + ': ' + money(x.cents / 100) + '. Paid securely through Stripe.', btn: `<button class="btn red" type="button" data-pay="${esc(x.id)}">Pay ${money(x.cents / 100)} ${ARROW}</button>` }; }
   // Pay-first appraisals (self-service, no insurer): once paid, the finished documents are the next thing to look at.
   if (/self[- ]service|no insurer/i.test(f.type || '') && (f.docs || []).length && !f.locked) return { t: 'Your appraisal is ready', d: 'Your ' + ((f.docs || []).length > 1 ? 'appraisal and the documents that go with it are' : 'appraisal is') + ' below and in your email.', btn: `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` };
-  if (open.length) { const b = open.find((x) => x.back); return { t: b ? 'Please send this again: ' + b.name : open.length === 1 ? 'Send us: ' + open[0].name : 'Send us ' + open.length + ' items', d: b ? esc(b.back) : esc(open.map((x) => x.name).join(', ')) + '. Photos or PDFs.', btn: `<a class="btn red" href="#todo" data-jump="todo">${b ? 'Send it again' : 'Upload now'} ${ARROW}</a>` }; }
+  const ty = typedOf(f).map((k) => TYPED[k]), all = ty.concat(open.map((x) => x.name));
+  if (all.length) { const b = open.find((x) => x.back); return { t: b ? 'Please send this again: ' + b.name : all.length === 1 ? 'Send us: ' + all[0] : 'Send us ' + all.length + ' items', d: b ? esc(b.back) : esc(all.join(', ')) + (open.length ? '. Photos or PDFs.' : '.'), btn: `<a class="btn red" href="#todo" data-jump="todo">${b ? 'Send it again' : open.length ? 'Upload now' : 'Enter it now'} ${ARROW}</a>` }; }
   if (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) return { t: 'Decide on the insurer’s offer', d: 'Their final offer is ' + money(f.offer) + '. The numbers are side by side below.', btn: `<a class="btn red" href="#value" data-jump="value">See the offer ${ARROW}</a>` };
   const s = (f.steps || []).find((x) => !x.done);
   return { t: 'Nothing needed from you right now', d: s ? 'We’re working on it. Next: ' + esc(String(s.note || s.name).replace(/\.$/, '')) + '. We’ll email you when there’s something new.' : 'We’ll email you when there’s something new.', btn: '', calm: true };
@@ -609,7 +613,7 @@ const EXS = {
   before: { k: 'img', img: 'rf', t: 'Photos before the accident', tip: 'Any photos you have of the car before it was damaged: old phone photos, a listing, a trade-in appraisal.' },
   damage: { k: 'photo', t: 'Damage photos', tip: 'One wide photo of the whole side, then close-ups of each damaged area. In good light, not at night.' },
   repairedarea: { k: 'photo', t: 'Repaired area photos', tip: 'The areas that were repaired, after the work. Close enough to see paint and panel gaps, in good light.' },
-  repair: { k: 'doc', t: 'Repair invoice', shop: 1, rows: [['Shop', 'SAMPLE COLLISION CENTER', 1], ['RO date', '03/02/2026'], ['Labor: body', '$2,140.00'], ['Labor: paint', '$1,380.00'], ['Parts', '$3,612.40'], ['Paint supplies', '$588.00'], ['Total', '$7,720.40', 1]], tip: 'The final invoice from the shop, every page, with the total and the parts list. The estimate is not the same thing.' },
+  repair: { k: 'doc', t: 'Repair invoice', n: 'Repair estimate or invoice', shop: 1, rows: [['Shop', 'SAMPLE COLLISION CENTER', 1], ['RO date', '03/02/2026'], ['Labor: body', '$2,140.00'], ['Labor: paint', '$1,380.00'], ['Parts', '$3,612.40'], ['Paint supplies', '$588.00'], ['Total', '$7,720.40', 1]], tip: 'The repair estimate, or the final invoice from the shop if the repairs are done. Every page, with the total and the parts list.' },
   estimate: { k: 'doc', t: 'Repair estimate', shop: 1, rows: [['Written by', 'SAMPLE INSURANCE CO.', 1], ['Front bumper cover', 'Replace'], ['Hood', 'Repair 2.5 hr'], ['Headlamp assy, RT', 'Replace'], ['Frame setup', '1.0 hr'], ['Grand total', '$6,904.18', 1]], tip: 'Every page, including the supplements if there are any.' },
   report: { k: 'stack', t: 'Total loss valuation', rows: [['Base vehicle value', '$24,310.00', 1], ['Condition adjustment', '-$410.00', 1], ['Adjusted vehicle value', '$23,900.00', 1], ['Comparable vehicles', '1 of 6'], ['Tax', '$1,434.00'], ['Deductible', '-$500.00']], tip: 'The full report from the insurer, every page, including the list of comparable cars. A screenshot of one page is not enough.' },
   offer: { k: 'letter', t: 'Settlement offer', amt: '$23,900.00', tip: 'The letter or email where the insurer gives you the amount. A screenshot of the email is fine.' },
@@ -645,7 +649,7 @@ function showExample(id) {
   const e = EXS[id]; if (!e) return;
   const m = document.createElement('div'); m.className = 'sheet';
   const pic = e.k === 'img' ? `<img class="eximg" src="/guide/${e.img}.webp" alt="">` : exSvg(e);
-  m.innerHTML = `<div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="ext"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px"><h2 class="h2" id="ext" style="margin:0">${esc(e.t)}: what to send</h2><button class="link" type="button" data-x>Close</button></div>
+  m.innerHTML = `<div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="ext"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px"><h2 class="h2" id="ext" style="margin:0">${esc(e.n || e.t)}: what to send</h2><button class="link" type="button" data-x>Close</button></div>
     <div class="exbox">${pic}</div><p class="upd" style="margin:12px 0 0">${esc(e.tip)}</p>${e.k === 'img' ? '' : '<p class="meta" style="margin:8px 0 0">The outlined parts are what we read. This is a made-up sample; yours will look different.</p>'}</div>`;
   document.body.appendChild(m);
   const close = () => m.remove(); m.querySelector('[data-x]').onclick = close; m.addEventListener('click', (ev) => { if (ev.target === m) close(); });
@@ -658,8 +662,12 @@ function claim(id) {
   const steps = f.steps || [], cur = steps.findIndex((x) => !x.done), ups = (f.updates || []).slice().reverse(), seen = lastSeen(f);
   const needs = (f.needs || []).filter((x) => x.id !== 'other'), other = (f.needs || []).find((x) => x.id === 'other');
   // Self-service: the upload list shows only when we've added something to it (Kevin, Dec 4 2026).
-  const noTodo = /self[- ]service/i.test(f.type || '') && !needs.length && !(other && (other.files || []).length) && !(f.agreement && !f.agreement.signed);
-  const open = needs.filter((x) => !x.done && (!(x.files || []).length || x.back)).length, done = steps.filter((x) => x.done).length;
+  const typed = typedOf(f);
+  const noTodo = /self[- ]service/i.test(f.type || '') && !needs.length && !typed.length && !(other && (other.files || []).length) && !(f.agreement && !f.agreement.signed);
+  const open = needs.filter((x) => !x.done && (!(x.files || []).length || x.back)).length + typed.length, done = steps.filter((x) => x.done).length;
+  // The VIN and exact mileage, typed and saved on the spot (never a photo).
+  const typedRow = (k) => `<div class="li tyrow" id="t_${k}"><span class="bd"><label class="nm" for="ty_${k}" style="font-weight:600">${TYPED[k]}${k === 'vin' ? ' <span class="muted">(17 characters, on the registration or driver’s door)</span>' : ''}</label>`
+    + `<span class="tyin"><input class="in" id="ty_${k}" ${k === 'vin' ? 'maxlength="17" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.06em"' : 'inputmode="numeric" autocomplete="off"'}><button class="upbtn" type="button" data-typed="${k}">Save</button></span><span class="d tyer" hidden></span></span></div>`;
   const fileRow = (x, y) => `<span class="upf${y.back ? ' back' : ''}"><button class="link" type="button" data-view="${esc(y.k)}" ${y.k ? '' : 'disabled'}>${esc(y.name)}</button>${y.back ? '<span class="d">Sent back: ' + esc(y.back) + '</span>' : ''}${!x.done && y.k ? `<button class="link rm" type="button" data-rm="${esc(y.k)}" aria-label="Remove ${esc(y.name)}">Remove</button>` : ''}</span>`;
   const row = (x) => {
     const got = (x.files || []).length;
@@ -690,7 +698,7 @@ function claim(id) {
   ${noTodo ? '' : `<section class="sec" id="todo"><h2 class="h2">${open ? 'What we need from you' : 'Your files'} ${open ? `<span class="muted cnt2">${open} to go</span>` : ''}</h2>
   ${needSign ? `<div class="list need" style="margin-bottom:12px"><div class="li"><span class="bd"><span class="nm" style="font-weight:600">Appraisal agreement</span>${FULLSVC(f) ? '<span class="d">This allows us to speak to the insurer about your claim.</span>' : ''}<span class="d">Ready for you to sign</span></span><a class="btn red sm" href="${esc(f.agreement.url)}">Sign</a></div></div>` : ''}
   ${allIn ? `<details class="fold"><summary>All ${needs.length} items received and checked</summary><div class="list mt-s">${needs.map(row).join('')}</div></details><div class="list mt-s">${row(other || { id: 'other', name: 'Anything else', note: 'Other photos or documents you want us to have' })}</div>`
-    : `<div class="list${open ? ' need' : ''}">${needs.map(row).join('')}${row(other || { id: 'other', name: 'Anything else', note: 'Other photos or documents you want us to have' })}</div>`}
+    : `<div class="list${open ? ' need' : ''}">${typed.map(typedRow).join('')}${needs.map(row).join('')}${row(other || { id: 'other', name: 'Anything else', note: 'Other photos or documents you want us to have' })}</div>`}
   <p class="meta" style="margin-top:10px">Photos or PDFs. Tap a file’s name to open it. We’ll check each one and mark it when it’s good.</p></section>`}
   ${invs.length ? `<section class="sec" id="pay"><h2 class="h2">Payments</h2><div class="list${dueInv.length ? ' need' : ''}">${invs.map((x) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.desc)}</span><span class="d${x.status === 'paid' ? ' ok' : ''}">${x.status === 'paid' ? 'Paid ' + esc(x.paidAt) + ', ' + money(x.cents / 100) : x.status === 'later' ? money(x.cents / 100) + ', not yet due' : x.status === 'waived' ? 'Waived' : money(x.cents / 100) + ' due'}${x.note ? ', ' + esc(x.note) : ''}</span></span>${x.status === 'due' && needSign ? `<button class="btn sm dim" type="button" disabled>Pay ${money(x.cents / 100)}</button>` : x.status === 'due' ? `<button class="btn red sm" type="button" data-pay="${esc(x.id)}">Pay ${money(x.cents / 100)}</button>` : x.status === 'later' ? '<span class="tag">Later</span>' : x.status === 'waived' ? '<span class="tag ok">Waived</span>' : '<span class="tag ok">Paid</span>'}</div>`).join('')}</div>
   ${dueInv.length ? `<p class="meta" style="margin-top:10px">${needSign ? 'Sign your agreement first, then you can pay here.' : 'Paid securely through Stripe. Your card details never reach us.'}</p>` : ''}</section>` : ''}
@@ -732,6 +740,12 @@ function claim(id) {
       if (!j.ok || !j.url) { busy(b, false); return toast(j.message || 'Payments aren’t available right now.'); } location.href = j.url; }
     catch (e) { busy(b, false); toast('Couldn’t open the payment page. Check your connection and try again.'); }
   }; });
+  app.querySelectorAll('[data-typed]').forEach((b) => { const k = b.dataset.typed, inp = $('ty_' + k), er = b.parentNode.nextElementSibling;
+    const save = async () => { const v = inp.value.trim(); if (!v) return inp.focus(); er.hidden = true; busy(b, true);
+      try { const j = await call('p2_vehicle', { fileId: f.fileId, [k]: v }); busy(b, false); if (!j.ok) { er.textContent = j.message || 'Couldn’t save it. Try again.'; er.hidden = false; return; }
+        S.files = j.files || S.files; snap.save(); toast('Saved.'); claim(id); }
+      catch (e) { busy(b, false); er.textContent = 'Couldn’t save it. Check your connection and try again.'; er.hidden = false; } };
+    b.onclick = save; inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } }; });
   app.querySelectorAll('[data-doc]').forEach((b) => { b.onclick = () => viewFile(b, 'p2_doc', { fileId: f.fileId, docId: b.dataset.doc }); });
   app.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => viewFile(b, 'p2_upload_get', { fileId: f.fileId, k: b.dataset.view }); });
   app.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = async () => {
@@ -1346,7 +1360,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '63';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '64';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
