@@ -1243,7 +1243,8 @@ async function uploadAll(f, needId, list) {
     try {
       const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
       if (!isPdf && !/^image\//.test(file.type)) { toast(file.name + ': please use a photo or a PDF.'); skipped++; continue; }
-      if (file.size > 20 * 1048576) { toast(file.name + ' is over 20 MB.'); skipped++; continue; }
+      const capMb = SRV === 'office' ? 25 : 20; // the office app takes 25 MB a file; the old server 20
+      if (file.size > capMb * 1048576) { toast(file.name + ' is over ' + capMb + ' MB.'); skipped++; continue; }
       const buf = await readAs(file, 'readAsArrayBuffer'), hash = await sha256(buf);
       if (hash && known.has(hash)) { toast('You already sent ' + file.name + '.'); skipped++; continue; }
       let data, mime;
@@ -1367,7 +1368,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '68';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '69';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
