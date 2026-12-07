@@ -281,3 +281,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}main{overflow-wrap:anyw
 .exp-set{margin-top:0}.exp-how{margin:16px 0 0;font:600 13px var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .exp-row .exp-mt{text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.exp-row .mtm{gap:7px;margin-bottom:6px}.exp-row .mtm svg{width:26px;height:26px}.exp-row .mtw span{font-size:14px}.exp-row .mtw small{font-size:7px;margin-top:3px;letter-spacing:.3em}
 .exp-gap{margin:10px 0 0;color:var(--soft)}.exp-gap b{color:var(--green)}
+/* Spanish tab names are longer: keep all four on a phone screen (v73) */
+html[lang=es] .tabs a{padding:0 5px;font-size:13.5px;gap:4px}
+html[lang=es] .tabs a:first-child{padding-left:0}
+html[lang=es] .tabs a:last-child{padding-right:0}
+html[lang=es] .fold summary::after{content:"Ver"}
+html[lang=es] .fold[open] summary::after{content:"Ocultar"}

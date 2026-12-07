@@ -42,3 +42,12 @@ Deploy the office app's milestone 5 first (office PR), with `portal_new_claims` 
 ## Headless check
 `/home/claude/work/rebuild/m5-check/check.mjs` (outside this repo): this page with a stand-in office app behind
 `/api/p2` and a stand-in Apps Script; screenshots in `/home/claude/work/rebuild/shots-m5/`.
+
+## Spanish check (v73)
+`es.js` translates what `app.js` draws by exact text (`X`) and by pattern (`R`). `node --test` (or `node tests/es-strings.js`
+for the list) runs every text `app.js` can draw, the stylesheet's `content:` words, and every client-facing message of the
+office app's portal server (`tests/server-strings.json`) through `es.js`, and fails on anything still English. A new
+English text needs its Spanish in `es.js`, or an entry in `tests/es-allow.json` with the reason (texts put together
+from pieces at run time are written out whole there, under `sentences`). After changing the office app's portal
+messages, refresh the server list: `node tools/server-strings.mjs ../office`. Not covered: the Apps Script server's own
+messages (its source is not in this repo). `tests/` and `tools/` are not deployed (`.vercelignore`).
