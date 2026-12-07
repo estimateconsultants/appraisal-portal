@@ -1110,8 +1110,8 @@ async function openGuide(f, id, btn, state) {
   if (r && r.ok && (r.pdf || r.url)) return guideSheet(r);
   if (r && r.error === 'guide_needs_state') return guideState(f, id);
   if (r && GUIDE_ERR[r.error]) return toast(GUIDE_ERR[r.error], 7000);
-  if (r && /unknown|not_found|bad_action|no_action/i.test(String(r.error || r.reason || ''))) return openLetter(f, id, 'guide'); // server without p2_guide yet
-  toast((r && r.message) || 'Couldn’t open the guide. Check your connection and try again.');
+  // Anything else (a server without p2_guide yet, an error, no answer): the guide drawn here, never an error message.
+  return openLetter(f, id, 'guide');
 }
 // The accident's state, when the claim doesn't have it yet (the guide is written for that state's rules).
 function guideState(f, id) {
