@@ -563,6 +563,7 @@ function lastSeen(f) { try { return localStorage.getItem(seenKey(f)) || ''; } ca
 function markSeen(f) { const ups = f.updates || [], top = ups.map((u) => u.at || u.date || '').sort().pop() || String(ups.length); try { localStorage.setItem(seenKey(f), top); } catch (e) {} }
 // What the office asks the client to type (f.typed: 'vin', 'mileage'), only while the file lacks it.
 const TYPED = { vin: 'VIN', mileage: 'Exact mileage' };
+const SUG_FROM = { 'your repair estimate': 'your repair estimate', 'your final repair invoice': 'your final repair invoice', 'the insurer’s valuation report': 'the insurer’s valuation report', "the insurer's valuation report": 'the insurer’s valuation report', 'your registration': 'your registration', 'your title': 'your title', 'your documents': 'your documents' };
 const typedOf = (f) => (f.typed || []).filter((k) => TYPED[k]);
 // The one step the client should do now. Order matters: sign, pay, send what we need, decide on the offer.
 function nextAction(f) {
@@ -666,8 +667,10 @@ function claim(id) {
   const noTodo = /self[- ]service/i.test(f.type || '') && !needs.length && !typed.length && !(other && (other.files || []).length) && !(f.agreement && !f.agreement.signed);
   const open = needs.filter((x) => !x.done && (!(x.files || []).length || x.back)).length + typed.length, done = steps.filter((x) => x.done).length;
   // The VIN and exact mileage, typed and saved on the spot (never a photo).
+  // What we already read on a document of theirs (office app: typedSuggest), offered in the box for them to confirm.
+  const sug = (k) => { const t = f.typedSuggest; const v = t && t[k]; return v == null || v === '' ? '' : String(v); };
   const typedRow = (k) => `<div class="li tyrow" id="t_${k}"><span class="bd"><label class="nm" for="ty_${k}" style="font-weight:600">${TYPED[k]}${k === 'vin' ? ' <span class="muted">(17 characters, on the registration, the driver’s door or the insurance company’s paperwork)</span>' : ''}</label>`
-    + `<span class="tyin"><input class="in" id="ty_${k}" ${k === 'vin' ? 'maxlength="17" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.06em"' : 'inputmode="numeric" autocomplete="off"'}><button class="upbtn" type="button" data-typed="${k}">Save</button></span><span class="d tyer" hidden></span></span></div>`;
+    + `<span class="tyin"><input class="in" id="ty_${k}" ${k === 'vin' ? 'maxlength="17" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.06em"' : 'inputmode="numeric" autocomplete="off"'}${sug(k) ? ` value="${esc(sug(k))}"` : ''}><button class="upbtn" type="button" data-typed="${k}">Save</button></span>${sug(k) ? `<span class="d">From ${esc(SUG_FROM[f.typedSuggest.from] || 'your documents')}. Check it, then press Save.</span>` : ''}<span class="d tyer" hidden></span></span></div>`;
   const fileRow = (x, y) => `<span class="upf${y.back ? ' back' : ''}"><button class="link" type="button" data-view="${esc(y.k)}" ${y.k ? '' : 'disabled'}>${esc(y.name)}</button>${y.back ? '<span class="d">Sent back: ' + esc(y.back) + '</span>' : ''}${!x.done && y.k ? `<button class="link rm" type="button" data-rm="${esc(y.k)}" aria-label="Remove ${esc(y.name)}">Remove</button>` : ''}</span>`;
   const row = (x) => {
     const got = (x.files || []).length;
@@ -744,7 +747,7 @@ function claim(id) {
       if (!j.ok || !j.url) { busy(b, false); return toast(j.message || 'Payments aren’t available right now.'); } location.href = j.url; }
     catch (e) { busy(b, false); toast('Couldn’t open the payment page. Check your connection and try again.'); }
   }; });
-  app.querySelectorAll('[data-typed]').forEach((b) => { const k = b.dataset.typed, inp = $('ty_' + k), er = b.parentNode.nextElementSibling;
+  app.querySelectorAll('[data-typed]').forEach((b) => { const k = b.dataset.typed, inp = $('ty_' + k), er = b.closest('.bd').querySelector('.tyer');
     const save = async () => { const v = inp.value.trim(); if (!v) return inp.focus(); er.hidden = true; busy(b, true);
       try { const j = await call('p2_vehicle', { fileId: f.fileId, [k]: v }); busy(b, false); if (!j.ok) { er.textContent = j.message || 'Couldn’t save it. Try again.'; er.hidden = false; return; }
         S.files = j.files || S.files; snap.save(); toast('Saved.'); claim(id); }
@@ -1364,7 +1367,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '67';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '68';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
