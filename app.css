@@ -133,6 +133,7 @@ button.li:hover,a.li:hover{background:var(--panel2)}
 .tl .sub{font-size:14px;color:var(--muted)}.tl .now .sub{color:var(--redsoft)}
 .need{border-color:rgba(169,216,180,.45)}
 .need .li{cursor:default}
+.esread{margin-top:6px;font-size:14px}.esread summary{cursor:pointer;color:var(--red2);text-decoration:underline;font-weight:600;list-style:none}.esread summary::-webkit-details-marker{display:none}.esread ul{margin:6px 0 0;padding-left:18px;color:var(--soft)}.esread li{margin:2px 0}
 .tyrow .tyin{display:flex;gap:10px;align-items:center;margin-top:8px}.tyrow .tyin .in{height:46px;flex:1;min-width:0}.tyrow .tyer{color:var(--warn)}
 .tag{flex:none;font-size:13px;font-weight:600;color:var(--redsoft)}
 .upd{margin:0;color:var(--text)}
