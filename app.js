@@ -582,13 +582,19 @@ function lastSeen(f) { try { return localStorage.getItem(seenKey(f)) || ''; } ca
 function markSeen(f) { const ups = f.updates || [], top = ups.map((u) => u.at || u.date || '').sort().pop() || String(ups.length); try { localStorage.setItem(seenKey(f), top); } catch (e) {} }
 // What the office asks the client to type (f.typed: 'vin', 'mileage'), only while the file lacks it.
 const TYPED = { vin: 'VIN', mileage: 'Exact mileage' };
+// The words for this vehicle and claim type, from the office (f.typedWords: lib/portal.js, public/vehicle-asks.js): a
+// diminished value claim asks for the mileage at the time of the repair, every other claim the current mileage; a
+// vehicle before 1981 may give its serial number. Older answers without them keep the plain words.
+const tyWords = (f, k) => { const w = f.typedWords && f.typedWords[k]; return w && w.label ? w : k === 'vin' ? { label: 'VIN', hint: '17 characters. It’s on the registration, the driver’s door or the insurance company’s paperwork.' } : { label: 'Exact mileage', hint: 'The exact number, not rounded.' }; };
+const tyAsk = (f, k) => (k === 'vin' ? (tyWords(f, k).label === 'VIN' ? 'Enter your VIN' : 'Enter the VIN or serial number') : tyWords(f, k).label === 'Mileage at the time of the repair' ? 'Enter the mileage at the time of the repair' : tyWords(f, k).label === 'Current mileage' ? 'Enter your current mileage' : 'Enter your exact mileage');
 const SUG_FROM = { 'your repair estimate': 'your repair estimate', 'your final repair invoice': 'your final repair invoice', 'the insurer’s valuation report': 'the insurer’s valuation report', "the insurer's valuation report": 'the insurer’s valuation report', 'your registration': 'your registration', 'your title': 'your title', 'your documents': 'your documents' };
 const typedOf = (f) => (f.typed || []).filter((k) => TYPED[k]);
 // Where a claim stands, in one line at the top of the claim page and on the claims list (the office's stages in the
 // client's words): need (we need something from you), working (nothing needed), insurer (waiting on the insurer), pay
 // (the appraisal is ready: pay to receive it), done (delivered). Worked out from what the claim page already receives.
 const STATE_TX = { need: 'We need something from you', working: 'We’re working on it. Nothing needed from you.', insurer: 'Waiting on the insurer. Nothing needed from you.', pay: 'Your appraisal is ready. Pay to receive it.', done: 'Delivered' };
-const openNeeds = (f) => (f.needs || []).filter((x) => x.id !== 'other' && !x.done && (!(x.files || []).length || x.back));
+// The vehicle photos stay open until the guide's set is in or the client pressed Done (x.photosDone, from the office).
+const openNeeds = (f) => (f.needs || []).filter((x) => x.id !== 'other' && !x.done && (!(x.files || []).length || x.back || x.photosDone === false));
 function claimState(f) {
   const due = (f.invoices || []).some((x) => x.status === 'due'), cur = (f.steps || []).find((x) => !x.done);
   if (due && f.locked && (f.docs || []).length) return 'pay';
@@ -611,7 +617,7 @@ function nextAction(f) {
       : { state, t: 'Pay ' + c + ' to start', d: esc(x.desc) + ': ' + c + '. Paid securely through Stripe.', btn: `<button class="btn red" type="button" data-pay="${esc(x.id)}">Pay ${c} ${ARROW}</button>` }; }
   const b = open.find((x) => x.back);
   if (b) return { state, t: 'Please send this again: ' + b.name, d: esc(b.back), need: b.id };
-  if (ty.length) return { state, t: ty[0] === 'vin' ? 'Enter your VIN' : 'Enter your exact mileage', d: '<span>' + (ty[0] === 'vin' ? '17 characters. It’s on the registration, the driver’s door or the insurance company’s paperwork.' : 'The exact number, not rounded. It’s on your repair estimate.') + '</span>' + left(ty.length - 1 + open.length), typed: ty[0] };
+  if (ty.length) return { state, t: tyAsk(f, ty[0]), d: '<span>' + esc(tyWords(f, ty[0]).hint) + '</span>' + left(ty.length - 1 + open.length), typed: ty[0] };
   if (open.length) { const x = open[0];
     if (isShotNeed(x)) { const keys = shotsFor(f, x), sd = keys.filter((k) => shotDone(x, k)).length;
       return { state, t: sd ? 'Finish your vehicle photos' : 'Take your vehicle photos', d: (sd ? '<span>' + sd + ' of ' + keys.length + ' done.</span> ' : '') + '<span>We’ll show you each photo to take, one at a time.</span>' + left(open.length - 1), shots: x.id }; }
@@ -712,8 +718,10 @@ function claim(id) {
   // The VIN and exact mileage, typed and saved on the spot (never a photo).
   // What we already read on a document of theirs (office app: typedSuggest), offered in the box for them to confirm.
   const sug = (k) => { const t = f.typedSuggest; const v = t && t[k]; return v == null || v === '' ? '' : String(v); };
-  const typedRow = (k) => `<div class="li tyrow" id="t_${k}"><span class="bd"><label class="nm" for="ty_${k}" style="font-weight:600">${TYPED[k]}${k === 'vin' ? ' <span class="muted">(17 characters, on the registration, the driver’s door or the insurance company’s paperwork)</span>' : ''}</label>`
-    + `<span class="tyin"><input class="in" id="ty_${k}" ${k === 'vin' ? 'maxlength="17" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.06em"' : 'inputmode="numeric" autocomplete="off"'}${sug(k) ? ` value="${esc(sug(k))}"` : ''}><button class="upbtn" type="button" data-typed="${k}">Save</button></span>${sug(k) ? `<span class="d">From ${esc(SUG_FROM[f.typedSuggest.from] || 'your documents')}. Check it, then press Save.</span>` : ''}<span class="d tyer" hidden></span></span></div>`;
+  // "No odometer / not known" (with a reason) only where the office offers it: a classic, a trailer, an RV or camper.
+  const noOdo = (k) => (k === 'mileage' && f.typedWords && f.typedWords.noOdometer ? `<span class="d"><button class="link" type="button" data-noodo="1">No odometer / not known</button></span><span class="tyin noodo" hidden><input class="in" id="ty_noodo" maxlength="200" autocomplete="off" placeholder="Why there’s no mileage"><button class="upbtn" type="button" data-noodosave="1">Save</button></span>` : '');
+  const typedRow = (k) => `<div class="li tyrow" id="t_${k}"><span class="bd"><label class="nm" for="ty_${k}" style="font-weight:600">${esc(tyWords(f, k).label)} <span class="muted">${esc(tyWords(f, k).hint)}</span></label>`
+    + `<span class="tyin"><input class="in" id="ty_${k}" ${k === 'vin' ? 'maxlength="17" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.06em"' : 'inputmode="numeric" autocomplete="off"'}${sug(k) ? ` value="${esc(sug(k))}"` : ''}><button class="upbtn" type="button" data-typed="${k}">Save</button></span>${noOdo(k)}${sug(k) ? `<span class="d">From ${esc(SUG_FROM[f.typedSuggest.from] || 'your documents')}. Check it, then press Save.</span>` : ''}<span class="d tyer" hidden></span></span></div>`;
   const fileRow = (x, y) => `<span class="upf${y.back ? ' back' : ''}">${y.back || x.back ? '' : TICK}<button class="link" type="button" data-view="${esc(y.k)}" ${y.k ? '' : 'disabled'}>${esc(y.name)}</button>${y.back ? '<span class="d">Sent back: ' + esc(y.back) + '</span>' : ''}${!x.done && y.k ? `<button class="link rm" type="button" data-rm="${esc(y.k)}" aria-label="Remove ${esc(y.name)}">Remove</button>` : ''}</span>`;
   // One big "Add photos or files" per item (camera or files on a phone; drop or paste on a computer).
   const addBtn = (x, label) => `<label class="upbig" for="u_${esc(x.id)}">${PLUS}${esc(label || 'Add photos or files')}</label><input type="file" id="u_${esc(x.id)}" data-need="${esc(x.id)}" accept="image/*,application/pdf" multiple hidden>`;
@@ -749,7 +757,7 @@ function claim(id) {
   const card = `<section class="nextcard st-${na.state}" aria-labelledby="naT"><p class="stline"><i aria-hidden="true"></i>${esc(STATE_TX[na.state])}</p>${SENT[f.fileId] && na.state === 'need' ? `<p class="gotit">${TICK}Received: ${esc(SENT[f.fileId])}</p>` : ''}<h2 class="h2" id="naT">${esc(na.t)}</h2><p class="upd">${na.d}</p>${naBtn}</section>`;
   // Everything else still needed (the first one is in the card), then the rest of the page folded away.
   // (the vehicle photos count as sent once one is in, but the guide stays here until every photo is)
-  const shotsLeft = (x) => isShotNeed(x) && !x.done && shotsFor(f, x).some((k) => !shotDone(x, k));
+  const shotsLeft = (x) => isShotNeed(x) && !x.done && x.photosDone !== true && shotsFor(f, x).some((k) => !shotDone(x, k));
   const rest = [].concat(typed.filter((k) => k !== na.typed).map(typedRow), needs.filter((x) => ((!x.done && (!(x.files || []).length || x.back)) || shotsLeft(x)) && x !== naNeed && x.id !== na.shots).map(row));
   // While the card asks to sign or pay, the items to send wait folded (they can still be sent now).
   const restHtml = !rest.length ? '' : na.btn ? `<section class="sec" id="todo"><details class="fold msec"><summary>Also needed <b class="cntb">${rest.length}</b></summary><div class="foldin"><div class="list need">${rest.join('')}</div></div></details></section>`
@@ -834,6 +842,12 @@ function claim(id) {
         S.files = j.files || S.files; snap.save(); toast('Saved.'); claim(id); }
       catch (e) { busy(b, false); er.textContent = 'Couldn’t save it. Check your connection and try again.'; er.hidden = false; } };
     b.onclick = save; inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } }; });
+  app.querySelectorAll('[data-noodo]').forEach((b) => { b.onclick = () => { const w = b.closest('.bd').querySelector('.noodo'); w.hidden = false; $('ty_noodo').focus(); }; });
+  app.querySelectorAll('[data-noodosave]').forEach((b) => { const er = b.closest('.bd').querySelector('.tyer');
+    b.onclick = async () => { const why = $('ty_noodo').value.trim(); if (why.length < 3) { er.textContent = 'Tell us why there’s no mileage.'; er.hidden = false; return $('ty_noodo').focus(); }
+      busy(b, true); try { const j = await call('p2_vehicle', { fileId: f.fileId, noOdometer: why }); busy(b, false); if (!j.ok) { er.textContent = j.message || 'Couldn’t save it. Try again.'; er.hidden = false; return; }
+        S.files = j.files || S.files; snap.save(); toast('Saved.'); claim(id); }
+      catch (e) { busy(b, false); er.textContent = 'Couldn’t save it. Check your connection and try again.'; er.hidden = false; } }; });
   app.querySelectorAll('[data-doc]').forEach((b) => { b.onclick = () => viewFile(b, 'p2_doc', { fileId: f.fileId, docId: b.dataset.doc }); });
   app.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => viewFile(b, 'p2_upload_get', { fileId: f.fileId, k: b.dataset.view }); });
   app.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = async () => {
@@ -1016,10 +1030,19 @@ function photoTool(f, id, needId) {
         const pic = local['t_' + k] ? `<img src="${local['t_' + k]}" alt="">` : s[1] ? `<img class="ex" src="/guide/${s[1]}.webp" alt="" loading="lazy"><em>Example</em>` : `<span class="nopic"><svg viewBox="0 0 64 44" width="56" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${SHOT_ICON.close}</svg></span>`;
         return `<button class="shot ${st}" type="button" data-go="${k}"><span class="pic">${pic}${st === 'ok' ? '<span class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0d1a12" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></span>' : st === 'up' ? '<span class="si up"><span class="sp"></span></span>' : ''}</span>
           <span class="sn">${esc(s[0])}</span><span class="sd">${st === 'warn' ? esc(local['w_' + k]) + ' Tap to retake.' : esc(s[2])}</span></button>`; }).join('')}</div>
-      <div class="shotfoot stack">${done === keys.length ? '<button class="btn red" type="button" id="shd">Done</button>' : ''}<label class="btn ghost" for="shlib">Choose several photos at once</label><input type="file" id="shlib" accept="image/*" multiple hidden>
+      <div class="shotfoot stack"><button class="btn red" type="button" id="shd">Done</button><label class="btn ghost" for="shlib">Choose several photos at once</label><input type="file" id="shlib" accept="image/*" multiple hidden>
       <button class="link mt-s" type="button" id="shkind">${isBike(f) ? 'Not a motorcycle? Show the car photo list' : 'Is it a motorcycle? Show the motorcycle photo list'}</button></div>`;
       m.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => { at = keys.indexOf(b.dataset.go); mode = 'one'; draw(); }; });
-      if ($('shd')) $('shd').onclick = () => $('shx').click();
+      // Done with some photos skipped: the client says so, and the office counts the photos as received (p2_photos_done).
+      if ($('shd')) $('shd').onclick = async () => {
+        const sending = keys.filter((k) => local[k] === 'up').length, miss = keys.filter((k) => k !== 'dmg' && k !== 'mods' && !isDone(k));
+        if (sending) { toast(sending === 1 ? 'Still sending 1 photo. Keep this open a moment.' : 'Still sending ' + sending + ' photos. Keep this open a moment.', 5000); return; }
+        if (!miss.length) return close();
+        if (!keys.some(isDone)) return toast('Take at least one photo first.');
+        if (!(await askChoice(miss.length === 1 ? 'Send without 1 photo?' : 'Send without ' + miss.length + ' photos?', 'Skipped: ' + miss.map((k) => SHOTS[k][0]).join(', ') + '. We’ll ask if we need them.', 'Yes, I’m done'))) return;
+        try { const j = await call('p2_photos_done', { fileId: f.fileId, need: needId }); if (!j.ok) return toast(j.message || 'Couldn’t save it. Try again.'); S.files = j.files || S.files; snap.save(); close(); }
+        catch (e) { toast('Couldn’t save it. Check your connection and try again.'); }
+      };
       $('shkind').onclick = () => { try { localStorage.setItem('ec_bike_' + f.fileId, isBike(f) ? '0' : '1'); } catch (e) {} m.remove(); document.body.style.overflow = ''; photoTool(f, id, needId); };
       $('shlib').onchange = () => { const l = [...$('shlib').files]; $('shlib').value = ''; const open = keys.filter((k) => !isDone(k)); l.forEach((file, i) => sendShot(open[i] || 'dmg', file, i)); };
     }
@@ -1497,7 +1520,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '77';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '78';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
