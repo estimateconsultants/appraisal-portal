@@ -23,6 +23,8 @@ const SERIAL_OK = { classic: 1, equip: 1, rv: 1 };
 // When the state rules were last checked (set once the server's table loads). Declared up here: a saved claim setup can
 // reopen on its last screen before the rest of this file has run.
 let RULES_CHECKED = '';
+// The checklists asked of the office since this page opened (a saved setup's list is asked again after a reload).
+const CK_HERE = new WeakSet();
 // Contributory negligence: any fault by the driver bars a claim against the other driver (accident state decides).
 const CONTRIB = { AL: 1, MD: 1, NC: 1, VA: 1, DC: 1 };
 // Underinsured coverage that pays for vehicle damage, checked against each state's statute (Nov 2026).
@@ -503,6 +505,22 @@ function renderSetup() {
     // "an estate…", "an IRS donation…", "an RV…", "a total loss…": lower-case the first word unless it's an abbreviation (IRS, RV) or North Carolina.
     const aName = (n) => { const ab = /^[A-Z]{2}/.test(n), w = ab || /^North Carolina/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1); return ((ab ? /^[AEFHILMNORSX]/ : /^[aeiou]/i).test(w) ? 'an ' : 'a ') + w; };
     const t = shownType(s);
+    // The checklist before signing (office lib/checklist.js): the service's list, every item ticked before "Set up my
+    // claim". Asked of the office for this service; the current app (Apps Script) has none.
+    const ckKey = s.type + '|' + (DVT[s.type] && accState() ? accState().code : '');
+    if (SRV === 'office' && (!s.ck || s.ck.key !== ckKey || !CK_HERE.has(s.ck))) {   // asked again after a reload: the list may have changed
+      s.ck = { key: ckKey, loading: true, list: null, ticked: [] }; CK_HERE.add(s.ck);
+      call('p2_checklist', { setup: { type: s.type, accState: DVT[s.type] && accState() ? accState().code : '' } })
+        .then((j) => { s.ck = { key: ckKey, list: j && j.ok ? j.checklist || null : null, failed: !(j && j.ok), ticked: [] }; CK_HERE.add(s.ck); })
+        .catch(() => { s.ck = { key: ckKey, list: null, failed: true, ticked: [] }; CK_HERE.add(s.ck); })
+        .then(() => { if (S.setup === s && questions()[s.i] && questions()[s.i].id === 'summary') renderSetup(); });
+    }
+    const ck = SRV === 'office' ? s.ck : null, ckList = ck && ck.list, ckAll = () => !ck || (!ck.loading && !ck.failed && (!ckList || ckList.items.every((x) => ck.ticked.indexOf(x.id) >= 0)));
+    const ckHtml = !ck ? '' : ck.loading ? '<div class="ckl mt"><span class="sp" style="width:18px;height:18px;border-width:2px"></span></div>'
+      : ck.failed ? '<div class="ckl mt"><p class="meta">Couldn’t load the checklist. Check your connection and try again.</p><button class="btn ghost sm" type="button" id="ckr">Try again</button></div>'
+      : !ckList ? '' : `<section class="ckl mt"><h2 class="h2">Before you set up your claim</h2><p class="meta">Tick each one that’s true for you.</p>
+      <div class="ckl-list">${ckList.items.map((x) => `<label class="ckl-i"><input type="checkbox" data-ck="${esc(x.id)}"${ck.ticked.indexOf(x.id) >= 0 ? ' checked' : ''}><span>${esc(x.text)}</span></label>`).join('')}</div>
+      ${ckList.note ? `<p class="meta mt-s">${esc(ckList.note)}</p>` : ''}<p class="meta mt-s">Not sure about one of these? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a></p></section>`;
     const name = t === 'ncdv' ? 'North Carolina diminished value appraisal' : t === 'dvself' ? 'Diminished value, self-service' : (L.type || '') + ' appraisal';
     wrap(`<h1 class="h">Check your details</h1><p class="lead"><span class="ok">Your claim qualifies</span> for ${esc(aName(name))}.</p>
     <dl class="list sum mt">${rows.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>
@@ -514,14 +532,19 @@ function renderSetup() {
     ${DVT[s.type] && st && st.code === 'MD' && /unins|under/.test(s.a.fault || '') ? '<p class="note mt-s">Maryland: the state insurance department says uninsured and underinsured motorist coverage must pay diminished value, and insurers can’t exclude it (Bulletin 24-8, April 2024).</p>' : ''}
     ${accState() && accState().ncAppraisal && DVT[s.type] ? '<details class="more1"><summary>North Carolina appraisal: how it works</summary><p class="note mt-s">North Carolina: if the other driver’s fault isn’t in dispute and their insurer’s number is more than $2,000 from ours (or 25% of the car’s value, if that’s less), state law lets either side demand an appraisal. Each side names a licensed appraiser; if they can’t agree, an umpire decides between the two numbers, and either side can reject that decision within 15 days. We’ll show you this option if the offer comes in that far apart.</p></details>' : ''}
     ${DVT[s.type] && RULES_CHECKED ? `<p class="meta mt-s">State rules last checked ${esc(new Date(RULES_CHECKED + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }))}. General information, not legal advice.</p>` : ''}
-    <div class="stack mt"><button class="btn red" type="button" id="ok">Set up my claim ${ARROW}</button><button class="btn ghost" type="button" id="ch">Change something</button></div><p class="err" id="er"></p>`);
+    ${ckHtml}
+    <div class="stack mt"><button class="btn red" type="button" id="ok"${ckAll() ? '' : ' disabled'}>Set up my claim ${ARROW}</button><button class="btn ghost" type="button" id="ch">Change something</button></div><p class="err" id="er"></p>`);
     $('fnd').onchange = () => { s.found = $('fnd').value; setupSave.put(); };
+    app.querySelectorAll('[data-ck]').forEach((b) => { b.onchange = () => { const id = b.dataset.ck; ck.ticked = ck.ticked.filter((x) => x !== id).concat(b.checked ? [id] : []); $('ok').disabled = !ckAll(); }; });
+    if ($('ckr')) $('ckr').onclick = () => { s.ck = null; renderSetup(); };
     $('ch').onclick = () => { s.i = 1; s.dir = 'rev'; renderSetup(); };
     $('ok').onclick = async () => {
       const b = $('ok'); busy(b, true); const keep = app.innerHTML; const pg = setupProgress();
       try {
-        const j = await call('p2_setup', { setup: { type: s.type, zip: s.zip, answers: s.a, vehicle: s.vehicle, vr: s.vr || '', expect: s.expect && s.expect.value ? { offer: s.expect.offer, value: s.expect.value, id: s.expect.id || '' } : null, accState: DVT[s.type] ? accState().code : '', inv: s.inv || '', found: $('fnd') ? $('fnd').value : (s.found || ''), first: FIRST } });
-        if (!j.ok) { pg.stop(); if (j.reason === 'qualify') return stopScreen(j.why); renderSetup(); toast(j.message || 'Couldn’t save your claim. Try again.'); return; }
+        if (!ckAll()) { busy(b, false); pg.stop(); return; }
+        const j = await call('p2_setup', Object.assign({ setup: { type: s.type, zip: s.zip, answers: s.a, vehicle: s.vehicle, vr: s.vr || '', expect: s.expect && s.expect.value ? { offer: s.expect.offer, value: s.expect.value, id: s.expect.id || '' } : null, accState: DVT[s.type] ? accState().code : '', inv: s.inv || '', found: $('fnd') ? $('fnd').value : (s.found || ''), first: FIRST } },
+          ck ? { checks: { version: ckList ? ckList.version : '', ids: ck.ticked.slice() } } : {}));
+        if (!j.ok) { pg.stop(); if (j.reason === 'qualify') return stopScreen(j.why); if (j.reason === 'checklist' && ck) { s.ck = { key: ckKey, list: j.checklist || null, ticked: [] }; CK_HERE.add(s.ck); } renderSetup(); toast(j.message || 'Couldn’t save your claim. Try again.'); return; }
         await pg.done(); S.files = j.files || S.files; S.setup = null; setupSave.del(); S.justSetUp = true; snap.save(); if (!j.existing && window.ecAdLead) window.ecAdLead('portal ' + (s.type || '')); toast(j.existing ? 'This vehicle already has a file. Here it is.' : 'Your claim is set up.'); claim(j.fileId);
       } catch (e) { pg.stop(); renderSetup(); toast('Couldn’t save your claim. Check your connection and try again.'); }
     };
@@ -1557,7 +1580,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '80';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '81';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();

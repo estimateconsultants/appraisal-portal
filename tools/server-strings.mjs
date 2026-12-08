@@ -1,6 +1,7 @@
 // Refresh tests/server-strings.json: every client-facing text the office app's portal server can send this page
 // (the office repo's lib/portal.js MSG and messages, lib/portal-needs.js item names and notes, lib/types.js PORTAL
-// claim names and step names, the step notes, the invoice names), with sample values where a text has a variable.
+// claim names and step names, the step notes, the invoice names, the checklists' default items), with sample values where a
+// text has a variable.
 //   node tools/server-strings.mjs ../office
 // No dependencies; it reads the office repo's files and imports its pure modules.
 import fs from 'node:fs';
@@ -29,6 +30,11 @@ add('types.js PORTAL', Object.values(PORTAL).flatMap((p) => [p.text, ...p.steps.
 // invoice names: the type's label, alone and with a vehicle (lib/pay.js payDesc)
 const labels = Object.values(TYPES || {}).map((t) => t.label).filter(Boolean);
 add('pay.js invoice names', labels.flatMap((l) => [l, `${l} - 2021 Toyota Camry`]));
+// the checklists before signing (lib/checklist.js): every default item and the note under a list
+if (fs.existsSync(lib('checklist.js'))) {
+  const { defaults, LISTS } = await import(pathToFileURL(lib('checklist.js')).href);
+  add('checklist.js defaults', [...Object.values(defaults()).flat().map((x) => x.text), ...Object.values(LISTS).map((l) => l.note || '')]);
+}
 const file = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'tests', 'server-strings.json');
 fs.writeFileSync(file, `${JSON.stringify(out, null, 1)}\n`);
 console.log(`${Object.values(out).reduce((n, l) => n + l.length, 0)} texts written to tests/server-strings.json`);
