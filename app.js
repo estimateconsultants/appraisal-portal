@@ -57,6 +57,9 @@ const FOUND = [['', 'Choose one (optional)'], ['google', 'Google search'], ['bin
 const ARROW = '<span class="ar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
 const CHEV = '<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+const TICK = '<svg class="tk" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7fd69a" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+const PLUS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const CAM = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#121012" stroke-width="3.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 
 // ---------- storage (works even when the browser blocks it) ----------
@@ -193,7 +196,7 @@ async function zipExact(z) { if (!/^\d{5}$/.test(z) || ZIPX[z]) return; try { co
 function signIn(msg) {
   $('meBtn').hidden = true;
   view(`<div class="top-gap" style="padding-top:56px"><h1 class="h">${Q.get('vin') || Q.get('start') || Q.get('vehicle') ? 'Create your free account' : 'Your claim account'}</h1>
-  <p class="lead">New here? Enter your email to create a free account and set up your claim online. Already have one? Use the same email to sign in. We’ll email you a 6-digit code, so there’s no password to remember.</p>
+  <p class="lead">Enter your email. We’ll send you a 6-digit code to sign in, so there’s no password. New here? This creates your free account.</p>
   <form id="f" class="mt" novalidate><label class="f" for="em">Email</label>
   <input class="in" id="em" type="email" autocomplete="email" inputmode="email" autofocus value="${esc(S.email || (S.inv && S.inv.email) || Q.get('email') || '')}">
   <p class="err" id="er">${esc(msg || '')}</p>
@@ -504,12 +507,12 @@ function renderSetup() {
     wrap(`<h1 class="h">Check your details</h1><p class="lead"><span class="ok">Your claim qualifies</span> for ${esc(aName(name))}.</p>
     <dl class="list sum mt">${rows.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>
     ${s.type === 'tl' && s.expect && s.expect.value ? '<h2 class="h2 mt">' + (settleRange(s.expect.offer, s.expect.value) ? 'Where we’d expect it to settle' : 'Our MarketTrue Market Value') + '</h2>' + expectHtml(s.expect) : ''}
-    ${t === 'dvself' ? '<h2 class="h2 mt">What to expect</h2>' + selfExpectHtml(accState() && accState().code, false) : ''}
+    ${t === 'dvself' ? '<details class="fold exp mt"><summary>What to expect</summary><div class="foldin">' + selfExpectHtml(accState() && accState().code, false) + '</div></details>' : ''}
     ${priceHtml(t, !!s.vr)}
     <div class="mt"><label class="f" for="fnd">How did you find us?</label><select class="in" id="fnd">${FOUND.map((o) => `<option value="${o[0]}"${o[0] === (s.found || '') ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>
     ${DVT[s.type] ? '<p class="note mt-s">Insurers often offer much less than the full diminished value at first. We’ll give you our honest estimate of where it may settle once we’ve done the appraisal.</p>' : ''}
     ${DVT[s.type] && st && st.code === 'MD' && /unins|under/.test(s.a.fault || '') ? '<p class="note mt-s">Maryland: the state insurance department says uninsured and underinsured motorist coverage must pay diminished value, and insurers can’t exclude it (Bulletin 24-8, April 2024).</p>' : ''}
-    ${accState() && accState().ncAppraisal && DVT[s.type] ? '<p class="note mt-s">North Carolina: if the other driver’s fault isn’t in dispute and their insurer’s number is more than $2,000 from ours (or 25% of the car’s value, if that’s less), state law lets either side demand an appraisal. Each side names a licensed appraiser; if they can’t agree, an umpire decides between the two numbers, and either side can reject that decision within 15 days. We’ll show you this option if the offer comes in that far apart.</p>' : ''}
+    ${accState() && accState().ncAppraisal && DVT[s.type] ? '<details class="more1"><summary>North Carolina appraisal: how it works</summary><p class="note mt-s">North Carolina: if the other driver’s fault isn’t in dispute and their insurer’s number is more than $2,000 from ours (or 25% of the car’s value, if that’s less), state law lets either side demand an appraisal. Each side names a licensed appraiser; if they can’t agree, an umpire decides between the two numbers, and either side can reject that decision within 15 days. We’ll show you this option if the offer comes in that far apart.</p></details>' : ''}
     ${DVT[s.type] && RULES_CHECKED ? `<p class="meta mt-s">State rules last checked ${esc(new Date(RULES_CHECKED + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }))}. General information, not legal advice.</p>` : ''}
     <div class="stack mt"><button class="btn red" type="button" id="ok">Set up my claim ${ARROW}</button><button class="btn ghost" type="button" id="ch">Change something</button></div><p class="err" id="er"></p>`);
     $('fnd').onchange = () => { s.found = $('fnd').value; setupSave.put(); };
@@ -548,7 +551,7 @@ function selfExpectHtml(stateCode, onPage) {
   const st = STATES[String(stateCode || '').toUpperCase()];
   const P = [st ? `This is a self-service claim. We prepare your certified diminished value appraisal, a demand letter and a claim guide for ${st.n}. You send them to the insurer and handle the claim with them yourself.`
     : 'This is a self-service claim. We prepare your certified diminished value appraisal, a demand letter and a claim guide for your state. You send them to the insurer and handle the claim with them yourself.',
-    onPage ? 'What we need from you: the items in your To do list above.' : 'What we need from you: a few documents and photos. Your claim page lists them once your claim is set up.',
+    onPage ? 'What we need from you: anything listed at the top of this page.' : 'What we need from you: a few documents and photos. Your claim page lists them once your claim is set up.',
     'Timing: your appraisal is usually ready within 2 to 3 business days of when we have everything we need.',
     'Payment: $299. We send you the invoice when your appraisal is ready. You pay on your claim page, and your appraisal, demand letter and claim guide are emailed to you as soon as the payment clears.'];
   return P.map((x, i) => `<p class="upd"${i ? ' style="margin-top:10px"' : ''}>${esc(x)}</p>`).join('');
@@ -566,7 +569,7 @@ function titleCase(t) { return String(t || '').toLowerCase().replace(/\b[a-z]/g,
 // ---------- home and claim ----------
 function home() {
   view(`<div class="top-gap"><h1 class="h">Your claims</h1>
-  ${S.files.length ? `<div class="list mt">${S.files.map((f) => `<a class="li" href="#${esc(f.fileId)}" data-f="${esc(f.fileId)}"><span class="bd"><span class="nm" style="font-weight:600">${esc(f.vehicle || 'Vehicle')}</span><span class="d">${esc(shortType(f.type))}, file ${esc(f.fileId)}</span><span class="d" style="color:var(--redsoft)">${esc(nowStep(f))}</span></span>${CHEV}</a>`).join('')}</div>` : '<p class="lead">You don’t have a claim with us yet.</p>'}
+  ${S.files.length ? `<div class="list mt">${S.files.map((f) => `<a class="li" href="#${esc(f.fileId)}" data-f="${esc(f.fileId)}"><span class="bd"><span class="nm" style="font-weight:600">${esc(f.vehicle || 'Vehicle')}</span><span class="d">${esc(shortType(f.type))}, file ${esc(f.fileId)}</span><span class="stl ${claimState(f)}"><i aria-hidden="true"></i>${esc(STATE_TX[claimState(f)])}</span></span>${CHEV}</a>`).join('')}</div>` : '<p class="lead">You don’t have a claim with us yet.</p>'}
   <div class="mt"><button class="btn red" type="button" id="nw">Start a new claim ${ARROW}</button></div></div>`);
   app.querySelectorAll('[data-f]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); claim(a.dataset.f); }; });
   $('nw').onclick = () => startSetup('');
@@ -581,19 +584,43 @@ function markSeen(f) { const ups = f.updates || [], top = ups.map((u) => u.at ||
 const TYPED = { vin: 'VIN', mileage: 'Exact mileage' };
 const SUG_FROM = { 'your repair estimate': 'your repair estimate', 'your final repair invoice': 'your final repair invoice', 'the insurer’s valuation report': 'the insurer’s valuation report', "the insurer's valuation report": 'the insurer’s valuation report', 'your registration': 'your registration', 'your title': 'your title', 'your documents': 'your documents' };
 const typedOf = (f) => (f.typed || []).filter((k) => TYPED[k]);
-// The one step the client should do now. Order matters: sign, pay, send what we need, decide on the offer.
+// Where a claim stands, in one line at the top of the claim page and on the claims list (the office's stages in the
+// client's words): need (we need something from you), working (nothing needed), insurer (waiting on the insurer), pay
+// (the appraisal is ready: pay to receive it), done (delivered). Worked out from what the claim page already receives.
+const STATE_TX = { need: 'We need something from you', working: 'We’re working on it. Nothing needed from you.', insurer: 'Waiting on the insurer. Nothing needed from you.', pay: 'Your appraisal is ready. Pay to receive it.', done: 'Delivered' };
+const openNeeds = (f) => (f.needs || []).filter((x) => x.id !== 'other' && !x.done && (!(x.files || []).length || x.back));
+function claimState(f) {
+  const due = (f.invoices || []).some((x) => x.status === 'due'), cur = (f.steps || []).find((x) => !x.done);
+  if (due && f.locked && (f.docs || []).length) return 'pay';
+  if ((f.agreement && !f.agreement.signed) || due || openNeeds(f).length || typedOf(f).length || (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl'))) return 'need';
+  if (!cur || (/self[- ]service|no insurer/i.test(f.type || '') && (f.docs || []).length && !f.locked)) return 'done';
+  if (/insurer|offer|appraisal clause|award|settled/i.test(cur.name + ' ' + (cur.note || ''))) return 'insurer';
+  return 'working';
+}
+const low1 = (t) => String(t || '').charAt(0).toLowerCase() + String(t || '').slice(1);
+// Uploads sent from this page since it opened (per claim): the claim page says "We have it" once they are in.
+const SENT = {}, EXPV = {};
+// The one step the client should do now, in plain words, with one button. Order matters: sign, pay, send what we need,
+// decide on the offer. {state, t, d, btn, need (an item to upload here), typed (a box to fill here), shots (photo guide)}
 function nextAction(f) {
-  const needSign = !!(f.agreement && !f.agreement.signed), due = (f.invoices || []).filter((x) => x.status === 'due');
-  const needs = (f.needs || []).filter((x) => x.id !== 'other'), open = needs.filter((x) => !x.done && (!(x.files || []).length || x.back));
-  if (needSign) return { t: 'Sign your agreement', d: FULLSVC(f) ? 'It lets us work on your claim and speak to the insurer for you. It takes about a minute.' : 'It lets us start your appraisal. It takes about a minute.', btn: `<a class="btn red" href="${esc(f.agreement.url)}">Sign the agreement ${ARROW}</a>` };
-  if (due.length) { const x = due[0]; return { t: 'Make your payment', d: esc(x.desc) + ': ' + money(x.cents / 100) + '. Paid securely through Stripe.', btn: `<button class="btn red" type="button" data-pay="${esc(x.id)}">Pay ${money(x.cents / 100)} ${ARROW}</button>` }; }
-  // Self-service and no-insurer appraisals are paid when ready: once paid (and sent), the finished documents are the next thing to look at.
-  if (/self[- ]service|no insurer/i.test(f.type || '') && (f.docs || []).length && !f.locked) return { t: 'Your appraisal is ready', d: 'Your ' + ((f.docs || []).length > 1 ? 'appraisal and the documents that go with it are' : 'appraisal is') + ' below and in your email.', btn: `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` };
-  const ty = typedOf(f).map((k) => TYPED[k]), all = ty.concat(open.map((x) => x.name));
-  if (all.length) { const b = open.find((x) => x.back); return { t: b ? 'Please send this again: ' + b.name : all.length === 1 ? 'Send us: ' + all[0] : 'Send us ' + all.length + ' items', d: b ? esc(b.back) : esc(all.join(', ')) + (open.length ? '. Photos or PDFs.' : '.'), btn: `<a class="btn red" href="#todo" data-jump="todo">${b ? 'Send it again' : open.length ? 'Upload now' : 'Enter it now'} ${ARROW}</a>` }; }
-  if (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) return { t: 'Decide on the insurer’s offer', d: 'Their final offer is ' + money(f.offer) + '. The numbers are side by side below.', btn: `<a class="btn red" href="#value" data-jump="value">See the offer ${ARROW}</a>` };
-  const s = (f.steps || []).find((x) => !x.done);
-  return { t: 'Nothing needed from you right now', d: s ? 'We’re working on it. Next: ' + esc(String(s.note || s.name).replace(/\.$/, '')) + '. We’ll email you when there’s something new.' : 'We’ll email you when there’s something new.', btn: '', calm: true };
+  const state = claimState(f), needSign = !!(f.agreement && !f.agreement.signed), due = (f.invoices || []).filter((x) => x.status === 'due');
+  const open = openNeeds(f), ty = typedOf(f), cur = (f.steps || []).find((x) => !x.done), left = (n) => (n > 0 ? ' <span>' + (n === 1 ? 'Then 1 more item.' : 'Then ' + n + ' more items.') + '</span>' : '');
+  if (needSign) return { state, t: 'Sign your agreement', d: FULLSVC(f) ? 'It lets us work on your claim and speak to the insurer for you. It takes about a minute.' : 'It lets us start your appraisal. It takes about a minute.', btn: `<a class="btn red" href="${esc(f.agreement.url)}">Sign the agreement ${ARROW}</a>` };
+  if (due.length) { const x = due[0], c = money(x.cents / 100);
+    return state === 'pay' ? { state, t: 'Pay ' + c + ' to receive your appraisal', d: 'It opens here and comes to your email as soon as the payment clears.', btn: `<button class="btn red" type="button" data-pay="${esc(x.id)}">Pay ${c} ${ARROW}</button>` }
+      : { state, t: 'Pay ' + c + ' to start', d: esc(x.desc) + ': ' + c + '. Paid securely through Stripe.', btn: `<button class="btn red" type="button" data-pay="${esc(x.id)}">Pay ${c} ${ARROW}</button>` }; }
+  const b = open.find((x) => x.back);
+  if (b) return { state, t: 'Please send this again: ' + b.name, d: esc(b.back), need: b.id };
+  if (ty.length) return { state, t: ty[0] === 'vin' ? 'Enter your VIN' : 'Enter your exact mileage', d: '<span>' + (ty[0] === 'vin' ? '17 characters. It’s on the registration, the driver’s door or the insurance company’s paperwork.' : 'The exact number, not rounded. It’s on your repair estimate.') + '</span>' + left(ty.length - 1 + open.length), typed: ty[0] };
+  if (open.length) { const x = open[0];
+    if (isShotNeed(x)) { const keys = shotsFor(f, x), sd = keys.filter((k) => shotDone(x, k)).length;
+      return { state, t: sd ? 'Finish your vehicle photos' : 'Take your vehicle photos', d: (sd ? '<span>' + sd + ' of ' + keys.length + ' done.</span> ' : '') + '<span>We’ll show you each photo to take, one at a time.</span>' + left(open.length - 1), shots: x.id }; }
+    return { state, t: 'Upload your ' + low1(x.name), d: (x.note ? '<span>' + esc(x.note) + '</span> ' : '') + '<span>A photo or a PDF is fine.</span>' + left(open.length - 1), need: x.id }; }
+  if (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) return { state, t: 'Decide on the insurer’s offer', d: 'Their final offer is ' + money(f.offer) + '. The numbers are side by side below.', btn: `<a class="btn red" href="#value" data-jump="value">See the offer ${ARROW}</a>` };
+  if (state === 'done') return { state, t: (f.docs || []).length ? 'Your documents are ready' : 'All done', d: (f.docs || []).length ? 'They are below and in your email.' : 'Every step is finished.', btn: (f.docs || []).length ? `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` : '' };
+  if (state === 'insurer') return { state, t: cur ? String(cur.note || cur.name).replace(/\.$/, '') : 'With the insurer', d: 'Nothing needed from you right now. We’ll email you as soon as there’s news.' };
+  if (SENT[f.fileId] && f.kind !== 'tl') return { state, t: 'We have it', d: 'We’ll email you when your appraisal is ready, usually within 2 to 3 business days of when we have everything.' };
+  return { state, t: cur ? String(cur.note || cur.name).replace(/\.$/, '') : 'We’re working on it', d: 'Nothing needed from you right now. We’ll email you when there’s something new.' };
 }
 const money = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 // ---------- Progress: a car on a night road. Steps done are behind it; its headlights light up the step it's on now. ----------
@@ -687,15 +714,16 @@ function claim(id) {
   const sug = (k) => { const t = f.typedSuggest; const v = t && t[k]; return v == null || v === '' ? '' : String(v); };
   const typedRow = (k) => `<div class="li tyrow" id="t_${k}"><span class="bd"><label class="nm" for="ty_${k}" style="font-weight:600">${TYPED[k]}${k === 'vin' ? ' <span class="muted">(17 characters, on the registration, the driver’s door or the insurance company’s paperwork)</span>' : ''}</label>`
     + `<span class="tyin"><input class="in" id="ty_${k}" ${k === 'vin' ? 'maxlength="17" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.06em"' : 'inputmode="numeric" autocomplete="off"'}${sug(k) ? ` value="${esc(sug(k))}"` : ''}><button class="upbtn" type="button" data-typed="${k}">Save</button></span>${sug(k) ? `<span class="d">From ${esc(SUG_FROM[f.typedSuggest.from] || 'your documents')}. Check it, then press Save.</span>` : ''}<span class="d tyer" hidden></span></span></div>`;
-  const fileRow = (x, y) => `<span class="upf${y.back ? ' back' : ''}"><button class="link" type="button" data-view="${esc(y.k)}" ${y.k ? '' : 'disabled'}>${esc(y.name)}</button>${y.back ? '<span class="d">Sent back: ' + esc(y.back) + '</span>' : ''}${!x.done && y.k ? `<button class="link rm" type="button" data-rm="${esc(y.k)}" aria-label="Remove ${esc(y.name)}">Remove</button>` : ''}</span>`;
+  const fileRow = (x, y) => `<span class="upf${y.back ? ' back' : ''}">${y.back || x.back ? '' : TICK}<button class="link" type="button" data-view="${esc(y.k)}" ${y.k ? '' : 'disabled'}>${esc(y.name)}</button>${y.back ? '<span class="d">Sent back: ' + esc(y.back) + '</span>' : ''}${!x.done && y.k ? `<button class="link rm" type="button" data-rm="${esc(y.k)}" aria-label="Remove ${esc(y.name)}">Remove</button>` : ''}</span>`;
+  // One big "Add photos or files" per item (camera or files on a phone; drop or paste on a computer).
+  const addBtn = (x, label) => `<label class="upbig" for="u_${esc(x.id)}">${PLUS}${esc(label || 'Add photos or files')}</label><input type="file" id="u_${esc(x.id)}" data-need="${esc(x.id)}" accept="image/*,application/pdf" multiple hidden>`;
   const row = (x) => {
     const got = (x.files || []).length;
     const shots = isShotNeed(x), sd = shots ? shotsFor(f, x).filter((k) => shotDone(x, k)).length : 0, sn = shots ? shotsFor(f, x).length : 0;
-    const right = x.done ? '<span class="tag ok">Checked</span>'
-      : shots ? `<button class="upbtn" type="button" data-shots="${esc(x.id)}">${sd ? 'Continue' : 'Start'}</button>`
-      : `<label class="upbtn" for="u_${esc(x.id)}">${got && !x.back ? 'Add more' : 'Upload'}</label><input type="file" id="u_${esc(x.id)}" data-need="${esc(x.id)}" accept="image/*,application/pdf" multiple hidden>`;
-    const sub = shots ? `<span class="d${sd === sn ? ' ok' : ''}">${sd === sn ? 'All ' + sn + ' photos received' : sd + ' of ' + sn + ' photos. We’ll show you each one to take.'}</span>`
-      : got ? `<span class="d${x.back ? '' : ' ok'}">${x.back ? 'Please send this again' : x.done ? 'Received and checked' : 'Received. We’ll check it.'}</span><span class="upfl">${x.files.map((y) => fileRow(x, y)).join('')}</span>` : (x.note ? `<span class="d">${esc(x.note)}</span>` : '');
+    const act = x.done ? '' : shots ? `<button class="upbig" type="button" data-shots="${esc(x.id)}">${CAM}${sd ? 'Continue the photos' : 'Take the photos'}</button>` : addBtn(x, got && !x.back ? 'Add more' : '');
+    const sub = shots ? `<span class="d${sd === sn ? ' ok' : ''}">${sd === sn ? 'All ' + sn + ' photos received' : sd + ' of ' + sn + ' photos'}</span>`
+      : got ? `<span class="d${x.back ? '' : ' ok'}">${x.back ? 'Please send this again' : x.done ? 'Received and checked' : 'Received. We’ll check it.'}</span>` : (x.note ? `<span class="d">${esc(x.note)}</span>` : '');
+    const list = !shots && got ? `<span class="upfl">${x.files.map((y) => fileRow(x, y)).join('')}</span>` : '';
     const ex = EXS[x.id] && !x.done && !shots ? `<button class="link exlink" type="button" data-ex="${esc(x.id)}">See an example</button>` : '';
     // What we read on the repair estimate or final invoice (the office's plain client lines; English only, so a Spanish
     // page never mixes languages).
@@ -703,10 +731,10 @@ function claim(id) {
     const rrLines = f.repairRead ? (esPage ? f.repairRead.linesEs : f.repairRead.lines) || [] : [];
     const rr = (x.id === 'repair' || (x.id === 'estimate' && !needs.some((n) => n.id === 'repair' && (n.files || []).length))) && got && rrLines.length
       ? `<details class="esread"><summary>${f.repairRead.final ? (esPage ? 'Lo que muestra la factura' : 'What the invoice shows') : (esPage ? 'Lo que muestra el estimado' : 'What the estimate shows')}</summary><ul>${rrLines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></details>` : '';
-    return `<div class="li${x.back ? ' sentback' : ''}" id="n_${esc(x.id)}"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.name)}</span>${sub}${ex}${rr}<span class="d upst" hidden></span></span>${right}</div>`;
+    return `<div class="li nrow${x.back ? ' sentback' : ''}" id="n_${esc(x.id)}" data-drop="${esc(x.id)}"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.name)}</span>${sub}${list}${ex}${rr}<span class="upst">${upLog(f.fileId, x.id)}</span></span>${x.done ? '<span class="tag ok">Checked</span>' : ''}${act}</div>`;
   };
   const showOffer = f.kind === 'dv' || f.kind === 'tl', invs = f.invoices || [], dueInv = invs.filter((x) => x.status === 'due'); const needSign = !!(f.agreement && !f.agreement.signed);
-  const na = nextAction(f), allIn = !open && needs.length && needs.every((x) => x.done);
+  const na = nextAction(f), naNeed = na.need ? needs.find((x) => x.id === na.need) : null;
   const estLabel = f.kind === 'tl' ? 'Estimated appraisal clause settlement' : 'Estimated settlement';
   const offerNote = f.kind === 'tl' ? 'Before sales tax, title and tag fees, and before your deductible' : 'The insurer’s offer for your diminished value';
   const estTxt = f.estimate ? money(f.estimate.low) + (f.estimate.high ? ' to ' + money(f.estimate.high) : '') : '';
@@ -714,43 +742,76 @@ function claim(id) {
   const docRows = (f.agreement && f.agreement.signed ? `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">Appraisal agreement</span><span class="d ok">Signed</span></span>${f.agreement.docId ? `<button class="upbtn" type="button" data-doc="${esc(f.agreement.docId)}">Open</button>` : '<span class="tag ok">Signed</span>'}</div>` : '')
     + (f.docs || []).map((x) => `<div class="li" id="d_${esc(x.id)}"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.name.replace(/\.pdf$/i, ''))}</span>${f.locked ? '<span class="d">Opens once your balance is paid</span>' : '<span class="d">Ready</span>'}</span>${f.locked ? '<span class="tag">Locked</span>' : `<button class="upbtn" type="button" data-doc="${esc(x.id)}">Open</button>`}</div>`).join('');
   const letters = lettersBlock(f);
-  view(`<div><div class="backrow"><a href="#" id="hm" class="back">${BACK}Your claims</a></div>
-  ${heroHtml(f)}
-  ${f.firm ? `<p class="upd firmline" style="margin:12px 0 0">${esc(f.firm)}’s 15% discount is on this file.</p>` : ''}
-  ${roadHtml(f)}
-  <section class="nextcard${na.calm ? ' calm' : ''}" aria-labelledby="naT"><p class="meta">${na.calm ? 'Your claim' : 'Do this next'}</p><h2 class="h2" id="naT">${esc(na.t)}</h2><p class="upd">${na.d}</p>${na.btn ? '<div class="mt-s">' + na.btn + '</div>' : ''}</section>
-  <nav class="tabs" aria-label="Sections">${noTodo ? '' : `<a href="#todo" data-jump="todo">To do${open || needSign ? ' <b>' + (open + (needSign ? 1 : 0)) + '</b>' : ''}</a>`}<a href="#docs" data-jump="docs">Documents</a>${invs.length ? `<a href="#pay" data-jump="pay">Payments${dueInv.length ? ' <b>' + dueInv.length + '</b>' : ''}</a>` : ''}<a href="#ups" data-jump="ups">Updates${ups.some((u) => (u.at || u.date) > seen) && seen ? ' <b>New</b>' : ''}</a></nav>
-  ${noTodo ? '' : `<section class="sec" id="todo"><h2 class="h2">${open ? 'What we need from you' : 'Your files'} ${open ? `<span class="muted cnt2">${open} to go</span>` : ''}</h2>
-  ${needSign ? `<div class="list need" style="margin-bottom:12px"><div class="li"><span class="bd"><span class="nm" style="font-weight:600">Appraisal agreement</span>${FULLSVC(f) ? '<span class="d">This allows us to speak to the insurer about your claim.</span>' : ''}<span class="d">Ready for you to sign</span></span><a class="btn red sm" href="${esc(f.agreement.url)}">Sign</a></div></div>` : ''}
-  ${allIn ? `<details class="fold"><summary>${needs.length === 1 ? 'The item was received and checked' : `All ${needs.length} items received and checked`}</summary><div class="list mt-s">${needs.map(row).join('')}</div></details><div class="list mt-s">${row(other || { id: 'other', name: 'Anything else', note: 'Other photos or documents you want us to have' })}</div>`
-    : `<div class="list${open ? ' need' : ''}">${typed.map(typedRow).join('')}${needs.map(row).join('')}${row(other || { id: 'other', name: 'Anything else', note: 'Other photos or documents you want us to have' })}</div>`}
-  <p class="meta" style="margin-top:10px">Photos or PDFs. Tap a file’s name to open it. We’ll check each one and mark it when it’s good.</p></section>`}
-  ${invs.length ? `<section class="sec" id="pay"><h2 class="h2">Payments</h2><div class="list${dueInv.length ? ' need' : ''}">${invs.map((x) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.desc)}</span><span class="d${x.status === 'paid' ? ' ok' : ''}">${x.status === 'paid' ? 'Paid ' + esc(x.paidAt) + ', ' + money(x.cents / 100) : x.status === 'later' ? money(x.cents / 100) + ', not yet due' : x.status === 'waived' ? 'Waived' : money(x.cents / 100) + ' due'}${x.note ? ', ' + esc(x.note) : ''}</span></span>${x.status === 'due' && needSign ? `<button class="btn sm dim" type="button" disabled>Pay ${money(x.cents / 100)}</button>` : x.status === 'due' ? `<button class="btn red sm" type="button" data-pay="${esc(x.id)}">Pay ${money(x.cents / 100)}</button>` : x.status === 'later' ? '<span class="tag">Later</span>' : x.status === 'waived' ? '<span class="tag ok">Waived</span>' : '<span class="tag ok">Paid</span>'}</div>`).join('')}</div>
-  ${dueInv.length ? `<p class="meta" style="margin-top:10px">${needSign ? 'Sign your agreement first, then you can pay here.' : 'Paid securely through Stripe. Your card details never reach us.'}</p>` : ''}</section>` : ''}
-  <section class="sec" id="docs"><h2 class="h2">Documents</h2>${docRows ? `<div class="list">${docRows}</div>` : '<p class="meta" style="margin:0">Your finished appraisal and other documents will be here. We’ll email you when one is ready.</p>'}${letters}</section>
-  ${showOffer && (f.estimate || f.offer != null || f.kind === 'dv') ? `<section class="sec" id="value"><h2 class="h2">${f.offer != null ? 'The numbers' : 'What to expect'}</h2>
-  ${f.estimate || f.offer != null || f.value ? `<div class="nums">${f.offer != null ? `<div><p class="meta">${f.kind === 'dv' ? 'The insurer’s diminished value offer' : 'The insurer’s offer'}</p><p class="num">${money(f.offer)}</p><p class="meta">${offerNote}</p></div>` : ''}${f.value ? `<div><p class="meta">Our valuation</p><p class="num">${money(f.value)}</p></div>` : ''}${f.estimate ? `<div class="wide"><p class="meta">${estLabel}</p><p class="num">${estTxt}</p><p class="meta">Our estimate, not a promise</p></div>` : ''}</div>` : ''}
-  ${SELF(f) && f.offer == null && !(f.docs || []).length ? selfExpectHtml(f.acc, true) : ''}
-  ${f.kind === 'dv' ? `<p class="upd" style="margin-top:14px">Insurers often start well below the full diminished value, and some offer very little unless there’s real pressure behind the claim. Our appraisal is built to support the full amount.${f.nc ? ' In North Carolina, if you and the insurer are far enough apart, either side can demand an appraisal.' : ''}</p>` : ''}
-  ${f.kind === 'tl' && f.estimate ? '<p class="upd" style="margin-top:14px">Under the appraisal clause, each side names an appraiser and the two agree on the value, with an umpire if they can’t. This range is our estimate of where that may land for your car.</p>' : ''}
+  // The card at the top: where the claim stands, the one thing to do now, and its button (an upload, a box to fill, the
+  // photo guide, signing or paying) right in the card.
+  const naBtn = naNeed ? `<div class="list need mt-s">${row(naNeed)}</div>` : na.typed ? `<div class="list need mt-s">${typedRow(na.typed)}</div>`
+    : na.shots ? `<div class="mt-s"><button class="btn red" type="button" data-shots="${esc(na.shots)}">${(needs.find((x) => x.id === na.shots) || {}).files && needs.find((x) => x.id === na.shots).files.length ? 'Continue the photos' : 'Start the photos'} ${ARROW}</button></div>` : na.btn ? '<div class="mt-s">' + na.btn + '</div>' : '';
+  const card = `<section class="nextcard st-${na.state}" aria-labelledby="naT"><p class="stline"><i aria-hidden="true"></i>${esc(STATE_TX[na.state])}</p>${SENT[f.fileId] && na.state === 'need' ? `<p class="gotit">${TICK}Received: ${esc(SENT[f.fileId])}</p>` : ''}<h2 class="h2" id="naT">${esc(na.t)}</h2><p class="upd">${na.d}</p>${naBtn}</section>`;
+  // Everything else still needed (the first one is in the card), then the rest of the page folded away.
+  // (the vehicle photos count as sent once one is in, but the guide stays here until every photo is)
+  const shotsLeft = (x) => isShotNeed(x) && !x.done && shotsFor(f, x).some((k) => !shotDone(x, k));
+  const rest = [].concat(typed.filter((k) => k !== na.typed).map(typedRow), needs.filter((x) => ((!x.done && (!(x.files || []).length || x.back)) || shotsLeft(x)) && x !== naNeed && x.id !== na.shots).map(row));
+  // While the card asks to sign or pay, the items to send wait folded (they can still be sent now).
+  const restHtml = !rest.length ? '' : na.btn ? `<section class="sec" id="todo"><details class="fold msec"><summary>Also needed <b class="cntb">${rest.length}</b></summary><div class="foldin"><div class="list need">${rest.join('')}</div></div></details></section>`
+    : `<section class="sec" id="todo"><h2 class="h2">Also needed <span class="muted cnt2">${rest.length}</span></h2><div class="list need">${rest.join('')}</div></section>`;
+  const received = needs.filter((x) => (x.done || ((x.files || []).length && !x.back)) && !shotsLeft(x));
+  const filesHtml = noTodo ? '' : `<div class="list">${received.map(row).join('')}${row(other || { id: 'other', name: 'Anything else', note: 'Other photos or documents you want us to have' })}</div><p class="meta" style="margin-top:10px">Photos or PDFs. Tap a file’s name to open it. We’ll check each one and mark it when it’s good.</p>`;
+  const newUps = seen && ups.some((u) => (u.at || u.date) > seen);
+  const upsHtml = ups.length ? `<ol class="ups">${ups.map((u) => `<li id="u_${esc(u.id)}"${seen && (u.at || u.date) > seen ? ' class="new"' : ''}>${seen && (u.at || u.date) > seen ? '<span class="newtag">New</span>' : ''}<p class="upd">${esc(u.text)}</p><p class="meta">${esc(u.date || '')}</p></li>`).join('')}</ol>` : '<p class="meta" style="margin:0">No updates yet. We’ll post them here and email you each time.</p>';
+  const payHtml = invs.length ? `<div class="list${dueInv.length ? ' need' : ''}">${invs.map((x) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.desc)}</span><span class="d${x.status === 'paid' ? ' ok' : ''}">${x.status === 'paid' ? 'Paid ' + esc(x.paidAt) + ', ' + money(x.cents / 100) : x.status === 'later' ? money(x.cents / 100) + ', not yet due' : x.status === 'waived' ? 'Waived' : money(x.cents / 100) + ' due'}${x.note ? ', ' + esc(x.note) : ''}</span></span>${x.status === 'due' && needSign ? `<button class="btn sm dim" type="button" disabled>Pay ${money(x.cents / 100)}</button>` : x.status === 'due' ? `<button class="btn red sm" type="button" data-pay="${esc(x.id)}">Pay ${money(x.cents / 100)}</button>` : x.status === 'later' ? '<span class="tag">Later</span>' : x.status === 'waived' ? '<span class="tag ok">Waived</span>' : '<span class="tag ok">Paid</span>'}</div>`).join('')}</div>
+  ${dueInv.length ? `<p class="meta" style="margin-top:10px">${needSign ? 'Sign your agreement first, then you can pay here.' : 'Paid securely through Stripe. Your card details never reach us.'}</p>` : ''}` : '';
+  // What to expect: open on the first visit to the claim, then folded to its headline.
+  if (!(f.fileId in EXPV)) EXPV[f.fileId] = (() => { try { const k = 'ec_exp_' + f.fileId, v = localStorage.getItem(k); localStorage.setItem(k, '1'); return !!v; } catch (e) { return false; } })();
+  const expSeen = EXPV[f.fileId];   // decided once per page load, so a redraw after an upload doesn't fold it
+  const valueHtml = showOffer && (f.estimate || f.offer != null || f.kind === 'dv') ? `<section class="sec" id="value">
+  ${f.estimate || f.offer != null || f.value ? `<h2 class="h2">The numbers</h2><div class="nums">${f.offer != null ? `<div><p class="meta">${f.kind === 'dv' ? 'The insurer’s diminished value offer' : 'The insurer’s offer'}</p><p class="num">${money(f.offer)}</p><p class="meta">${offerNote}</p></div>` : ''}${f.value ? `<div><p class="meta">Our valuation</p><p class="num">${money(f.value)}</p><p class="meta">Before tax and fees</p></div>` : ''}${f.estimate ? `<div class="wide"><p class="meta">${estLabel}</p><p class="num">${estTxt}</p><p class="meta">Before tax and fees. Our estimate, not a promise.</p></div>` : ''}</div>` : ''}
+  ${SELF(f) && f.offer == null && !(f.docs || []).length ? `<details class="fold exp"${expSeen ? '' : ' open'}><summary>What to expect</summary><div class="foldin">${selfExpectHtml(f.acc, true)}</div></details>` : ''}
+  ${f.kind === 'dv' ? `<details class="more1"><summary>Why the insurer’s first offer is often low</summary><p class="upd">Insurers often start well below the full diminished value, and some offer very little unless there’s real pressure behind the claim. Our appraisal is built to support the full amount.${f.nc ? ' In North Carolina, if you and the insurer are far enough apart, either side can demand an appraisal.' : ''}</p></details>` : ''}
+  ${f.kind === 'tl' && f.estimate ? '<details class="more1"><summary>How the appraisal clause works</summary><p class="upd">Under the appraisal clause, each side names an appraiser and the two agree on the value, with an umpire if they can’t. This range is our estimate of where that may land for your car.</p></details>' : ''}
   ${showOffer && f.offer != null ? (!f.final ? '<p class="meta" style="margin-top:12px">We’re still working with the insurer to get as close to our valuation as we can.</p>'
     : f.decision ? `<p class="meta ${f.decision.choice === 'accept' ? 'ok' : ''}" style="margin-top:12px">${f.decision.choice === 'accept' ? 'You accepted this offer on ' + esc(f.decision.at) + '.' : 'You chose not to accept this offer on ' + esc(f.decision.at) + '.'} We’ll be in touch about next steps.</p>`
     : `<p class="lead" style="margin-top:12px">This is the insurer’s final offer. We presented our appraisal and pushed for as close to our valuation as we could, and this is the most they’re willing to pay. Would you like to accept it?</p>
        <div class="stack mt-s"><div class="grid2"><button class="btn ghost" type="button" id="acc">Accept the offer</button><button class="btn ghost" type="button" id="dec">Don’t accept</button></div></div>`) : ''}
   ${f.final ? optionsBlock(f) : ''}
   ${f.waived ? '<p class="meta ok" style="margin-top:12px">We waived the $199 second payment.</p>' : ''}
-  ${f.final ? '' : '<p class="meta" style="margin-top:12px">General information, not legal advice.</p>'}</section>` : ''}
-  <section class="sec" id="ups"><h2 class="h2">Updates</h2>${ups.length ? `<ol class="ups">${ups.map((u) => `<li id="u_${esc(u.id)}"${seen && (u.at || u.date) > seen ? ' class="new"' : ''}>${seen && (u.at || u.date) > seen ? '<span class="newtag">New</span>' : ''}<p class="upd">${esc(u.text)}</p><p class="meta">${esc(u.date || '')}</p></li>`).join('')}</ol>` : '<p class="meta" style="margin:0">No updates yet. We’ll post them here and email you each time.</p>'}</section>
-  <section class="sec"><h2 class="h2">Need a hand?</h2>
-  ${(f.issues || []).map((x) => `<p class="meta ok" style="margin:0 0 8px">We got your note from ${esc(x.at)}. We’ll email you as soon as it’s sorted out.</p>`).join('')}
-  <p class="meta" style="margin:0 0 10px">A question, or something on this page that doesn’t look right? Send us a note and we’ll email you as soon as it’s sorted out.</p>
-  <button class="btn ghost sm" type="button" id="iss">Send us a note</button></section>
+  ${f.final ? '' : '<p class="meta" style="margin-top:12px">General information, not legal advice.</p>'}</section>` : '';
+  // Nothing but background reading in the numbers section (no offer, no estimate, no What to expect): it goes under More.
+  const valueMore = !!valueHtml && f.offer == null && !f.estimate && !f.value && !(SELF(f) && !(f.docs || []).length);
+  const showDocs = !!docRows, showPay = false;   // payments: the card has the one to pay now; the list is under Payments
+  const fold = (id, title, inner, badge, open) => `<details class="fold msec" id="${id}"${open ? ' open' : ''}><summary>${esc(title)}${badge ? ' <b class="cntb">' + esc(badge) + '</b>' : ''}</summary><div class="foldin">${inner}</div></details>`;
+  view(`<div><div class="backrow"><a href="#" id="hm" class="back">${BACK}Your claims</a></div>
+  ${heroHtml(f)}
+  ${f.firm ? `<p class="upd firmline" style="margin:12px 0 0">${esc(f.firm)}’s 15% discount is on this file.</p>` : ''}
+  ${card}
+  ${restHtml}
+  ${showDocs ? `<section class="sec" id="docs"><h2 class="h2">Documents</h2><div class="list">${docRows}</div></section>` : ''}
+  ${showPay ? `<section class="sec" id="pay"><h2 class="h2">Payments</h2>${payHtml}</section>` : ''}
+  ${valueMore ? '' : valueHtml}
+  ${newUps ? `<section class="sec" id="ups"><h2 class="h2">Updates</h2>${upsHtml}</section>` : ''}
+  ${roadHtml(f)}
+  <section class="sec more" aria-label="More">
+  ${newUps ? '' : fold('ups', 'Updates', upsHtml, ups.length ? String(ups.length) : '')}
+  ${noTodo ? '' : fold('files', 'Your files', filesHtml)}
+  ${showDocs ? '' : fold('docs', 'Documents', '<p class="meta" style="margin:0">Your finished appraisal and other documents will be here. We’ll email you when one is ready.</p>')}
+  ${letters ? fold('letters', 'Letters and forms', letters, '', na.state === 'done') : ''}
+  ${valueMore ? fold('value', 'About diminished value', valueHtml) : ''}
+  ${invs.length && !showPay ? fold('pay', 'Payments', payHtml) : ''}
+  ${fold('help', 'Need a hand?', `${(f.issues || []).map((x) => `<p class="meta ok" style="margin:0 0 8px">We got your note from ${esc(x.at)}. We’ll email you as soon as it’s sorted out.</p>`).join('')}<p class="meta" style="margin:0 0 10px">A question, or something on this page that doesn’t look right? Send us a note and we’ll email you as soon as it’s sorted out.</p><button class="btn ghost sm" type="button" id="iss">Send us a note</button>`)}
+  </section>
   <p class="small muted mt">Questions? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a>.</p></div>`);
   markSeen(f); homePrompt(f);
-  const jump = (k) => { const el = $(k) || document.getElementById(k); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800); };
+  // A link to a part of the page opens it first when it is folded away.
+  const jump = (k) => { const el = $(k) || document.getElementById(k); if (!el) return; if (el.tagName === 'DETAILS') el.open = true; let p = el.parentElement; while (p) { if (p.tagName === 'DETAILS') p.open = true; p = p.parentElement; }
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800); };
   app.querySelectorAll('[data-jump]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); jump(a.dataset.jump); }; });
   if (hashItem) setTimeout(() => jump(hashItem.replace(/^(?!u_|n_|d_)(u\w+)$/, 'u_$1')), 300);
   $('iss').onclick = () => reportIssue(f, id);
+  // Drop files on an item (a computer): sent under that item, with the same checks as choosing them.
+  app.querySelectorAll('[data-drop]').forEach((r) => {
+    r.addEventListener('dragover', (e) => { if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); r.classList.add('drop'); });
+    r.addEventListener('dragleave', () => r.classList.remove('drop'));
+    r.addEventListener('drop', (e) => { e.preventDefault(); r.classList.remove('drop'); const l = [...(e.dataTransfer.files || [])]; if (l.length) uploadAll(f, r.dataset.drop, l); });
+  });
   carPhoto(f);
   app.querySelectorAll('[data-ex]').forEach((b) => { b.onclick = () => showExample(b.dataset.ex); });
   app.querySelectorAll('[data-shots]').forEach((b) => { b.onclick = () => photoTool(f, id, b.dataset.shots); });
@@ -921,32 +982,54 @@ function shotsFor(f, x) { const hasOdo = (f.needs || []).some((n) => n.id === 'o
   if (isBike(f)) return ['mr', 'ml', 'mf', 'mb', 'mvin'].concat(hasOdo ? [] : ['modo'], ['meng', 'mfork', 'mods', 'dmg']);
   return ['rf', 'lf', 'rr', 'lr', 'vin'].concat(hasOdo ? [] : ['odo'], ['eng', 'ia', 'ib', 'ic', 'id', 'dmg']); }
 function shotDone(x, k) { const nm = SHOTS[k][0].toLowerCase(); return (x.files || []).some((y) => String(y.name || '').toLowerCase().indexOf(nm) === 0); }
+// One photo per screen: the example, what to take, "Take the photo" (the camera on a phone), "Choose from your photos",
+// Back and Skip, and "3 of 12" at the top. Each photo sends in the background while the next one shows. "See all" shows
+// every photo at once (and the motorcycle switch, and choosing many photos at once).
 function photoTool(f, id, needId) {
   const x = (f.needs || []).find((n) => n.id === needId); if (!x) return; const keys = shotsFor(f, x), local = {};
   const m = document.createElement('div'); m.className = 'shotsheet'; document.body.appendChild(m); document.body.style.overflow = 'hidden';
   const close = () => { m.remove(); document.body.style.overflow = ''; claim(id); };
+  const isDone = (k) => shotDone(x, k) || local[k] === 'ok' || local[k] === 'up';
+  let at = Math.max(0, keys.findIndex((k) => !isDone(k))), mode = keys.every(isDone) ? 'all' : 'one';
+  const next = () => { const i = keys.findIndex((k, j) => j > at && !isDone(k)); if (i < 0) mode = 'all'; else at = i; draw(); };
+  const bar = (done) => `<div class="shotbar"><button class="link" type="button" id="shx">${mode === 'all' ? 'Done' : 'Close'}</button><b>Vehicle photos</b><span class="muted">${done} of ${keys.length}</span></div>
+      <div class="shotprog"><i style="width:${Math.round(done / keys.length * 100)}%"></i></div>`;
   const draw = () => {
     const done = keys.filter((k) => shotDone(x, k) || local[k] === 'ok').length;
-    m.innerHTML = `<div class="shotbar"><button class="link" type="button" id="shx">Done</button><b>Vehicle photos</b><span class="muted">${done} of ${keys.length}</span></div>
-      <div class="shotprog"><i style="width:${Math.round(done / keys.length * 100)}%"></i></div>
-      <p class="meta shothint">Tap each one to take it. Daylight, level ground, the whole vehicle in frame, and no people in the photos.</p>
+    if (mode === 'one') {
+      const k = keys[at], s = SHOTS[k], st = local[k] || (shotDone(x, k) ? 'ok' : ''), many = k === 'dmg' || k === 'mods';
+      const pic = local['t_' + k] ? `<img src="${local['t_' + k]}" alt="">` : s[1] ? `<img src="/guide/${s[1]}.webp" alt=""><em>Example</em>` : `<span class="nopic"><svg viewBox="0 0 64 44" width="84" height="60" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${SHOT_ICON.close}</svg></span>`;
+      m.innerHTML = bar(done) + `<div class="shotone"><p class="meta">Photo ${at + 1} of ${keys.length}</p><h2 class="h">${esc(s[0])}</h2><p class="lead">${esc(s[2])}</p>
+        <div class="shotpic">${pic}</div>
+        ${st === 'ok' ? `<p class="gotit">${TICK}Received</p>` : st === 'warn' ? `<p class="err">${esc(local['w_' + k])} Take it again, or skip it.</p>` : ''}
+        <div class="stack mt-s"><label class="btn red" for="sh_c">${CAM}${st === 'ok' || st === 'warn' ? 'Take it again' : 'Take the photo'}</label><input type="file" id="sh_c" data-k="${k}" accept="image/*" capture="environment" ${many ? 'multiple' : ''} hidden>
+        <label class="btn ghost" for="sh_l">Choose from your photos</label><input type="file" id="sh_l" data-k="${k}" accept="image/*" ${many ? 'multiple' : ''} hidden></div>
+        <div class="shotnav"><button class="link" type="button" id="shp"${at ? '' : ' disabled'}>Back</button><button class="link" type="button" id="shs">${st === 'ok' ? 'Next' : 'Skip'}</button></div>
+        <p class="mt-s" style="text-align:center"><button class="link" type="button" id="sha">See all ${keys.length} photos</button></p></div>`;
+      $('shp').onclick = () => { if (at > 0) { at--; draw(); } };
+      $('shs').onclick = () => { if (at >= keys.length - 1) { mode = 'all'; return draw(); } at++; draw(); };
+      $('sha').onclick = () => { mode = 'all'; draw(); };
+      m.querySelectorAll('input[data-k]').forEach((inp) => { inp.onchange = () => { const l = [...inp.files]; inp.value = ''; if (!l.length) return; l.forEach((file, i) => sendShot(inp.dataset.k, file, i)); next(); }; });
+    } else {
+      m.innerHTML = bar(done) + `<p class="meta shothint">${done === keys.length ? 'All photos received. Thank you.' : 'Tap a photo to take it. Daylight, level ground, the whole vehicle in frame, and no people in the photos.'}</p>
       <div class="shots">${keys.map((k) => { const s = SHOTS[k], st = local[k] || (shotDone(x, k) ? 'ok' : '');
         const pic = local['t_' + k] ? `<img src="${local['t_' + k]}" alt="">` : s[1] ? `<img class="ex" src="/guide/${s[1]}.webp" alt="" loading="lazy"><em>Example</em>` : `<span class="nopic"><svg viewBox="0 0 64 44" width="56" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${SHOT_ICON.close}</svg></span>`;
-        return `<label class="shot ${st}" for="sh_${k}"><span class="pic">${pic}${st === 'ok' ? '<span class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0d1a12" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></span>' : st === 'up' ? '<span class="si up"><span class="sp"></span></span>' : ''}</span>
-          <span class="sn">${esc(s[0])}</span><span class="sd">${st === 'warn' ? esc(local['w_' + k]) + ' Tap to retake.' : esc(s[2])}</span>
-          <input type="file" id="sh_${k}" data-k="${k}" accept="image/*" capture="environment" ${k === 'dmg' || k === 'mods' ? 'multiple' : ''} hidden></label>`; }).join('')}</div>
-      <div class="shotfoot"><label class="btn ghost" for="shlib">Choose from your photos instead</label><input type="file" id="shlib" accept="image/*" multiple hidden>
+        return `<button class="shot ${st}" type="button" data-go="${k}"><span class="pic">${pic}${st === 'ok' ? '<span class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0d1a12" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></span>' : st === 'up' ? '<span class="si up"><span class="sp"></span></span>' : ''}</span>
+          <span class="sn">${esc(s[0])}</span><span class="sd">${st === 'warn' ? esc(local['w_' + k]) + ' Tap to retake.' : esc(s[2])}</span></button>`; }).join('')}</div>
+      <div class="shotfoot stack">${done === keys.length ? '<button class="btn red" type="button" id="shd">Done</button>' : ''}<label class="btn ghost" for="shlib">Choose several photos at once</label><input type="file" id="shlib" accept="image/*" multiple hidden>
       <button class="link mt-s" type="button" id="shkind">${isBike(f) ? 'Not a motorcycle? Show the car photo list' : 'Is it a motorcycle? Show the motorcycle photo list'}</button></div>`;
-    // Done: say what's still sending and which shots are still missing before leaving.
+      m.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => { at = keys.indexOf(b.dataset.go); mode = 'one'; draw(); }; });
+      if ($('shd')) $('shd').onclick = () => $('shx').click();
+      $('shkind').onclick = () => { try { localStorage.setItem('ec_bike_' + f.fileId, isBike(f) ? '0' : '1'); } catch (e) {} m.remove(); document.body.style.overflow = ''; photoTool(f, id, needId); };
+      $('shlib').onchange = () => { const l = [...$('shlib').files]; $('shlib').value = ''; const open = keys.filter((k) => !isDone(k)); l.forEach((file, i) => sendShot(open[i] || 'dmg', file, i)); };
+    }
+    // Close: say what's still sending and which shots are still missing before leaving.
     $('shx').onclick = async () => {
-      const sending = keys.filter((k) => local[k] === 'up').length, miss = keys.filter((k) => k !== 'dmg' && k !== 'mods' && !(shotDone(x, k) || local[k] === 'ok' || local[k] === 'up'));
+      const sending = keys.filter((k) => local[k] === 'up').length, miss = keys.filter((k) => k !== 'dmg' && k !== 'mods' && !isDone(k));
       if (sending) { toast(sending === 1 ? 'Still sending 1 photo. Keep this open a moment.' : 'Still sending ' + sending + ' photos. Keep this open a moment.', 5000); return; }
       if (miss.length && !(await askChoice(miss.length === 1 ? '1 photo still to take' : miss.length + ' photos still to take', 'Still needed: ' + miss.map((k) => SHOTS[k][0]).join(', ') + '. You can come back and finish later.', 'Finish later'))) return;
       close();
     };
-    $('shkind').onclick = () => { try { localStorage.setItem('ec_bike_' + f.fileId, isBike(f) ? '0' : '1'); } catch (e) {} m.remove(); document.body.style.overflow = ''; photoTool(f, id, needId); };
-    m.querySelectorAll('input[data-k]').forEach((inp) => { inp.onchange = () => { const l = [...inp.files]; inp.value = ''; l.forEach((file, i) => sendShot(inp.dataset.k, file, i)); }; });
-    $('shlib').onchange = () => { const l = [...$('shlib').files]; $('shlib').value = ''; const open = keys.filter((k) => !(shotDone(x, k) || local[k] === 'ok' || local[k] === 'up')); l.forEach((file, i) => sendShot(open[i] || 'dmg', file, i)); };
   };
   const sendShot = async (k, file, n) => {
     local[k] = 'up'; try { local['t_' + k] = URL.createObjectURL(file); } catch (e) {} draw();
@@ -963,8 +1046,9 @@ function photoTool(f, id, needId) {
       if (!j.ok && !j.dup) throw new Error(j.message || 'Couldn’t send it.');
       if (j.files) { S.files = j.files; snap.save(); const nf = S.files.find((y) => y.fileId === f.fileId); const nx = nf && (nf.needs || []).find((y) => y.id === needId); if (nx) x.files = nx.files; }
       if (why) { local[k] = 'warn'; local['w_' + k] = why; } else local[k] = 'ok';
+      SENT[f.fileId] = x.name;
     } catch (e) { local[k] = 'warn'; local['w_' + k] = 'Didn’t send. Check your signal.'; }
-    draw();
+    if (document.body.contains(m)) draw();
   };
   draw();
 }
@@ -1130,10 +1214,10 @@ function lettersBlock(f) {
   const avail = Object.keys(LETTERS).filter((k) => LETTERS[k].when(f)), saved = f.letters || [];
   if (!avail.length && !saved.length) return '';
   const nc = '';
-  return `<section class="sec"><h2 class="h2">Letters and forms</h2>${nc}<p class="meta" style="margin:0 0 10px">Fill these in with your details. Then print them, email them to yourself, or save them here.</p>
+  return `${nc}<p class="meta" style="margin:0 0 10px">Fill these in with your details. Then print them, email them to yourself, or save them here.</p>
   <div class="list">${avail.map((k) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(LETTERS[k].title)}</span><span class="d">${esc(LETTERS[k].sub)}</span></span><button class="btn ghost sm" type="button" data-letter="${k}">${k === 'guide' ? 'Open' : 'Fill in'}</button></div>`).join('')}
   ${saved.map((x) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.name)}</span><span class="d">Saved ${esc(x.at)}</span></span><button class="btn ghost sm" type="button" data-saved="${esc(x.id)}">Download</button></div>`).join('')}</div>
-  <p class="meta" style="margin-top:8px">General information, not legal advice.</p></section>`;
+  <p class="meta" style="margin-top:8px">General information, not legal advice.</p>`;
 }
 // The claim guide for the accident's state, made by the website (main site lib/dvself-render.js, the same guide sent
 // with the appraisal). The portal's server asks the website for it (p2_guide: the website's key never reaches the
@@ -1260,7 +1344,7 @@ const PASTE = { f: null, need: '' };
 const pastePick = (e) => { const r = e.target && e.target.closest && e.target.closest('[id^="n_"]'); if (r) PASTE.need = r.id.slice(2); };
 document.addEventListener('focusin', pastePick); document.addEventListener('pointerdown', pastePick);
 document.addEventListener('paste', (e) => {
-  if (!PASTE.f || !document.getElementById('todo') || (e.target && e.target.matches && e.target.matches('input,textarea'))) return;
+  if (!PASTE.f || !document.querySelector('[data-drop]') || (e.target && e.target.matches && e.target.matches('input,textarea'))) return;
   const list = [...((e.clipboardData && e.clipboardData.files) || [])].filter((x) => /^image\//.test(x.type) || x.type === 'application/pdf');
   if (!list.length) return;
   e.preventDefault();
@@ -1268,31 +1352,41 @@ document.addEventListener('paste', (e) => {
   const named = list.map((x, i) => (x.name && !/^image\.\w+$/i.test(x.name) ? x : new File([x], 'pasted-' + Date.now() + '-' + (i + 1) + (x.type === 'application/pdf' ? '.pdf' : '.png'), { type: x.type })));
   uploadAll(PASTE.f, need, named);
 });
+// Each file of the last batch sent under an item, with how it went: sending, a tick when received, or what went wrong
+// and how to fix it. Kept while the page is open, so the claim page still shows them after it redraws.
+const UPLOG = {};
+function upLog(fileId, needId) {
+  const l = UPLOG[fileId + ':' + needId] || [];
+  return l.map((x) => `<span class="upl ${x.st}">${x.st === 'ok' ? TICK : x.st === 'err' ? '<b aria-hidden="true">!</b>' : '<span class="sp"></span>'}<span><span class="nmf">${esc(x.name)}</span> <span class="why">${esc(x.st === 'ok' ? 'Received' : x.st === 'up' ? 'Sending…' : x.st === 'wait' ? 'Waiting…' : x.msg)}</span></span></span>`).join('');
+}
 async function uploadAll(f, needId, list) {
   const known = new Set([].concat(...(f.needs || []).map((n) => (n.files || []).map((x) => x.h))).filter(Boolean));
-  const st = () => document.querySelector('#n_' + CSS.escape(needId) + ' .upst');
-  let sent = 0, skipped = 0;
+  const key = f.fileId + ':' + needId, log = UPLOG[key] = list.map((file) => ({ name: file.name, st: 'wait', msg: '' }));
+  const draw = () => { const s = document.querySelector('#n_' + CSS.escape(needId) + ' .upst'); if (s) s.innerHTML = upLog(f.fileId, needId); };
+  const fail = (k, msg) => { log[k].st = 'err'; log[k].msg = msg; draw(); };
+  let sent = 0;
   for (let k = 0; k < list.length; k++) {
-    const file = list[k], s = st(); if (s) { s.hidden = false; s.innerHTML = '<span class="sp" style="width:14px;height:14px;border-width:2px;vertical-align:-2px"></span> Sending ' + (k + 1) + ' of ' + list.length + '…'; }
+    const file = list[k]; log[k].st = 'up'; draw();
     try {
       const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-      if (!isPdf && !/^image\//.test(file.type)) { toast(file.name + ': please use a photo or a PDF.'); skipped++; continue; }
+      if (!isPdf && !/^image\//.test(file.type)) { fail(k, 'That isn’t a photo or a PDF. Send a photo (JPG or PNG) or a PDF.'); continue; }
       const capMb = SRV === 'office' ? 25 : 20; // the office app takes 25 MB a file; the old server 20
-      if (file.size > capMb * 1048576) { toast(file.name + ' is over ' + capMb + ' MB.'); skipped++; continue; }
+      if (file.size > capMb * 1048576) { fail(k, 'That file is over ' + capMb + ' MB. Try a photo of each page instead.'); continue; }
       const buf = await readAs(file, 'readAsArrayBuffer'), hash = await sha256(buf);
-      if (hash && known.has(hash)) { toast('You already sent ' + file.name + '.'); skipped++; continue; }
+      if (hash && known.has(hash)) { log[k].st = 'ok'; log[k].msg = ''; draw(); continue; }   // already sent: nothing to do
       let data, mime;
       if (isPdf) { data = (await readAs(file, 'readAsDataURL')).split(',')[1]; mime = 'application/pdf'; }
       else {
-        const url = URL.createObjectURL(file); let img; try { img = await loadImg(url); } catch (e) { toast('We couldn’t open ' + file.name + '. Try a JPG or PNG.'); skipped++; continue; } finally { setTimeout(() => URL.revokeObjectURL(url), 2000); }
-        const why = photoCheck(img); if (why && !(await askPhoto(file.name, why))) { skipped++; continue; }
+        const url = URL.createObjectURL(file); let img; try { img = await loadImg(url); } catch (e) { fail(k, 'We couldn’t open that photo. Try a JPG or PNG.'); continue; } finally { setTimeout(() => URL.revokeObjectURL(url), 2000); }
+        const why = photoCheck(img); if (why && !(await askPhoto(file.name, why))) { fail(k, 'Not sent. Choose a clearer photo.'); continue; }
         data = shrink(img); mime = 'image/jpeg';
       }
       const j = await call('p2_upload', { fileId: f.fileId, need: needId, name: file.name, mime, data, hash });
-      if (!j.ok) { toast(j.message || 'Couldn’t send ' + file.name + '.'); skipped++; continue; }
-      if (hash) known.add(hash); S.files = j.files || S.files; sent++;
-    } catch (e) { toast('Couldn’t send ' + file.name + '. Check your connection and try again.'); skipped++; }
+      if (!j.ok) { fail(k, j.message || 'That didn’t send. Try again.'); continue; }
+      if (hash) known.add(hash); S.files = j.files || S.files; sent++; log[k].st = 'ok'; draw();
+    } catch (e) { fail(k, 'That didn’t send. Check your connection and try again.'); }
   }
+  if (sent) SENT[f.fileId] = ((f.needs || []).find((x) => x.id === needId) || {}).name || 'your file';
   snap.save(); claim(f.fileId); if (sent) toast(sent === 1 ? 'Sent. We’ll check it and mark it when it’s good.' : sent + ' files sent. We’ll check them and mark them when they’re good.', 5000);
 }
 
@@ -1301,7 +1395,8 @@ $('meBtn').onclick = () => {
   const a = S.account || {};
   view(`<div class="top-gap"><h1 class="h">${esc(a.name || 'Your account')}</h1>
   <dl class="list sum mt"><div><dt>Email</dt><dd>${esc(a.email)}</dd></div>${a.phone ? `<div><dt>Phone</dt><dd>${esc(fmtPhone(a.phone))}</dd></div>` : ''}</dl>
-  <div class="stack mt"><button class="btn ghost" id="cl" type="button">Your claims</button><button class="btn ghost" id="so" type="button">Sign out</button></div></div>`);
+  <div class="stack mt"><button class="btn ghost" id="cl" type="button">Your claims</button><button class="btn ghost" id="so" type="button">Sign out</button></div>
+  <p class="small muted mt">Questions? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a>.</p></div>`);
   $('cl').onclick = home; $('so').onclick = () => { store.del('ec_tok'); store.del('ec_snap'); S = { token: null, files: [], email: a.email }; signIn(); };
 };
 
@@ -1402,7 +1497,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '76';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '77';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();

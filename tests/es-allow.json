@@ -33,7 +33,16 @@
   "Still sending": "a piece of a text with a value in it; the whole text is checked in sentences",
   "photos. Keep this open a moment.": "a piece of a text with a value in it; the whole text is checked in sentences",
   "Couldn’t send Pat Example.": "a piece of a text with a value in it; the whole text is checked in sentences",
-  "$1,200 due,": "a piece of a text with a value in it; the whole text is checked in sentences"
+  "$1,200 due,": "a piece of a text with a value in it; the whole text is checked in sentences",
+  "Then": "a piece of a text with a value in it; the whole text is checked in sentences",
+  "more items.": "a piece of a text with a value in it; the whole text is checked in sentences",
+  "to receive your appraisal": "a piece of a text with a value in it; the whole text is checked in sentences",
+  "to start": "a piece of a text with a value in it; the whole text is checked in sentences",
+  "That file is over": "a piece of a text with a value in it; the whole text is checked in sentences",
+  "MB. Try a photo of each page instead.": "a piece of a text with a value in it; the whole text is checked in sentences",
+  "your file": "inside the Received: ... sentence",
+  "done.": "a piece of a text with a value in it; the whole text is checked in sentences",
+  "of 3 done.": "a piece of a text with a value in it; the whole text is checked in sentences"
  },
  "sentences": [
   "Digit 1",
@@ -121,6 +130,18 @@
   "for a herencia o sucesión appraisal.",
   "for a divorcio appraisal.",
   "for an IRS donation appraisal.",
-  "for a classic or exotic appraisal."
+  "for a classic or exotic appraisal.",
+  "Then 1 more item.",
+  "Then 2 more items.",
+  "Pay $299 to start",
+  "Pay $299 to receive your appraisal",
+  "That file is over 25 MB. Try a photo of each page instead.",
+  "Received: Repair estimate or invoice",
+  "3 of 12 done.",
+  "Photo 4 of 12",
+  "See all 12 photos",
+  "Upload your repair estimate or invoice",
+  "This photo looks blurry. Take it again, or skip it.",
+  "Upload your total loss valuation"
  ]
 }
