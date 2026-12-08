@@ -336,3 +336,9 @@ button.shot{font:inherit;color:inherit;text-align:left;padding:0 0 12px}
 .prfig .meta{margin:0}
 .prwhy{display:block;margin-top:8px;color:var(--soft);font-style:italic}
 .prnote{display:grid;gap:8px}
+/* The checklist before "Set up my claim": one box per item, the button works once every box is ticked */
+.ckl{padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.ckl .h2{margin:0 0 4px}
+.ckl-list{display:grid;gap:12px;margin-top:12px}
+.ckl-i{display:grid;grid-template-columns:24px 1fr;gap:12px;align-items:start;color:var(--text);font-size:15.5px;line-height:1.45;cursor:pointer}
+.ckl-i input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--green)}
