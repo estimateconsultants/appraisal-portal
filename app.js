@@ -713,7 +713,6 @@ function claim(id) {
   const needs = (f.needs || []).filter((x) => x.id !== 'other'), other = (f.needs || []).find((x) => x.id === 'other');
   // Self-service: the upload list shows only when we've added something to it (Kevin, Dec 4 2026).
   const typed = typedOf(f);
-  const noTodo = /self[- ]service/i.test(f.type || '') && !needs.length && !typed.length && !(other && (other.files || []).length) && !(f.agreement && !f.agreement.signed);
   const open = needs.filter((x) => !x.done && (!(x.files || []).length || x.back)).length + typed.length, done = steps.filter((x) => x.done).length;
   // The VIN and exact mileage, typed and saved on the spot (never a photo).
   // What we already read on a document of theirs (office app: typedSuggest), offered in the box for them to confirm.
@@ -763,7 +762,8 @@ function claim(id) {
   const restHtml = !rest.length ? '' : na.btn ? `<section class="sec" id="todo"><details class="fold msec"><summary>Also needed <b class="cntb">${rest.length}</b></summary><div class="foldin"><div class="list need">${rest.join('')}</div></div></details></section>`
     : `<section class="sec" id="todo"><h2 class="h2">Also needed <span class="muted cnt2">${rest.length}</span></h2><div class="list need">${rest.join('')}</div></section>`;
   const received = needs.filter((x) => (x.done || ((x.files || []).length && !x.back)) && !shotsLeft(x));
-  const filesHtml = noTodo ? '' : `<div class="list">${received.map(row).join('')}${row(other || { id: 'other', name: 'Anything else', note: 'Other photos or documents you want us to have' })}</div><p class="meta" style="margin-top:10px">Photos or PDFs. Tap a file’s name to open it. We’ll check each one and mark it when it’s good.</p>`;
+  // "Anything else" is always there: a client can send as many photos and documents as they want (Kevin, Dec 8 2026).
+  const filesHtml = `<div class="list">${received.map(row).join('')}${row(other || { id: 'other', name: 'Anything else', note: 'Other photos or documents you want us to have' })}</div><p class="meta" style="margin-top:10px">Photos or PDFs. Tap a file’s name to open it. We’ll check each one and mark it when it’s good.</p>`;
   const newUps = seen && ups.some((u) => (u.at || u.date) > seen);
   const upsHtml = ups.length ? `<ol class="ups">${ups.map((u) => `<li id="u_${esc(u.id)}"${seen && (u.at || u.date) > seen ? ' class="new"' : ''}>${seen && (u.at || u.date) > seen ? '<span class="newtag">New</span>' : ''}<p class="upd">${esc(u.text)}</p><p class="meta">${esc(u.date || '')}</p></li>`).join('')}</ol>` : '<p class="meta" style="margin:0">No updates yet. We’ll post them here and email you each time.</p>';
   const payHtml = invs.length ? `<div class="list${dueInv.length ? ' need' : ''}">${invs.map((x) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.desc)}</span><span class="d${x.status === 'paid' ? ' ok' : ''}">${x.status === 'paid' ? 'Paid ' + esc(x.paidAt) + ', ' + money(x.cents / 100) : x.status === 'later' ? money(x.cents / 100) + ', not yet due' : x.status === 'waived' ? 'Waived' : money(x.cents / 100) + ' due'}${x.note ? ', ' + esc(x.note) : ''}</span></span>${x.status === 'due' && needSign ? `<button class="btn sm dim" type="button" disabled>Pay ${money(x.cents / 100)}</button>` : x.status === 'due' ? `<button class="btn red sm" type="button" data-pay="${esc(x.id)}">Pay ${money(x.cents / 100)}</button>` : x.status === 'later' ? '<span class="tag">Later</span>' : x.status === 'waived' ? '<span class="tag ok">Waived</span>' : '<span class="tag ok">Paid</span>'}</div>`).join('')}</div>
@@ -799,7 +799,7 @@ function claim(id) {
   ${roadHtml(f)}
   <section class="sec more" aria-label="More">
   ${newUps ? '' : fold('ups', 'Updates', upsHtml, ups.length ? String(ups.length) : '')}
-  ${noTodo ? '' : fold('files', 'Your files', filesHtml)}
+  ${fold('files', 'Your files', filesHtml)}
   ${showDocs ? '' : fold('docs', 'Documents', '<p class="meta" style="margin:0">Your finished appraisal and other documents will be here. We’ll email you when one is ready.</p>')}
   ${letters ? fold('letters', 'Letters and forms', letters, '', na.state === 'done') : ''}
   ${valueMore ? fold('value', 'About diminished value', valueHtml) : ''}
@@ -1520,7 +1520,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '78';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '79';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
