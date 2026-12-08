@@ -38,6 +38,8 @@
   "Couldn’t save your choice.",
   "There’s no final offer to decide on yet.",
   "We already have your choice.",
+  "There’s nothing to approve on this claim right now.",
+  "We already have your approval. To change it, email customerservice@estimateconsultants.com.",
   "Add a sentence or two first.",
   "We have your earlier notes. We’ll email you as soon as they’re sorted out.",
   "Couldn’t save it.",
@@ -55,6 +57,8 @@
   "Did you mean pat@gmail.com?"
  ],
  "portal.js steps": [
+  "You chose Not now.",
+  "Waiting for your approval to go ahead.",
   "Ready to pay above.",
   "Appraisal ready",
   "Ready for you to sign.",

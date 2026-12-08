@@ -454,10 +454,39 @@
     'Repaired area photos': 'Fotos del área reparada', 'Repair invoice': 'Factura de reparación', 'Repair estimate': 'Estimado de reparación', 'Repair estimate or invoice': 'Estimado o factura de la reparación',
     'Total loss valuation': 'Valuación de pérdida total', 'Settlement offer': 'Oferta de pago', 'Claim acknowledgment': 'Confirmación del reclamo', 'Window sticker': 'Etiqueta de ventana',
     'Service record': 'Registro de servicio', 'Parts receipt': 'Recibo de piezas', 'Declarations page': 'Página de declaraciones', 'Crash report': 'Informe del accidente', 'Loan payoff': 'Saldo del préstamo',
-    'Driver license': 'Licencia de conducir', 'Letters of administration': 'Cartas de administración', 'Donation receipt': 'Recibo de donación'
+    'Driver license': 'Licencia de conducir', 'Letters of administration': 'Cartas de administración', 'Donation receipt': 'Recibo de donación',
+    // Approve and proceed (office lib/proceed.js): the claim page's card, its figures and the server's answers
+    "Approve and proceed": "Aprobar y seguir adelante",
+    "Approve and proceed?": "¿Aprobar y seguir adelante?",
+    "You chose Not now": "Eligió «Ahora no»",
+    "You chose Not now.": "Eligió «Ahora no».",
+    "You can still approve when you’re ready.": "Todavía puede aprobar cuando esté listo.",
+    "Waiting for your approval to go ahead.": "Esperando su aprobación para seguir adelante.",
+    "When you approve, we send your appraisal and the notice to the insurer and start the North Carolina appraisal process.": "Cuando apruebe, enviaremos su avalúo y el aviso a la aseguradora e iniciaremos el proceso de avalúo de Carolina del Norte.",
+    "When you approve, we send your appraisal and the notice to the insurer and start the appraisal clause.": "Cuando apruebe, enviaremos su avalúo y el aviso a la aseguradora e iniciaremos la cláusula de avalúo.",
+    "You approved going ahead": "Usted aprobó seguir adelante",
+    "We’re sending your appraisal and the notice to the insurer.": "Estamos enviando su avalúo y el aviso a la aseguradora.",
+    "To change this, email customerservice@estimateconsultants.com.": "Para cambiarlo, escriba a customerservice@estimateconsultants.com.",
+    "Insurer’s diminished value offer": "Oferta de valor disminuido de la aseguradora",
+    "Insurer’s value": "Valor de la aseguradora",
+    "Our diminished value": "Nuestro valor disminuido",
+    "Diminished value is the value your vehicle lost because of the accident.": "El valor disminuido es el valor que su vehículo perdió por el accidente.",
+    "Values are before sales tax, title/tag fees and deductible.": "Los valores son antes del impuesto de venta, las tarifas de título y placa y el deducible.",
+    "Our estimate, not a promise.": "Es nuestro estimado, no una promesa.",
+    "Anything you’d like us to know? (optional)": "¿Algo que quiera decirnos? (opcional)",
+    "Save my choice": "Guardar mi decisión",
+    "Thanks. We’ll go ahead and email you a copy.": "Gracias. Seguiremos adelante y le enviaremos una copia por correo.",
+    "Saved. We’ll email you a copy.": "Guardado. Le enviaremos una copia por correo.",
+    "We’ll send your appraisal and the notice to the insurer. To change this later, you’ll need to email us.": "Enviaremos su avalúo y el aviso a la aseguradora. Para cambiarlo después, tendrá que escribirnos.",
+    "Yes, go ahead": "Sí, seguir adelante",
+    "There’s nothing to approve on this claim right now.": "No hay nada que aprobar en este reclamo por ahora.",
+    "We already have your approval. To change it, email customerservice@estimateconsultants.com.": "Ya tenemos su aprobación. Para cambiarla, escriba a customerservice@estimateconsultants.com."
   };
   // Pieces inside longer text (sentences joined together, or with names and numbers)
   const R = [
+    // Approve and proceed: the date of the choice, the fee still to come (the office's payment point wording)
+    [/^You chose Not now on (.+)\.$/, 'Eligió «Ahora no» el $1.'], [/^Approved (.+)\.$/, 'Aprobado el $1.'],
+    [/^Still to pay later: (\$[\d,.]+) (.+)\.$/, (m, a, w) => 'Por pagar más adelante: ' + a + ' ' + ({ 'at the award': 'al momento del laudo' }[w] || w) + '.'],
     // An invoice or file line "<service> - <year make model>": the service name is translated, the vehicle is left as is.
     [/^([A-Z][A-Za-z ,’'()-]+?) - ((?:19|20)\d{2} .+)$/, (m, a, b) => tr(a) + ' - ' + b],
     [/^Preview of what (.+) sees\. Nothing you click here is saved or sent\.$/, (m, w) => 'Vista previa de lo que ve ' + (w === 'the client' ? 'el cliente' : w) + '. Nada de lo que toque aquí se guarda ni se envía.'],
