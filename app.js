@@ -518,7 +518,7 @@ function renderSetup() {
     const ck = SRV === 'office' ? s.ck : null, ckList = ck && ck.list, ckAll = () => !ck || (!ck.loading && !ck.failed && (!ckList || ckList.items.every((x) => ck.ticked.indexOf(x.id) >= 0)));
     const ckHtml = !ck ? '' : ck.loading ? '<div class="ckl mt"><span class="sp" style="width:18px;height:18px;border-width:2px"></span></div>'
       : ck.failed ? '<div class="ckl mt"><p class="meta">Couldn’t load the checklist. Check your connection and try again.</p><button class="btn ghost sm" type="button" id="ckr">Try again</button></div>'
-      : !ckList ? '' : `<section class="ckl mt"><h2 class="h2">Before you set up your claim</h2><p class="meta">Tick each one that’s true for you.</p>
+      : !ckList ? '' : `<section class="ckl mt"><h2 class="h2">Quick check</h2><p class="meta">Tick each one that’s true for you.</p>
       <div class="ckl-list">${ckList.items.map((x) => `<label class="ckl-i"><input type="checkbox" data-ck="${esc(x.id)}"${ck.ticked.indexOf(x.id) >= 0 ? ' checked' : ''}><span>${esc(x.text)}</span></label>`).join('')}</div>
       ${ckList.note ? `<p class="meta mt-s">${esc(ckList.note)}</p>` : ''}<p class="meta mt-s">Not sure about one of these? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a></p></section>`;
     const name = t === 'ncdv' ? 'North Carolina diminished value appraisal' : t === 'dvself' ? 'Diminished value, self-service' : (L.type || '') + ' appraisal';
@@ -1580,7 +1580,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '81';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '82';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();

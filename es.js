@@ -457,6 +457,8 @@
     'Driver license': 'Licencia de conducir', 'Letters of administration': 'Cartas de administración', 'Donation receipt': 'Recibo de donación',
     // The checklist before signing (office lib/checklist.js): the claim setup's words and the default items
     "Before you set up your claim": "Antes de preparar su reclamo",
+    "Quick check": "Revisión rápida",
+    "If I follow the claim guide and the insurer denies my claim or pays less than $598, the appraisal fee is refunded.": "Si sigo la guía de reclamo y la aseguradora niega mi reclamo o paga menos de $598, se me reembolsa la tarifa del avalúo.",
     "Tick each one that’s true for you.": "Marque cada punto que sea cierto en su caso.",
     "Not sure about one of these? Email": "¿No está seguro de alguno? Escriba a",
     "Couldn’t load the checklist. Check your connection and try again.": "No pudimos cargar la lista. Revise su conexión e inténtelo de nuevo.",
