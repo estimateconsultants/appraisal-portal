@@ -326,3 +326,13 @@ html[lang=es] .fold[open] summary::after{content:"Ocultar"}
 .shotone .gotit{margin-top:10px}
 .shotnav{display:flex;justify-content:space-between;margin-top:12px}.shotnav .link{min-height:44px;padding:0 6px;text-decoration:none;font-size:16px}.shotnav .link[disabled]{opacity:.35;cursor:default}
 button.shot{font:inherit;color:inherit;text-align:left;padding:0 0 12px}
+/* Approve and proceed: the estimated appraisal clause settlement drawn simply (one shared scale), then the two choices */
+.prfig{margin:12px 0 4px;display:grid;gap:12px}
+.prrow{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline}
+.prl{color:var(--soft);font-size:15px}.pra{font:600 17px/1.2 var(--body);color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.prbar{grid-column:1/-1;display:block;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.prbar i{display:block;height:100%;border-radius:5px}
+.prbar .set{background:var(--sage);opacity:.75}.prbar .ins{background:var(--muted)}.prbar .our{background:var(--green)}
+.prfig .meta{margin:0}
+.prwhy{display:block;margin-top:8px;color:var(--soft);font-style:italic}
+.prnote{display:grid;gap:8px}

@@ -598,7 +598,7 @@ const openNeeds = (f) => (f.needs || []).filter((x) => x.id !== 'other' && !x.do
 function claimState(f) {
   const due = (f.invoices || []).some((x) => x.status === 'due'), cur = (f.steps || []).find((x) => !x.done);
   if (due && f.locked && (f.docs || []).length) return 'pay';
-  if ((f.agreement && !f.agreement.signed) || due || openNeeds(f).length || typedOf(f).length || (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl'))) return 'need';
+  if ((f.agreement && !f.agreement.signed) || due || openNeeds(f).length || typedOf(f).length || (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) || (f.proceed && f.proceed.ask)) return 'need';
   if (!cur || (/self[- ]service|no insurer/i.test(f.type || '') && (f.docs || []).length && !f.locked)) return 'done';
   if (/insurer|offer|appraisal clause|award|settled/i.test(cur.name + ' ' + (cur.note || ''))) return 'insurer';
   return 'working';
@@ -622,6 +622,12 @@ function nextAction(f) {
     if (isShotNeed(x)) { const keys = shotsFor(f, x), sd = keys.filter((k) => shotDone(x, k)).length;
       return { state, t: sd ? 'Finish your vehicle photos' : 'Take your vehicle photos', d: (sd ? '<span>' + sd + ' of ' + keys.length + ' done.</span> ' : '') + '<span>We’ll show you each photo to take, one at a time.</span>' + left(open.length - 1), shots: x.id }; }
     return { state, t: 'Upload your ' + low1(x.name), d: (x.note ? '<span>' + esc(x.note) + '</span> ' : '') + '<span>A photo or a PDF is fine.</span>' + left(open.length - 1), need: x.id }; }
+  // Approve and proceed (office lib/proceed.js): the certified appraisal reached the client on an appraisal clause claim;
+  // their go-ahead before we send it and the notice to the insurer. An approval can't be undone here (they email us).
+  const pr = f.proceed;
+  if (pr && pr.ask && pr.choice === 'notnow') return { state, t: 'You chose Not now', d: `<span>You chose Not now on ${esc(pr.at)}.</span> <span>You can still approve when you’re ready.</span>${pr.reason ? ` <span class="prwhy">${esc(pr.reason)}</span>` : ''}`, proceed: pr };
+  if (pr && pr.ask) return { state, t: 'Approve and proceed', d: pr.nc ? 'When you approve, we send your appraisal and the notice to the insurer and start the North Carolina appraisal process.' : 'When you approve, we send your appraisal and the notice to the insurer and start the appraisal clause.', proceed: pr };
+  if (pr && pr.choice === 'approve') return { state, t: 'You approved going ahead', d: `<span>Approved ${esc(pr.at)}.</span> <span>We’re sending your appraisal and the notice to the insurer.</span> <span>To change this, email customerservice@estimateconsultants.com.</span>` };
   if (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) return { state, t: 'Decide on the insurer’s offer', d: 'Their final offer is ' + money(f.offer) + '. The numbers are side by side below.', btn: `<a class="btn red" href="#value" data-jump="value">See the offer ${ARROW}</a>` };
   if (state === 'done') return { state, t: (f.docs || []).length ? 'Your documents are ready' : 'All done', d: (f.docs || []).length ? 'They are below and in your email.' : 'Every step is finished.', btn: (f.docs || []).length ? `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` : '' };
   if (state === 'insurer') return { state, t: cur ? String(cur.note || cur.name).replace(/\.$/, '') : 'With the insurer', d: 'Nothing needed from you right now. We’ll email you as soon as there’s news.' };
@@ -629,6 +635,26 @@ function nextAction(f) {
   return { state, t: cur ? String(cur.note || cur.name).replace(/\.$/, '') : 'We’re working on it', d: 'Nothing needed from you right now. We’ll email you when there’s something new.' };
 }
 const money = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+// The estimated appraisal clause settlement, drawn simply (the same figures and order as the delivery email: the settlement
+// first, then the values it sits between). Diminished value amounts have their own labels and note.
+function proceedFigs(g) {
+  if (!g || !g.settle) return '';
+  const top = Math.max(g.settle.high, g.ours, g.insurer || 0) || 1, pc = (v) => Math.max(0, Math.min(100, Math.round(v / top * 1000) / 10));
+  const bar = (from, to, cls) => `<span class="prbar" aria-hidden="true"><i class="${cls}" style="margin-left:${from}%;width:${Math.max(2, Math.round((to - from) * 10) / 10)}%"></i></span>`;
+  const settle = `${money(g.settle.low)} to ${money(g.settle.high)}`;
+  return `<div class="prfig"><div class="prrow"><span class="prl">Estimated appraisal clause settlement</span><b class="pra">${settle}</b>${bar(pc(g.settle.low), pc(g.settle.high), 'set')}</div>`
+    + (g.insurer ? `<div class="prrow"><span class="prl">${g.dv ? 'Insurer’s diminished value offer' : 'Insurer’s value'}</span><b class="pra">${money(g.insurer)}</b>${bar(0, pc(g.insurer), 'ins')}</div>` : '')
+    + `<div class="prrow"><span class="prl">${g.dv ? 'Our diminished value' : 'MarketTrue Market Value'}</span><b class="pra">${money(g.ours)}</b>${bar(0, pc(g.ours), 'our')}</div>`
+    + `<p class="meta">${g.dv ? 'Diminished value is the value your vehicle lost because of the accident.' : 'Values are before sales tax, title/tag fees and deductible.'}</p><p class="meta">Our estimate, not a promise.</p></div>`;
+}
+// The card's body for Approve and proceed: the figures, any fee still to come (from the claim's own payment points), and
+// the two choices ("Not now" opens a short optional note).
+function proceedBlock(pr) {
+  const fees = (pr.fees || []).map((x) => `<p class="meta">Still to pay later: ${money(x.cents / 100)} ${esc(x.when)}.</p>`).join('');
+  const not = pr.choice === 'notnow' ? '' : `<button class="btn ghost" type="button" id="prNo">Not now</button>`;
+  return `${proceedFigs(pr.figures)}${fees}<div class="${not ? 'grid2' : 'stack'} mt-s"><button class="btn red" type="button" id="prOk">Approve and proceed</button>${not}</div>
+    <div class="prnote mt-s" id="prNoBox" hidden><label class="meta" for="prWhy">Anything you’d like us to know? (optional)</label><textarea class="in" id="prWhy" rows="3" maxlength="300" style="height:auto;padding:12px 14px;line-height:1.5;resize:vertical"></textarea><button class="btn ghost mt-s" type="button" id="prNoGo">Save my choice</button></div>`;
+}
 // ---------- Progress: a car on a night road. Steps done are behind it; its headlights light up the step it's on now. ----------
 const CAR_PATH = 'M2 15.5c0-2.2 1.2-3.6 3.6-4.2l7.6-1.9 6.4-5.6c1-.9 2.3-1.3 3.6-1.3h12.6c1.5 0 2.9.6 3.9 1.7l4.6 5.1 6.3 1.2c2.2.4 3.4 1.9 3.4 4.1v3.2c0 .8-.6 1.4-1.4 1.4H3.4c-.8 0-1.4-.6-1.4-1.4z';
 function roadHtml(f) {
@@ -742,7 +768,7 @@ function claim(id) {
   };
   const showOffer = f.kind === 'dv' || f.kind === 'tl', invs = f.invoices || [], dueInv = invs.filter((x) => x.status === 'due'); const needSign = !!(f.agreement && !f.agreement.signed);
   const na = nextAction(f), naNeed = na.need ? needs.find((x) => x.id === na.need) : null;
-  const estLabel = f.kind === 'tl' ? 'Estimated appraisal clause settlement' : 'Estimated settlement';
+  const estLabel = f.kind === 'tl' || f.nc ? 'Estimated appraisal clause settlement' : 'Estimated settlement';
   const offerNote = f.kind === 'tl' ? 'Before sales tax, title and tag fees, and before your deductible' : 'The insurer’s offer for your diminished value';
   const estTxt = f.estimate ? money(f.estimate.low) + (f.estimate.high ? ' to ' + money(f.estimate.high) : '') : '';
   // One row for the signed agreement; it opens the signed copy when the server gives its document id (office app).
@@ -752,6 +778,7 @@ function claim(id) {
   // The card at the top: where the claim stands, the one thing to do now, and its button (an upload, a box to fill, the
   // photo guide, signing or paying) right in the card.
   const naBtn = naNeed ? `<div class="list need mt-s">${row(naNeed)}</div>` : na.typed ? `<div class="list need mt-s">${typedRow(na.typed)}</div>`
+    : na.proceed ? `<div class="mt-s">${proceedBlock(na.proceed)}</div>`
     : na.shots ? `<div class="mt-s"><button class="btn red" type="button" data-shots="${esc(na.shots)}">${(needs.find((x) => x.id === na.shots) || {}).files && needs.find((x) => x.id === na.shots).files.length ? 'Continue the photos' : 'Start the photos'} ${ARROW}</button></div>` : na.btn ? '<div class="mt-s">' + na.btn + '</div>' : '';
   const card = `<section class="nextcard st-${na.state}" aria-labelledby="naT"><p class="stline"><i aria-hidden="true"></i>${esc(STATE_TX[na.state])}</p>${SENT[f.fileId] && na.state === 'need' ? `<p class="gotit">${TICK}Received: ${esc(SENT[f.fileId])}</p>` : ''}<h2 class="h2" id="naT">${esc(na.t)}</h2><p class="upd">${na.d}</p>${naBtn}</section>`;
   // Everything else still needed (the first one is in the card), then the rest of the page folded away.
@@ -772,7 +799,7 @@ function claim(id) {
   if (!(f.fileId in EXPV)) EXPV[f.fileId] = (() => { try { const k = 'ec_exp_' + f.fileId, v = localStorage.getItem(k); localStorage.setItem(k, '1'); return !!v; } catch (e) { return false; } })();
   const expSeen = EXPV[f.fileId];   // decided once per page load, so a redraw after an upload doesn't fold it
   const valueHtml = showOffer && (f.estimate || f.offer != null || f.kind === 'dv') ? `<section class="sec" id="value">
-  ${f.estimate || f.offer != null || f.value ? `<h2 class="h2">The numbers</h2><div class="nums">${f.offer != null ? `<div><p class="meta">${f.kind === 'dv' ? 'The insurer’s diminished value offer' : 'The insurer’s offer'}</p><p class="num">${money(f.offer)}</p><p class="meta">${offerNote}</p></div>` : ''}${f.value ? `<div><p class="meta">Our valuation</p><p class="num">${money(f.value)}</p><p class="meta">Before tax and fees</p></div>` : ''}${f.estimate ? `<div class="wide"><p class="meta">${estLabel}</p><p class="num">${estTxt}</p><p class="meta">Before tax and fees. Our estimate, not a promise.</p></div>` : ''}</div>` : ''}
+  ${f.estimate || f.offer != null || f.value ? `<h2 class="h2">The numbers</h2><div class="nums">${f.offer != null ? `<div><p class="meta">${f.kind === 'dv' ? 'The insurer’s diminished value offer' : 'The insurer’s offer'}</p><p class="num">${money(f.offer)}</p><p class="meta">${offerNote}</p></div>` : ''}${f.value ? `<div><p class="meta">Our valuation</p><p class="num">${money(f.value)}</p><p class="meta">Before tax and fees</p></div>` : ''}${f.estimate ? `<div class="wide"><p class="meta">${estLabel}</p><p class="num">${estTxt}</p><p class="meta">${f.kind === 'tl' ? 'Before tax and fees. Our estimate, not a promise.' : 'Our estimate, not a promise.'}</p></div>` : ''}</div>` : ''}
   ${SELF(f) && f.offer == null && !(f.docs || []).length ? `<details class="fold exp"${expSeen ? '' : ' open'}><summary>What to expect</summary><div class="foldin">${selfExpectHtml(f.acc, true)}</div></details>` : ''}
   ${f.kind === 'dv' ? `<details class="more1"><summary>Why the insurer’s first offer is often low</summary><p class="upd">Insurers often start well below the full diminished value, and some offer very little unless there’s real pressure behind the claim. Our appraisal is built to support the full amount.${f.nc ? ' In North Carolina, if you and the insurer are far enough apart, either side can demand an appraisal.' : ''}</p></details>` : ''}
   ${f.kind === 'tl' && f.estimate ? '<details class="more1"><summary>How the appraisal clause works</summary><p class="upd">Under the appraisal clause, each side names an appraiser and the two agree on the value, with an umpire if they can’t. This range is our estimate of where that may land for your car.</p></details>' : ''}
@@ -861,6 +888,16 @@ function claim(id) {
     try { const r = await call('p2_decide', { fileId: f.fileId, choice }); if (!r.ok) return toast(r.message || 'Couldn’t save your choice.'); S.files = r.files || S.files; snap.save(); toast('Thanks. We got your choice.'); claim(id); }
     catch (err) { toast('Couldn’t save your choice. Check your connection and try again.'); }
   };
+  // Approve and proceed: the choice is saved, then the page shows it (and a copy goes to the client's email).
+  const proceed = async (choice, btn) => {
+    busy(btn, true);
+    try { const r = await call('p2_proceed', { fileId: f.fileId, choice, reason: choice === 'notnow' && $('prWhy') ? $('prWhy').value.trim() : '' }); busy(btn, false);
+      if (!r.ok) return toast(r.message || 'Couldn’t save your choice.'); S.files = r.files || S.files; snap.save(); toast(choice === 'approve' ? 'Thanks. We’ll go ahead and email you a copy.' : 'Saved. We’ll email you a copy.'); claim(id); }
+    catch (err) { busy(btn, false); toast('Couldn’t save your choice. Check your connection and try again.'); }
+  };
+  if ($('prOk')) $('prOk').onclick = async () => { if (await askChoice('Approve and proceed?', 'We’ll send your appraisal and the notice to the insurer. To change this later, you’ll need to email us.', 'Yes, go ahead')) proceed('approve', $('prOk')); };
+  if ($('prNo')) $('prNo').onclick = () => { $('prNoBox').hidden = false; $('prNo').hidden = true; $('prWhy').focus(); };
+  if ($('prNoGo')) $('prNoGo').onclick = () => proceed('notnow', $('prNoGo'));
   if ($('acc')) $('acc').onclick = () => decide('accept');
   if ($('dec')) $('dec').onclick = () => decide('decline');
 }
@@ -1520,7 +1557,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '79';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '80';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
