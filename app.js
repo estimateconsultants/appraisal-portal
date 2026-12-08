@@ -504,6 +504,7 @@ function renderSetup() {
     wrap(`<h1 class="h">Check your details</h1><p class="lead"><span class="ok">Your claim qualifies</span> for ${esc(aName(name))}.</p>
     <dl class="list sum mt">${rows.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>
     ${s.type === 'tl' && s.expect && s.expect.value ? '<h2 class="h2 mt">' + (settleRange(s.expect.offer, s.expect.value) ? 'Where we’d expect it to settle' : 'Our MarketTrue Market Value') + '</h2>' + expectHtml(s.expect) : ''}
+    ${t === 'dvself' ? '<h2 class="h2 mt">What to expect</h2>' + selfExpectHtml(accState() && accState().code, false) : ''}
     ${priceHtml(t, !!s.vr)}
     <div class="mt"><label class="f" for="fnd">How did you find us?</label><select class="in" id="fnd">${FOUND.map((o) => `<option value="${o[0]}"${o[0] === (s.found || '') ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>
     ${DVT[s.type] ? '<p class="note mt-s">Insurers often offer much less than the full diminished value at first. We’ll give you our honest estimate of where it may settle once we’ve done the appraisal.</p>' : ''}
@@ -532,10 +533,25 @@ function isExotic(v) { return EXOTIC_MAKE.test(String(v.make || '').trim()) || E
 function vehicleStop() { const s = S.setup, v = s.vehicle; if (!DVT[s.type]) return ''; if (isExotic(v)) return 'exotic'; if (parseInt(v.year, 10) < new Date().getFullYear() - 10) return 'age'; if (Number(v.mileage) >= 100000) return 'miles'; return ''; }
 // The price of the chosen service, shown in full before the claim is set up (no surprises at the payment step).
 function priceHtml(type, credit) {
-  const P = { dvself: [['Due when you sign', '$299']], ncdv: [['Due when you sign', '$199'], ['When the appraisal award is signed', '+ $199']],
-    tl: [['Due when you sign', '$299']], rv: [['Due when you sign', '$499']] }[type] || [['Due when you sign', '$299']];
+  // Only total loss and North Carolina sign an agreement and pay first (SIGNS); every other service is paid when the
+  // appraisal is ready (office lib/types.js: "before delivery" / "before the report is delivered").
+  const due = SIGNS[type] ? 'Due when you sign' : 'Due when your appraisal is ready';
+  const P = { ncdv: [['Due when you sign', '$199'], ['When the appraisal award is signed', '+ $199']], rv: [[due, '$499']] }[type] || [[due, '$299']];
   const note = type === 'ncdv' ? 'The second $199 is due when the award is signed, whatever the amount.' : '';
   return `<h2 class="h2 mt">Your price</h2><dl class="list sum price">${P.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${note ? `<p class="meta" style="margin-top:8px">${esc(note)}</p>` : ''}${credit ? '<p class="meta ok" style="margin-top:6px">Your MarketTrue Valuation Report price is credited toward this.</p>' : ''}<p class="meta" style="margin-top:6px">${SIGNS[type] ? 'You’ll sign the agreement and pay securely on your claim page.' : 'You’ll pay securely on your claim page.'}</p>`;
+}
+// What a self-service diminished value claim is, what we need, when it's ready and when it's paid (Kevin, Dec 7 2026).
+// Shown on "Check your details" and on the claim page until the documents are there. The payment line is what the
+// office does for this type (office lib/types.js dv_self: the $299 invoice is made when the appraisal is ready, and
+// paying it releases the emailed appraisal), the same as the price line above and the office's emails.
+function selfExpectHtml(stateCode, onPage) {
+  const st = STATES[String(stateCode || '').toUpperCase()];
+  const P = [st ? `This is a self-service claim. We prepare your certified diminished value appraisal, a demand letter and a claim guide for ${st.n}. You send them to the insurer and handle the claim with them yourself.`
+    : 'This is a self-service claim. We prepare your certified diminished value appraisal, a demand letter and a claim guide for your state. You send them to the insurer and handle the claim with them yourself.',
+    onPage ? 'What we need from you: the items in your To do list above.' : 'What we need from you: a few documents and photos. Your claim page lists them once your claim is set up.',
+    'Timing: your appraisal is usually ready within 2 to 3 business days of when we have everything we need.',
+    'Payment: $299. We send you the invoice when your appraisal is ready. You pay on your claim page, and your appraisal, demand letter and claim guide are emailed to you as soon as the payment clears.'];
+  return P.map((x, i) => `<p class="upd"${i ? ' style="margin-top:10px"' : ''}>${esc(x)}</p>`).join('');
 }
 // Reads the VIN as soon as we have one (from a link or typed), so the vehicle screen can be skipped or filled in.
 async function decodeVin(v) {
@@ -571,7 +587,7 @@ function nextAction(f) {
   const needs = (f.needs || []).filter((x) => x.id !== 'other'), open = needs.filter((x) => !x.done && (!(x.files || []).length || x.back));
   if (needSign) return { t: 'Sign your agreement', d: FULLSVC(f) ? 'It lets us work on your claim and speak to the insurer for you. It takes about a minute.' : 'It lets us start your appraisal. It takes about a minute.', btn: `<a class="btn red" href="${esc(f.agreement.url)}">Sign the agreement ${ARROW}</a>` };
   if (due.length) { const x = due[0]; return { t: 'Make your payment', d: esc(x.desc) + ': ' + money(x.cents / 100) + '. Paid securely through Stripe.', btn: `<button class="btn red" type="button" data-pay="${esc(x.id)}">Pay ${money(x.cents / 100)} ${ARROW}</button>` }; }
-  // Pay-first appraisals (self-service, no insurer): once paid, the finished documents are the next thing to look at.
+  // Self-service and no-insurer appraisals are paid when ready: once paid (and sent), the finished documents are the next thing to look at.
   if (/self[- ]service|no insurer/i.test(f.type || '') && (f.docs || []).length && !f.locked) return { t: 'Your appraisal is ready', d: 'Your ' + ((f.docs || []).length > 1 ? 'appraisal and the documents that go with it are' : 'appraisal is') + ' below and in your email.', btn: `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` };
   const ty = typedOf(f).map((k) => TYPED[k]), all = ty.concat(open.map((x) => x.name));
   if (all.length) { const b = open.find((x) => x.back); return { t: b ? 'Please send this again: ' + b.name : all.length === 1 ? 'Send us: ' + all[0] : 'Send us ' + all.length + ' items', d: b ? esc(b.back) : esc(all.join(', ')) + (open.length ? '. Photos or PDFs.' : '.'), btn: `<a class="btn red" href="#todo" data-jump="todo">${b ? 'Send it again' : open.length ? 'Upload now' : 'Enter it now'} ${ARROW}</a>` }; }
@@ -714,6 +730,7 @@ function claim(id) {
   <section class="sec" id="docs"><h2 class="h2">Documents</h2>${docRows ? `<div class="list">${docRows}</div>` : '<p class="meta" style="margin:0">Your finished appraisal and other documents will be here. We’ll email you when one is ready.</p>'}${letters}</section>
   ${showOffer && (f.estimate || f.offer != null || f.kind === 'dv') ? `<section class="sec" id="value"><h2 class="h2">${f.offer != null ? 'The numbers' : 'What to expect'}</h2>
   ${f.estimate || f.offer != null || f.value ? `<div class="nums">${f.offer != null ? `<div><p class="meta">${f.kind === 'dv' ? 'The insurer’s diminished value offer' : 'The insurer’s offer'}</p><p class="num">${money(f.offer)}</p><p class="meta">${offerNote}</p></div>` : ''}${f.value ? `<div><p class="meta">Our valuation</p><p class="num">${money(f.value)}</p></div>` : ''}${f.estimate ? `<div class="wide"><p class="meta">${estLabel}</p><p class="num">${estTxt}</p><p class="meta">Our estimate, not a promise</p></div>` : ''}</div>` : ''}
+  ${SELF(f) && f.offer == null && !(f.docs || []).length ? selfExpectHtml(f.acc, true) : ''}
   ${f.kind === 'dv' ? `<p class="upd" style="margin-top:14px">Insurers often start well below the full diminished value, and some offer very little unless there’s real pressure behind the claim. Our appraisal is built to support the full amount.${f.nc ? ' In North Carolina, if you and the insurer are far enough apart, either side can demand an appraisal.' : ''}</p>` : ''}
   ${f.kind === 'tl' && f.estimate ? '<p class="upd" style="margin-top:14px">Under the appraisal clause, each side names an appraiser and the two agree on the value, with an umpire if they can’t. This range is our estimate of where that may land for your car.</p>' : ''}
   ${showOffer && f.offer != null ? (!f.final ? '<p class="meta" style="margin-top:12px">We’re still working with the insurer to get as close to our valuation as we can.</p>'
@@ -1370,7 +1387,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '73';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '74';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
