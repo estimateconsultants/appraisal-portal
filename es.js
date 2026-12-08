@@ -31,6 +31,10 @@
 
   // Whole text nodes
   const X = {
+    // The names of the documents on the claim page (office public/docs.js titles); the files themselves stay as made.
+    'Diminished Value Appraisal': 'Avalúo de valor disminuido', 'Your Claim Guide': 'Su guía del reclamo', 'Diminished Value Demand Letter': 'Carta de reclamación por valor disminuido',
+    'Appraisal Report': 'Informe de avalúo', 'Appraisal Award': 'Laudo del avalúo', 'Final Diminished Value Offer': 'Oferta final de valor disminuido', 'Service Agreement': 'Contrato de servicio',
+    'Notice of Appraisal Clause Invocation': 'Aviso de invocación de la cláusula de avalúo', 'Notice of Representation and Demand': 'Aviso de representación y reclamación',
     'Photo of the same model: Wikimedia Commons': 'Foto del mismo modelo: Wikimedia Commons',
     'Preview only. Nothing is saved or sent from here.': 'Solo vista previa. Aquí no se guarda ni se envía nada.',
     "Didn’t send. Check your signal.": "No se envió. Revise su señal.",
@@ -400,7 +404,9 @@
     [/^(.+): (\$[\d,.]+)\. Paid securely through Stripe\.$/, (m, a, b) => tr(a) + ': ' + b + '. Pago seguro con Stripe.'],
     [/^(.+)\. Photos or PDFs\.$/, (m, a) => a.split(', ').map(tr).join(', ') + '. Fotos o PDF.'], [/^((?:VIN|Exact mileage)(?:, (?:VIN|Exact mileage))?)\.$/, (m, a) => a.split(', ').map(tr).join(', ') + '.'], [/^Sent back: (.+)$/, (m, a) => 'Devuelto: ' + tr(a)],
     [/^Paid (.+?), (\$[\d,.]+)(, .+)?$/, (m, a, b, n) => 'Pagado ' + st(a) + ', ' + b + (n ? ', ' + tr(n.slice(2)) : '')], [/^includes your (\$[\d,.]+) report credit$/, 'incluye su crédito de informe de $1'], [/^(\$[\d,.]+), not yet due(, .+)?$/, (m, a, n) => a + ', aún no se debe' + (n ? ', ' + tr(n.slice(2)) : '')], [/^(\$[\d,.]+) due(, .+)?$/, (m, a, n) => a + ' pendiente' + (n ? ', ' + tr(n.slice(2)) : '')],
-    [/^All (\d+) items received and checked$/, 'Los $1 archivos recibidos y revisados'],
+    [/^All (\d+) items received and checked$/, 'Los $1 documentos recibidos y revisados'], [/^The item was received and checked$/, 'El documento fue recibido y revisado'],
+    // A paid invoice's note (office lib/portal.js): the code and discount that covered the rest.
+    [/^with code (.+) \((\$[\d,.]+) off\)$/, 'con el código $1 ($2 de descuento)'], [/^(\$[\d,.]+) off with a promo code$/, '$1 de descuento con un código promocional'],
     [/^Send a new code \((\d+)s\)$/, 'Enviar un código nuevo ($1 s)'],
     [/^(\d+) of (\d+)$/, '$1 de $2'], [/^(\d+) to go$/, (m, n) => (n === '1' ? 'falta 1' : 'faltan ' + n)], [/^(\d+) of (\d+) done$/, '$1 de $2 listos'],
     [/^We got your message from (.+)\. We’ll look into it and get back to you by email\.$/, (m, d) => 'Recibimos su mensaje del ' + d + '. Lo revisaremos y le responderemos por correo electrónico.'],
