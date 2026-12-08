@@ -757,6 +757,7 @@ function claim(id) {
   app.querySelectorAll('[data-letter]').forEach((b) => { b.onclick = () => (b.dataset.letter === 'guide' ? openGuide(f, id, b) : openLetter(f, id, b.dataset.letter)); });
   app.querySelectorAll('[data-saved]').forEach((b) => { b.onclick = () => getLetter(f, b, b.dataset.saved); });
   $('hm').onclick = (e) => { e.preventDefault(); history.replaceState(null, '', location.pathname); home(); };
+  PASTE.f = f; PASTE.need = '';
   app.querySelectorAll('input[type=file][data-need]').forEach((inp) => { inp.onchange = () => { const list = [...inp.files]; inp.value = ''; if (list.length) uploadAll(f, inp.dataset.need, list); }; });
   app.querySelectorAll('.upbtn').forEach((l) => { if (l.tagName !== 'LABEL') return; l.tabIndex = 0; l.setAttribute('role', 'button'); l.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(l.htmlFor).click(); } }; });
   app.querySelectorAll('[data-pay]').forEach((b) => { b.onclick = async () => {
@@ -1253,6 +1254,20 @@ function askPhoto(name, why) {
     document.body.appendChild(m); m.querySelectorAll('button').forEach((b) => { b.onclick = () => { m.remove(); res(b.dataset.a === '1'); }; }); m.querySelector('button').focus();
   });
 }
+// Paste a picture or a PDF on the claim page (Ctrl+V / long-press Paste), not only choose a file (Kevin, Dec 2026): it is
+// sent under the item last tapped, or under "Anything else" when none was. The same checks and messages as choosing it.
+const PASTE = { f: null, need: '' };
+const pastePick = (e) => { const r = e.target && e.target.closest && e.target.closest('[id^="n_"]'); if (r) PASTE.need = r.id.slice(2); };
+document.addEventListener('focusin', pastePick); document.addEventListener('pointerdown', pastePick);
+document.addEventListener('paste', (e) => {
+  if (!PASTE.f || !document.getElementById('todo') || (e.target && e.target.matches && e.target.matches('input,textarea'))) return;
+  const list = [...((e.clipboardData && e.clipboardData.files) || [])].filter((x) => /^image\//.test(x.type) || x.type === 'application/pdf');
+  if (!list.length) return;
+  e.preventDefault();
+  const need = (PASTE.f.needs || []).some((n) => n.id === PASTE.need) ? PASTE.need : 'other';
+  const named = list.map((x, i) => (x.name && !/^image\.\w+$/i.test(x.name) ? x : new File([x], 'pasted-' + Date.now() + '-' + (i + 1) + (x.type === 'application/pdf' ? '.pdf' : '.png'), { type: x.type })));
+  uploadAll(PASTE.f, need, named);
+});
 async function uploadAll(f, needId, list) {
   const known = new Set([].concat(...(f.needs || []).map((n) => (n.files || []).map((x) => x.h))).filter(Boolean));
   const st = () => document.querySelector('#n_' + CSS.escape(needId) + ' .upst');
@@ -1387,7 +1402,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '74';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '75';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
