@@ -12,12 +12,11 @@
   "Please enter your first and last name.",
   "Please enter a 10-digit phone number.",
   "We couldn’t find that claim.",
-  "estimate.pdf is too big. Files can be up to 25 MB.",
+  "That file is over 25 MB. Try a photo of each page instead.",
   "estimate.pdf: please use a photo or a PDF.",
   "Your documents open once your balance is paid.",
   "Emailing letters isn’t available here. Use Print, or Save to my claim and download it.",
   "Something went wrong on our side. Please try again in a few minutes. Questions? Email customerservice@estimateconsultants.com.",
-  "This file is too big. Files can be up to 25 MB.",
   "This file: please use a photo or a PDF.",
   "Questions? Email customerservice@estimateconsultants.com."
  ],
@@ -31,6 +30,8 @@
   "Couldn’t open that file.",
   "Couldn’t remove it.",
   "We already checked this item, so it can’t be removed. Email customerservice@estimateconsultants.com if something is wrong.",
+  "Couldn’t save it. Try again.",
+  "Take at least one photo first.",
   "Payments aren’t available right now.",
   "Sign your agreement first, then you can pay here.",
   "This payment isn’t due yet.",
@@ -46,14 +47,16 @@
   "We already have the VIN for this claim.",
   "That VIN doesn’t look right. Check each character and try again.",
   "We already have the mileage for this claim.",
+  "Enter the mileage as a whole number.",
+  "Tell us why there’s no mileage.",
   "Enter the exact mileage as a whole number.",
   "Enter the VIN or the mileage.",
-  "Couldn’t save it. Try again.",
   "Couldn’t open it.",
   "Did you mean pat@gmail.com?"
  ],
  "portal.js steps": [
   "Ready to pay above.",
+  "Appraisal ready",
   "Ready for you to sign.",
   "We’re reviewing your claim details.",
   "We’re checking your documents.",
@@ -80,7 +83,7 @@
   "Photos before the accident",
   "Damage photos",
   "Repaired area photos",
-  "Repair invoice",
+  "Final repair estimate",
   "Repair estimate",
   "Total loss valuation",
   "Settlement offer",
@@ -95,10 +98,9 @@
   "Letters of administration",
   "Donation receipt",
   "Anything else",
-  "Repair estimate or invoice",
-  "The repair estimate, or the final repair invoice if the repairs are finished.",
-  "A few photos of the vehicle, all the way around.",
-  "The valuation report the insurer used for its offer (CCC, Mitchell, Audatex or similar)."
+  "The final version from the body shop after the repairs were finished, with any supplements. The final repair invoice works too.",
+  "The valuation report the insurer sent you.",
+  "A few photos of the vehicle, all the way around."
  ],
  "types.js PORTAL": [
   "Diminished value, self-service",
@@ -152,13 +154,5 @@
   "Other appraisal - 2021 Toyota Camry",
   "RV or camper",
   "RV or camper - 2021 Toyota Camry"
- ],
- "portal.js invoice notes (Dec 8 2026)": [
-  "Paid Dec 7, 2026, $0, with code RUNTHRU-1207 ($299.00 off)",
-  "Paid Dec 7, 2026, $0, $299.00 off with a promo code",
-  "Diminished Value Appraisal",
-  "Your Claim Guide",
-  "Diminished Value Demand Letter",
-  "Appraisal Report"
  ]
 }
