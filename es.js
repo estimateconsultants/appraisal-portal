@@ -510,6 +510,8 @@
     "Waiting for your approval to go ahead.": "Esperando su aprobación para seguir adelante.",
     "When you approve, we send your appraisal and the notice to the insurer and start the North Carolina appraisal process.": "Cuando apruebe, enviaremos su avalúo y el aviso a la aseguradora e iniciaremos el proceso de avalúo de Carolina del Norte.",
     "When you approve, we send your appraisal and the notice to the insurer and start the appraisal clause.": "Cuando apruebe, enviaremos su avalúo y el aviso a la aseguradora e iniciaremos la cláusula de avalúo.",
+    "When you approve, we send your appraisal and a demand for payment to the insurer first. If they do not pay, we send the notice that starts the North Carolina appraisal process.": "Cuando apruebe, primero enviaremos su avalúo y una demanda de pago a la aseguradora. Si no pagan, enviaremos el aviso que inicia el proceso de avalúo de Carolina del Norte.",
+    "We send your appraisal and a demand for payment to the insurer first, then the notice if they do not pay.": "Primero enviamos su avalúo y una demanda de pago a la aseguradora; después el aviso si no pagan.",
     "You approved going ahead": "Usted aprobó seguir adelante",
     "We’re sending your appraisal and the notice to the insurer.": "Estamos enviando su avalúo y el aviso a la aseguradora.",
     "To change this, email customerservice@estimateconsultants.com.": "Para cambiarlo, escriba a customerservice@estimateconsultants.com.",

@@ -649,8 +649,8 @@ function nextAction(f) {
   // their go-ahead before we send it and the notice to the insurer. An approval can't be undone here (they email us).
   const pr = f.proceed;
   if (pr && pr.ask && pr.choice === 'notnow') return { state, t: 'You chose Not now', d: `<span>You chose Not now on ${esc(pr.at)}.</span> <span>You can still approve when you’re ready.</span>${pr.reason ? ` <span class="prwhy">${esc(pr.reason)}</span>` : ''}`, proceed: pr };
-  if (pr && pr.ask) return { state, t: 'Approve and proceed', d: pr.nc ? 'When you approve, we send your appraisal and the notice to the insurer and start the North Carolina appraisal process.' : 'When you approve, we send your appraisal and the notice to the insurer and start the appraisal clause.', proceed: pr };
-  if (pr && pr.choice === 'approve') return { state, t: 'You approved going ahead', d: `<span>Approved ${esc(pr.at)}.</span> <span>We’re sending your appraisal and the notice to the insurer.</span> <span>To change this, email customerservice@estimateconsultants.com.</span>` };
+  if (pr && pr.ask) return { state, t: 'Approve and proceed', d: pr.nc ? 'When you approve, we send your appraisal and a demand for payment to the insurer first. If they do not pay, we send the notice that starts the North Carolina appraisal process.' : 'When you approve, we send your appraisal and the notice to the insurer and start the appraisal clause.', proceed: pr };
+  if (pr && pr.choice === 'approve') return { state, t: 'You approved going ahead', d: `<span>Approved ${esc(pr.at)}.</span> <span>${pr.nc ? 'We send your appraisal and a demand for payment to the insurer first, then the notice if they do not pay.' : 'We’re sending your appraisal and the notice to the insurer.'}</span> <span>To change this, email customerservice@estimateconsultants.com.</span>` };
   if (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) return { state, t: 'Decide on the insurer’s offer', d: 'Their final offer is ' + money(f.offer) + '. The numbers are side by side below.', btn: `<a class="btn red" href="#value" data-jump="value">See the offer ${ARROW}</a>` };
   if (state === 'done') return { state, t: (f.docs || []).length ? 'Your documents are ready' : 'All done', d: (f.docs || []).length ? 'They are below and in your email.' : 'Every step is finished.', btn: (f.docs || []).length ? `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` : '' };
   if (state === 'insurer') return { state, t: cur ? String(cur.note || cur.name).replace(/\.$/, '') : 'With the insurer', d: 'Nothing needed from you right now. We’ll email you as soon as there’s news.' };
@@ -1580,7 +1580,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '82';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '83';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
