@@ -618,10 +618,12 @@ const typedOf = (f) => (f.typed || []).filter((k) => TYPED[k]);
 const STATE_TX = { need: 'We need something from you', working: 'We’re working on it. Nothing needed from you.', insurer: 'Waiting on the insurer. Nothing needed from you.', pay: 'Your appraisal is ready. Pay to receive it.', done: 'Delivered' };
 // The vehicle photos stay open until the guide's set is in or the client pressed Done (x.photosDone, from the office).
 const openNeeds = (f) => (f.needs || []).filter((x) => x.id !== 'other' && !x.done && (!(x.files || []).length || x.back || x.photosDone === false));
+// A diminished value claim whose figure is ready and whose appraisal has not been chosen yet (office lib/dvoptions.js).
+const dvoOpen = (f) => !!(f.dvOptions && f.dvOptions.kind === 'options' && (f.dvOptions.options || []).length && !f.dvOptions.chosen);
 function claimState(f) {
   const due = (f.invoices || []).some((x) => x.status === 'due'), cur = (f.steps || []).find((x) => !x.done);
   if (due && f.locked && (f.docs || []).length) return 'pay';
-  if ((f.agreement && !f.agreement.signed) || due || openNeeds(f).length || typedOf(f).length || (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) || (f.proceed && f.proceed.ask)) return 'need';
+  if ((f.agreement && !f.agreement.signed) || due || openNeeds(f).length || typedOf(f).length || (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) || (f.proceed && f.proceed.ask) || dvoOpen(f)) return 'need';
   if (!cur || (/self[- ]service|no insurer/i.test(f.type || '') && (f.docs || []).length && !f.locked)) return 'done';
   if (/insurer|offer|appraisal clause|award|settled/i.test(cur.name + ' ' + (cur.note || ''))) return 'insurer';
   return 'working';
@@ -651,6 +653,9 @@ function nextAction(f) {
   if (pr && pr.ask && pr.choice === 'notnow') return { state, t: 'You chose Not now', d: `<span>You chose Not now on ${esc(pr.at)}.</span> <span>You can still approve when you’re ready.</span>${pr.reason ? ` <span class="prwhy">${esc(pr.reason)}</span>` : ''}`, proceed: pr };
   if (pr && pr.ask) return { state, t: 'Approve and proceed', d: pr.nc ? 'When you approve, we send your appraisal and a demand for payment to the insurer first. If they do not pay, we send the notice that starts the North Carolina appraisal process.' : 'When you approve, we send your appraisal and the notice to the insurer and start the appraisal clause.', proceed: pr };
   if (pr && pr.choice === 'approve') return { state, t: 'You approved going ahead', d: `<span>Approved ${esc(pr.at)}.</span> <span>${pr.nc ? 'We send your appraisal and a demand for payment to the insurer first, then the notice if they do not pay.' : 'We’re sending your appraisal and the notice to the insurer.'}</span> <span>To change this, email customerservice@estimateconsultants.com.</span>` };
+  // The diminished value figure and the appraisals to choose from; once chosen, what happens next.
+  if (dvoOpen(f)) return { state, t: 'Choose your appraisal', d: 'Your diminished value is measured. Choose the appraisal you want.', dvo: f.dvOptions };
+  if (f.dvOptions && f.dvOptions.chosen && state !== 'done' && state !== 'pay') return { state, t: 'You chose your appraisal', d: `<span>${esc(f.dvOptions.chosen.next || '')}</span>` };
   if (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) return { state, t: 'Decide on the insurer’s offer', d: 'Their final offer is ' + money(f.offer) + '. The numbers are side by side below.', btn: `<a class="btn red" href="#value" data-jump="value">See the offer ${ARROW}</a>` };
   if (state === 'done') return { state, t: (f.docs || []).length ? 'Your documents are ready' : 'All done', d: (f.docs || []).length ? 'They are below and in your email.' : 'Every step is finished.', btn: (f.docs || []).length ? `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` : '' };
   if (state === 'insurer') return { state, t: cur ? String(cur.note || cur.name).replace(/\.$/, '') : 'With the insurer', d: 'Nothing needed from you right now. We’ll email you as soon as there’s news.' };
@@ -677,6 +682,18 @@ function proceedBlock(pr) {
   const not = pr.choice === 'notnow' ? '' : `<button class="btn ghost" type="button" id="prNo">Not now</button>`;
   return `${proceedFigs(pr.figures)}${fees}<div class="${not ? 'grid2' : 'stack'} mt-s"><button class="btn red" type="button" id="prOk">Approve and proceed</button>${not}</div>
     <div class="prnote mt-s" id="prNoBox" hidden><label class="meta" for="prWhy">Anything you’d like us to know? (optional)</label><textarea class="in" id="prWhy" rows="3" maxlength="300" style="height:auto;padding:12px 14px;line-height:1.5;resize:vertical"></textarea><button class="btn ghost mt-s" type="button" id="prNoGo">Save my choice</button></div>`;
+}
+// The card's body for a diminished value claim: the three figures as bars, each appraisal with what it is for and its
+// button, and the guide for the client's state. The choice is saved online (p2_dv_option); nobody has to call.
+function dvoBlock(o) {
+  const g = o.figures || {}, top = Number(g.before) || 1, pc = (v) => Math.max(2, Math.min(100, Math.round(Number(v) / top * 1000) / 10));
+  const cents = (n) => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const rowf = (label, v, cls) => `<div class="prrow"><span class="prl">${label}</span><b class="pra">${cents(v)}</b><span class="prbar" aria-hidden="true"><i class="${cls}" style="width:${pc(v)}%"></i></span></div>`;
+  const figs = g.before && g.dv ? `<div class="prfig">${rowf('Value before the accident', g.before, 'ins')}${rowf('Value after repairs', g.after, 'set')}${rowf('Diminished value', g.dv, 'our')}<p class="meta">Values are before sales tax and title/tag fees.</p></div>` : '';
+  const opts = (o.options || []).map((x) => `<div class="dvo"><p>${esc(x.text || '')}</p><button class="btn red" type="button" data-dvo="${esc(x.key)}">${esc(x.button || 'Choose this')}</button></div>`).join('');
+  const lines = (o.lines || []).map((x) => `<p class="meta">${esc(x)}</p>`).join('');
+  const guide = /^https:\/\/www\.estimateconsultants\.com\//.test(o.guideUrl || '') ? `<p class="meta"><a href="${esc(o.guideUrl)}" target="_blank" rel="noopener">See the guide for your state</a></p>` : '';
+  return `${figs}<div class="dvos mt-s">${opts}</div>${lines}${guide}`;
 }
 // ---------- Progress: a car on a night road. Steps done are behind it; its headlights light up the step it's on now. ----------
 const CAR_PATH = 'M2 15.5c0-2.2 1.2-3.6 3.6-4.2l7.6-1.9 6.4-5.6c1-.9 2.3-1.3 3.6-1.3h12.6c1.5 0 2.9.6 3.9 1.7l4.6 5.1 6.3 1.2c2.2.4 3.4 1.9 3.4 4.1v3.2c0 .8-.6 1.4-1.4 1.4H3.4c-.8 0-1.4-.6-1.4-1.4z';
@@ -802,6 +819,7 @@ function claim(id) {
   // photo guide, signing or paying) right in the card.
   const naBtn = naNeed ? `<div class="list need mt-s">${row(naNeed)}</div>` : na.typed ? `<div class="list need mt-s">${typedRow(na.typed)}</div>`
     : na.proceed ? `<div class="mt-s">${proceedBlock(na.proceed)}</div>`
+    : na.dvo ? `<div class="mt-s">${dvoBlock(na.dvo)}</div>`
     : na.shots ? `<div class="mt-s"><button class="btn red" type="button" data-shots="${esc(na.shots)}">${(needs.find((x) => x.id === na.shots) || {}).files && needs.find((x) => x.id === na.shots).files.length ? 'Continue the photos' : 'Start the photos'} ${ARROW}</button></div>` : na.btn ? '<div class="mt-s">' + na.btn + '</div>' : '';
   const card = `<section class="nextcard st-${na.state}" aria-labelledby="naT"><p class="stline"><i aria-hidden="true"></i>${esc(STATE_TX[na.state])}</p>${SENT[f.fileId] && na.state === 'need' ? `<p class="gotit">${TICK}Received: ${esc(SENT[f.fileId])}</p>` : ''}<h2 class="h2" id="naT">${esc(na.t)}</h2><p class="upd">${na.d}</p>${naBtn}</section>`;
   // Everything else still needed (the first one is in the card), then the rest of the page folded away.
@@ -921,6 +939,14 @@ function claim(id) {
   if ($('prOk')) $('prOk').onclick = async () => { if (await askChoice('Approve and proceed?', 'We’ll send your appraisal and the notice to the insurer. To change this later, you’ll need to email us.', 'Yes, go ahead')) proceed('approve', $('prOk')); };
   if ($('prNo')) $('prNo').onclick = () => { $('prNoBox').hidden = false; $('prNo').hidden = true; $('prWhy').focus(); };
   if ($('prNoGo')) $('prNoGo').onclick = () => proceed('notnow', $('prNoGo'));
+  // The appraisal chosen on a diminished value claim: saved, then the card shows what happens next.
+  document.querySelectorAll('[data-dvo]').forEach((b) => { b.onclick = async () => {
+    if (!await askChoice('Choose this appraisal?', 'We’ll email your payment request. Nothing is charged now.', 'Yes, choose it')) return;
+    busy(b, true);
+    try { const r = await call('p2_dv_option', { fileId: f.fileId, choice: b.dataset.dvo }); busy(b, false);
+      if (!r.ok) return toast(r.message || 'Couldn’t save your choice.'); S.files = r.files || S.files; snap.save(); toast('Thanks. We got your choice.'); claim(id); }
+    catch (err) { busy(b, false); toast('Couldn’t save your choice. Check your connection and try again.'); }
+  }; });
   if ($('acc')) $('acc').onclick = () => decide('accept');
   if ($('dec')) $('dec').onclick = () => decide('decline');
 }
@@ -1580,7 +1606,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '84';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '85';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
