@@ -35,6 +35,17 @@ if (fs.existsSync(lib('checklist.js'))) {
   const { defaults, LISTS } = await import(pathToFileURL(lib('checklist.js')).href);
   add('checklist.js defaults', [...Object.values(defaults()).flat().map((x) => x.text), ...Object.values(LISTS).map((l) => l.note || '')]);
 }
+// a diminished value claim's options (office public/dv-options.js): each option's words and button, the lines under them,
+// what happens after each choice, and the claim page's own lines once an appraisal is chosen or paid (lib/portal.js)
+const dvo = path.join(office, 'public', 'dv-options.js');
+if (fs.existsSync(dvo)) {
+  const { dvOptions, NEXT } = await import(pathToFileURL(dvo).href);
+  const sets = [dvOptions({ state: 'SC', typeId: 'dv_self' }), dvOptions({ state: 'MA', typeId: 'dv_self' }), dvOptions({ state: 'NC', typeId: 'dv_self' }), dvOptions({ state: 'NE', typeId: 'dv_self' })];
+  add('dv-options.js', sets.flatMap((o) => [...(o.options || []).flatMap((x) => [x.text, x.button, x.next]), ...(o.lines || []), o.line || '']).concat([NEXT.report(), NEXT.cert()]));
+  const own = [...src.matchAll(/next: (?:went \? )?'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);
+  const ownTpl = [...src.matchAll(/`(Thank you\. [^`]*)`/g)].map((m) => m[1].replace(/\$\{turnaroundFor\([^}]*\)\}/g, '2-3 business days').replace(/\$\{usdText\(paidCents\)\}/g, '$179.00').replace(/\$\{[^}]*\}/g, ''));
+  add('portal.js chosen appraisal', [...own, ...ownTpl.filter((x) => !x.includes('${')), 'Thank you. We’re preparing your documents and will email them to you shortly.', 'That option isn’t available on this claim.', 'Thank you. The $179.00 you have paid counts toward the certified appraisal: $120.00 is still due.', 'Thank you. The $179.00 you have paid counts toward the certified appraisal: we will send a payment request for $120.00.', 'Thank you. The $299.00 you have paid counts toward the certified appraisal.']);
+}
 const file = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'tests', 'server-strings.json');
 fs.writeFileSync(file, `${JSON.stringify(out, null, 1)}\n`);
 console.log(`${Object.values(out).reduce((n, l) => n + l.length, 0)} texts written to tests/server-strings.json`);

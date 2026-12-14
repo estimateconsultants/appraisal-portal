@@ -664,7 +664,7 @@ function nextAction(f) {
   if (dvoOpen(f)) return { state, t: 'Choose your appraisal', d: 'Your diminished value is measured. Choose the appraisal you want.', dvo: f.dvOptions };
   // (a paid choice whose documents went by email shows that, with the way to move up, instead of a bare "All done")
   const ch = f.dvOptions && f.dvOptions.chosen;
-  if (ch && state !== 'pay' && (state !== 'done' || (ch.paid && !(f.docs || []).length))) return { state, t: ch.paid ? 'Payment received' : 'You chose your appraisal', d: `<span>${esc(ch.next || '')}</span>`, dvoPay: ch.payable ? ch.key : '', dvoMore: dvoMore(f), dvoPaid: Number(f.dvOptions.paidCents) || 0 };
+  if (ch && state !== 'pay' && (state !== 'done' || (ch.paid && (!(f.docs || []).length || dvoMore(f).length)))) return { state, t: ch.paid ? 'Payment received' : 'You chose your appraisal', d: `<span>${esc(ch.next || '')}</span>`, dvoPay: ch.payable ? ch.key : '', dvoMore: dvoMore(f), dvoPaid: Number(f.dvOptions.paidCents) || 0, dvoDocs: !!(ch.paid && (f.docs || []).length) };
   if (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) return { state, t: 'Decide on the insurer’s offer', d: 'Their final offer is ' + money(f.offer) + '. The numbers are side by side below.', btn: `<a class="btn red" href="#value" data-jump="value">See the offer ${ARROW}</a>` };
   if (state === 'done') return { state, t: (f.docs || []).length ? 'Your documents are ready' : 'All done', d: (f.docs || []).length ? 'They are below and in your email.' : 'Every step is finished.', btn: (f.docs || []).length ? `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` : '' };
   if (state === 'insurer') return { state, t: cur ? String(cur.note || cur.name).replace(/\.$/, '') : 'With the insurer', d: 'Nothing needed from you right now. We’ll email you as soon as there’s news.' };
@@ -829,7 +829,7 @@ function claim(id) {
   const naBtn = naNeed ? `<div class="list need mt-s">${row(naNeed)}</div>` : na.typed ? `<div class="list need mt-s">${typedRow(na.typed)}</div>`
     : na.proceed ? `<div class="mt-s">${proceedBlock(na.proceed)}</div>`
     : na.dvo ? `<div class="mt-s">${dvoBlock(na.dvo)}</div>`
-    : (na.dvoPay || (na.dvoMore || []).length) ? `<div class="mt-s">${na.dvoPay ? `<button class="btn red" type="button" id="dvoPay" data-key="${esc(na.dvoPay)}">Pay now ${ARROW}</button>` : ''}${(na.dvoMore || []).length && !(na.dvoPaid > 0) ? '<p class="meta mt-s">Or choose this instead:</p>' : ''}${(na.dvoMore || []).map((x) => { const more = x.certified && na.dvoPaid > 0 ? Math.max(0, Number(x.cents) - na.dvoPaid) : 0;
+    : (na.dvoPay || na.dvoDocs || (na.dvoMore || []).length) ? `<div class="mt-s">${na.dvoDocs ? `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` : ''}${na.dvoPay ? `<button class="btn red" type="button" id="dvoPay" data-key="${esc(na.dvoPay)}">Pay now ${ARROW}</button>` : ''}${(na.dvoMore || []).length && !(na.dvoPaid > 0) ? '<p class="meta mt-s">Or choose this instead:</p>' : ''}${(na.dvoMore || []).map((x) => { const more = x.certified && na.dvoPaid > 0 ? Math.max(0, Number(x.cents) - na.dvoPaid) : 0;
         return `<div class="dvo mt-s"><p>${esc(x.text || '')}</p><button class="upbtn" type="button" data-dvo="${esc(x.key)}">${more ? 'Move up to the Certified Appraisal: ' + money(more / 100) + ' more' : esc(x.button || 'Choose this')}</button></div>`; }).join('')}</div>`
     : na.shots ? `<div class="mt-s"><button class="btn red" type="button" data-shots="${esc(na.shots)}">${(needs.find((x) => x.id === na.shots) || {}).files && needs.find((x) => x.id === na.shots).files.length ? 'Continue the photos' : 'Start the photos'} ${ARROW}</button></div>` : na.btn ? '<div class="mt-s">' + na.btn + '</div>' : '';
   const card = `<section class="nextcard st-${na.state}" aria-labelledby="naT"><p class="stline"><i aria-hidden="true"></i>${esc(STATE_TX[na.state])}</p>${SENT[f.fileId] && na.state === 'need' ? `<p class="gotit">${TICK}Received: ${esc(SENT[f.fileId])}</p>` : ''}<h2 class="h2" id="naT">${esc(na.t)}</h2><p class="upd">${na.d}</p>${naBtn}</section>`;
@@ -1246,9 +1246,7 @@ const SELF = (f) => /self[- ]service/i.test(f.type || '');
 const APPR = (f) => !!(LT(f).dv || (f.docs || []).some((d) => /apprais/i.test(String(d.name || ''))));
 // Mailing addresses an insurer itself publishes for claims mail (checked Dec 4, 2026); same as the guide sent with the
 // appraisal. Only USAA publishes one; everyone else uses the claim office address on the insurer's letter.
-const CARRIERS = [
-  { re: /usaa/i, n: 'USAA', mail: 'USAA Claims Service, PO Box 33490, San Antonio, TX 78265' }
-];
+const CARRIERS = [];   // (no insurer's mailing address is printed: Kevin, Dec 13 2026)
 const GUIDE_NONE = ['NE', 'MI', 'MA'];
 const LETTERS = {
   guide: {
@@ -1339,12 +1337,14 @@ const LETTERS = {
     }
   }
 };
+// The client bought the Valuation Report, not the certified appraisal: the money-back guarantee is not theirs to be told of.
+const reportOnly = (f) => !!(f.dvOptions && f.dvOptions.chosen && (f.dvOptions.options || []).some((x) => x.key === f.dvOptions.chosen.key && !x.certified));
 function lettersBlock(f) {
   const avail = Object.keys(LETTERS).filter((k) => LETTERS[k].when(f)), saved = f.letters || [];
   if (!avail.length && !saved.length) return '';
   const nc = '';
   return `${nc}<p class="meta" style="margin:0 0 10px">Fill these in with your details. Then print them, email them to yourself, or save them here.</p>
-  <div class="list">${avail.map((k) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(LETTERS[k].title)}</span><span class="d">${esc(LETTERS[k].sub)}</span></span><button class="btn ghost sm" type="button" data-letter="${k}">${k === 'guide' ? 'Open' : 'Fill in'}</button></div>`).join('')}
+  <div class="list">${avail.map((k) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(LETTERS[k].title)}</span><span class="d">${esc(k === 'guide' && reportOnly(f) ? 'What to expect, the steps to follow and insurers’ claims contacts.' : LETTERS[k].sub)}</span></span><button class="btn ghost sm" type="button" data-letter="${k}">${k === 'guide' ? 'Open' : 'Fill in'}</button></div>`).join('')}
   ${saved.map((x) => `<div class="li"><span class="bd"><span class="nm" style="font-weight:600">${esc(x.name)}</span><span class="d">Saved ${esc(x.at)}</span></span><button class="btn ghost sm" type="button" data-saved="${esc(x.id)}">Download</button></div>`).join('')}</div>
   <p class="meta" style="margin-top:8px">General information, not legal advice.</p>`;
 }
@@ -1626,7 +1626,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '87';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '88';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
