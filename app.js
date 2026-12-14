@@ -655,7 +655,7 @@ function nextAction(f) {
   if (pr && pr.choice === 'approve') return { state, t: 'You approved going ahead', d: `<span>Approved ${esc(pr.at)}.</span> <span>${pr.nc ? 'We send your appraisal and a demand for payment to the insurer first, then the notice if they do not pay.' : 'We’re sending your appraisal and the notice to the insurer.'}</span> <span>To change this, email customerservice@estimateconsultants.com.</span>` };
   // The diminished value figure and the appraisals to choose from; once chosen, what happens next.
   if (dvoOpen(f)) return { state, t: 'Choose your appraisal', d: 'Your diminished value is measured. Choose the appraisal you want.', dvo: f.dvOptions };
-  if (f.dvOptions && f.dvOptions.chosen && state !== 'done' && state !== 'pay') return { state, t: 'You chose your appraisal', d: `<span>${esc(f.dvOptions.chosen.next || '')}</span>` };
+  if (f.dvOptions && f.dvOptions.chosen && state !== 'done' && state !== 'pay') return { state, t: 'You chose your appraisal', d: `<span>${esc(f.dvOptions.chosen.next || '')}</span>`, dvoPay: f.dvOptions.chosen.payable ? f.dvOptions.chosen.key : '' };
   if (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) return { state, t: 'Decide on the insurer’s offer', d: 'Their final offer is ' + money(f.offer) + '. The numbers are side by side below.', btn: `<a class="btn red" href="#value" data-jump="value">See the offer ${ARROW}</a>` };
   if (state === 'done') return { state, t: (f.docs || []).length ? 'Your documents are ready' : 'All done', d: (f.docs || []).length ? 'They are below and in your email.' : 'Every step is finished.', btn: (f.docs || []).length ? `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` : '' };
   if (state === 'insurer') return { state, t: cur ? String(cur.note || cur.name).replace(/\.$/, '') : 'With the insurer', d: 'Nothing needed from you right now. We’ll email you as soon as there’s news.' };
@@ -820,6 +820,7 @@ function claim(id) {
   const naBtn = naNeed ? `<div class="list need mt-s">${row(naNeed)}</div>` : na.typed ? `<div class="list need mt-s">${typedRow(na.typed)}</div>`
     : na.proceed ? `<div class="mt-s">${proceedBlock(na.proceed)}</div>`
     : na.dvo ? `<div class="mt-s">${dvoBlock(na.dvo)}</div>`
+    : na.dvoPay ? `<div class="mt-s"><button class="btn red" type="button" id="dvoPay" data-key="${esc(na.dvoPay)}">Pay now ${ARROW}</button></div>`
     : na.shots ? `<div class="mt-s"><button class="btn red" type="button" data-shots="${esc(na.shots)}">${(needs.find((x) => x.id === na.shots) || {}).files && needs.find((x) => x.id === na.shots).files.length ? 'Continue the photos' : 'Start the photos'} ${ARROW}</button></div>` : na.btn ? '<div class="mt-s">' + na.btn + '</div>' : '';
   const card = `<section class="nextcard st-${na.state}" aria-labelledby="naT"><p class="stline"><i aria-hidden="true"></i>${esc(STATE_TX[na.state])}</p>${SENT[f.fileId] && na.state === 'need' ? `<p class="gotit">${TICK}Received: ${esc(SENT[f.fileId])}</p>` : ''}<h2 class="h2" id="naT">${esc(na.t)}</h2><p class="upd">${na.d}</p>${naBtn}</section>`;
   // Everything else still needed (the first one is in the card), then the rest of the page folded away.
@@ -941,12 +942,21 @@ function claim(id) {
   if ($('prNoGo')) $('prNoGo').onclick = () => proceed('notnow', $('prNoGo'));
   // The appraisal chosen on a diminished value claim: saved, then the card shows what happens next.
   document.querySelectorAll('[data-dvo]').forEach((b) => { b.onclick = async () => {
-    if (!await askChoice('Choose this appraisal?', 'We’ll email your payment request. Nothing is charged now.', 'Yes, choose it')) return;
+    if (!await askChoice('Choose this appraisal?', 'Next is our secure card page, where you can pay. Nothing is charged until you pay there.', 'Yes, choose it')) return;
     busy(b, true);
-    try { const r = await call('p2_dv_option', { fileId: f.fileId, choice: b.dataset.dvo }); busy(b, false);
-      if (!r.ok) return toast(r.message || 'Couldn’t save your choice.'); S.files = r.files || S.files; snap.save(); toast('Thanks. We got your choice.'); claim(id); }
+    try { const r = await call('p2_dv_option', { fileId: f.fileId, choice: b.dataset.dvo });
+      if (!r.ok) { busy(b, false); return toast(r.message || 'Couldn’t save your choice.'); }
+      S.files = r.files || S.files; snap.save();
+      if (r.payUrl) { location.href = r.payUrl; return; }   // the website's card page; the button stays busy until it opens
+      busy(b, false); toast('Thanks. We got your choice.'); claim(id); }
     catch (err) { busy(b, false); toast('Couldn’t save your choice. Check your connection and try again.'); }
   }; });
+  // Chosen and not paid yet: the card page again.
+  if ($('dvoPay')) $('dvoPay').onclick = async () => { const b = $('dvoPay'); busy(b, true);
+    try { const r = await call('p2_dv_option', { fileId: f.fileId, choice: b.dataset.key });
+      if (r.ok && r.payUrl) { location.href = r.payUrl; return; }
+      busy(b, false); S.files = (r && r.files) || S.files; toast(r.ok ? 'Payments aren’t available right now.' : (r.message || 'Payments aren’t available right now.')); claim(id); }
+    catch (err) { busy(b, false); toast('Check your connection and try again.'); } };
   if ($('acc')) $('acc').onclick = () => decide('accept');
   if ($('dec')) $('dec').onclick = () => decide('decline');
 }
@@ -1606,7 +1616,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '85';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '86';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
