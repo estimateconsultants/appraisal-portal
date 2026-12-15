@@ -643,6 +643,9 @@ const SENT = {}, EXPV = {};
 function nextAction(f) {
   const state = claimState(f), needSign = !!(f.agreement && !f.agreement.signed), due = (f.invoices || []).filter((x) => x.status === 'due');
   const open = openNeeds(f), ty = typedOf(f), cur = (f.steps || []).find((x) => !x.done), left = (n) => (n > 0 ? ' <span>' + (n === 1 ? 'Then 1 more item.' : 'Then ' + n + ' more items.') + '</span>' : '');
+  // Values first (office lib/types.js valuesFirst): the appraisal is built and its values are on this page; signing and
+  // paying is their choice to go ahead (Kevin, Dec 15 2026).
+  if (needSign && f.value && f.estimate) return { state, t: 'Sign and pay to go ahead', d: 'Our valuation and the estimated appraisal clause settlement are below. Sign your agreement and pay only if you decide to go ahead.', btn: `<a class="btn red" href="${esc(f.agreement.url)}">Sign the agreement ${ARROW}</a>` };
   if (needSign) return { state, t: 'Sign your agreement', d: FULLSVC(f) ? 'It lets us work on your claim and speak to the insurer for you. It takes about a minute.' : 'It lets us start your appraisal. It takes about a minute.', btn: `<a class="btn red" href="${esc(f.agreement.url)}">Sign the agreement ${ARROW}</a>` };
   if (due.length) { const x = due[0], c = money(x.cents / 100);
     return state === 'pay' ? { state, t: 'Pay ' + c + ' to receive your appraisal', d: 'It opens here and comes to your email as soon as the payment clears.', btn: `<button class="btn red" type="button" data-pay="${esc(x.id)}">Pay ${c} ${ARROW}</button>` }
@@ -1626,7 +1629,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '88';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '89';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
