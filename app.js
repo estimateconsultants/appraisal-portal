@@ -199,6 +199,7 @@ function signIn(msg) {
   $('meBtn').hidden = true;
   view(`<div class="top-gap" style="padding-top:56px"><h1 class="h">${Q.get('vin') || Q.get('start') || Q.get('vehicle') ? 'Create your free account' : 'Your claim account'}</h1>
   <p class="lead">Enter your email. We’ll send you a 6-digit code to sign in, so there’s no password. New here? This creates your free account.</p>
+  <div id="gg" class="gg mt" hidden><div id="ggb" class="ggb"></div><p class="or"><span>or</span></p></div>
   <form id="f" class="mt" novalidate><label class="f" for="em">Email</label>
   <input class="in" id="em" type="email" autocomplete="email" inputmode="email" autofocus value="${esc(S.email || (S.inv && S.inv.email) || Q.get('email') || '')}">
   <p class="err" id="er">${esc(msg || '')}</p>
@@ -215,6 +216,52 @@ function signIn(msg) {
       S.email = j.email;
     } catch (err) { signIn('Couldn’t send the code. Check your connection and try again.'); }
   };
+  googleOffer();
+}
+// Continue with Google (Kevin, Dec 15 2026), beside the emailed code. The office app says whether it is on (its public
+// client id, or none: then nothing shows and nothing is loaded from Google). Google's own script draws the button and
+// hands back a signed token; the office app checks it and answers exactly as it does for a code. A client it does not
+// serve gets the emailed code instead, to the address Google gave.
+let GID = null, GSI = null;
+function googleId() {
+  if (!GID) GID = (async () => { try { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch(OFFICE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'p2_signin' }), credentials: 'omit', signal: ctl.signal }); clearTimeout(t);
+    const j = r.ok ? await r.json() : null; return j && j.ok && /^[\w.-]+\.apps\.googleusercontent\.com$/.test(j.google || '') ? j.google : ''; } catch (e) { GID = null; return ''; } })();
+  return GID;
+}
+function googleScript() {
+  if (!GSI) GSI = new Promise((res, rej) => { const el = document.createElement('script'); el.src = 'https://accounts.google.com/gsi/client'; el.async = true; el.onload = res; el.onerror = () => { GSI = null; rej(new Error('gsi')); }; document.head.appendChild(el); });
+  return GSI;
+}
+async function googleOffer() {
+  if (VIEW || S.token) return;
+  try {
+    const id = await googleId(); if (!id) return;
+    await googleScript();
+    const box = $('gg'), slot = $('ggb'), g = window.google && window.google.accounts && window.google.accounts.id; if (!box || !slot || !g) return;
+    g.initialize({ client_id: id, callback: googleDone, ux_mode: 'popup', auto_select: false });
+    box.hidden = false;
+    g.renderButton(slot, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', logo_alignment: 'center', width: Math.max(200, Math.min(400, Math.round(slot.getBoundingClientRect().width))), locale: window.EC_LANG === 'es' ? 'es' : 'en' });
+  } catch (e) {}
+}
+async function googleDone(resp) {
+  const cred = String((resp && resp.credential) || ''); if (!cred || S.token) return;
+  let email = ''; try { email = String(JSON.parse(atob(cred.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || '').toLowerCase(); } catch (e) {}
+  if ($('er')) $('er').textContent = '';
+  try {
+    const j = await post('office', { action: 'p2_google', credential: cred, remember: true, run: RUN });
+    if (j && j.ok && j.token) {
+      SRV = 'office'; S.email = j.email || email; S.gname = j.googleName || ''; S.token = j.token; store.set('ec_tok', j.token, true); S.account = j.account; S.files = j.files || []; snap.save();
+      return openFromHash();
+    }
+    if (j && j.reason === 'not_here' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(j.email || email)) {
+      S.email = j.email || email; codeStep();
+      const c = await call('p2_code_request', { email: S.email, lang: window.EC_LANG || 'en', linkOk: true });
+      if (!c.ok) signIn(c.message); else S.email = c.email || S.email;
+      return;
+    }
+    signIn((j && j.message) || 'Couldn’t sign in with Google. Try again, or enter your email.');
+  } catch (e) { signIn('Couldn’t sign in with Google. Try again, or enter your email.'); }
 }
 function codeStep() {
   view(`<div class="swipe top-gap" style="padding-top:56px"><h1 class="h">Check your email</h1>
@@ -267,7 +314,7 @@ function afterSignIn() {
 function profile() {
   view(`<div class="swipe top-gap"><h1 class="h">Your name and phone</h1><p class="lead">These go on your claim file.</p>
   <form id="f" class="mt stack" novalidate>
-  <div><label class="f" for="nm">Full name</label><input class="in" id="nm" autocomplete="name" autofocus value="${esc((S.inv && S.inv.name) || '')}"></div>
+  <div><label class="f" for="nm">Full name</label><input class="in" id="nm" autocomplete="name" autofocus value="${esc((S.inv && S.inv.name) || S.gname || '')}"></div>
   <div><label class="f" for="ph">Phone</label><input class="in" id="ph" type="tel" autocomplete="tel" inputmode="tel" value="${esc((S.inv && S.inv.phone) || '')}"></div>
   <p class="err" id="er"></p><button class="btn red" id="go" type="submit">Continue ${ARROW}</button></form></div>`);
   $('f').onsubmit = async (e) => {
@@ -1629,7 +1676,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '89';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '90';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
