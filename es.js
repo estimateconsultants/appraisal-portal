@@ -335,6 +335,9 @@
     'Diminished value is claimed from the at-fault driver’s insurer.': 'El valor disminuido se reclama a la aseguradora del conductor culpable.',
     // toasts and server messages
     'New code sent.': 'Le enviamos un código nuevo.', 'Couldn’t send it. Try again.': 'No se pudo enviar. Inténtelo de nuevo.', 'Enter all 6 digits.': 'Escriba los 6 dígitos.',
+    'or': 'o', 'Couldn’t sign in with Google. Try again, or enter your email.': 'No se pudo entrar con Google. Inténtelo de nuevo, o escriba su correo.',
+    'Sign-in with Google is not available right now. Enter your email and we’ll send you a sign-in code.': 'Entrar con Google no está disponible en este momento. Escriba su correo y le enviaremos un código para entrar.',
+    'Google could not confirm the sign-in. Try again, or enter your email and we’ll send you a sign-in code.': 'Google no pudo confirmar el inicio de sesión. Inténtelo de nuevo, o escriba su correo y le enviaremos un código para entrar.',
     'Couldn’t check the code. Try again.': 'No se pudo revisar el código. Inténtelo de nuevo.', 'Couldn’t save. Try again.': 'No se pudo guardar. Inténtelo de nuevo.',
     'Please check the email address.': 'Revise el correo electrónico, por favor.', 'Couldn’t send the code. Check your connection and try again.': 'No se pudo enviar el código. Revise su conexión e inténtelo de nuevo.',
     'Enter a valid 5-digit ZIP code.': 'Escriba un código postal válido de 5 dígitos.', 'Pick the date of the accident.': 'Elija la fecha del accidente.', 'Enter the 17-character VIN.': 'Escriba el VIN de 17 caracteres.',
