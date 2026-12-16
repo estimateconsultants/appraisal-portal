@@ -692,6 +692,11 @@ function nextAction(f) {
   const open = openNeeds(f), ty = typedOf(f), cur = (f.steps || []).find((x) => !x.done), left = (n) => (n > 0 ? ' <span>' + (n === 1 ? 'Then 1 more item.' : 'Then ' + n + ' more items.') + '</span>' : '');
   // Values first (office lib/types.js valuesFirst): the appraisal is built and its values are on this page; signing and
   // paying is their choice to go ahead (Kevin, Dec 15 2026).
+  // A total loss claim whose values were run by themselves (office lib/portal.js tlOptions; Kevin, Dec 15 2026): the client can
+  // buy the Valuation Report, or sign and pay for the certified appraisal. Each with its own words and button.
+  if (f.tlOptions && f.value && f.estimate) { const o = f.tlOptions, c = needSign ? o.cert : null;
+    return { state, t: 'Your values are ready', d: 'Our valuation and the estimated appraisal clause settlement are below. Choose how you want to go on.',
+      btn: `${c ? `<div class="dvo mt-s"><p>${esc(c.text)}</p><a class="btn red" href="${esc(f.agreement.url)}">${esc(c.button)} ${ARROW}</a></div>` : ''}<div class="dvo mt-s"><p>${esc(o.report.text)}</p><button class="upbtn" type="button" id="tlRep">${esc(o.report.button)}</button></div>` }; }
   if (needSign && f.value && f.estimate) return { state, t: 'Sign and pay to go ahead', d: 'Our valuation and the estimated appraisal clause settlement are below. Sign your agreement and pay only if you decide to go ahead.', btn: `<a class="btn red" href="${esc(f.agreement.url)}">Sign the agreement ${ARROW}</a>` };
   if (needSign) return { state, t: 'Sign your agreement', d: FULLSVC(f) ? 'It lets us work on your claim and speak to the insurer for you. It takes about a minute.' : 'It lets us start your appraisal. It takes about a minute.', btn: `<a class="btn red" href="${esc(f.agreement.url)}">Sign the agreement ${ARROW}</a>` };
   if (due.length) { const x = due[0], c = money(x.cents / 100);
@@ -1000,6 +1005,10 @@ function claim(id) {
   if ($('prOk')) $('prOk').onclick = async () => { if (await askChoice('Approve and proceed?', 'We’ll send your appraisal and the notice to the insurer. To change this later, you’ll need to email us.', 'Yes, go ahead')) proceed('approve', $('prOk')); };
   if ($('prNo')) $('prNo').onclick = () => { $('prNoBox').hidden = false; $('prNo').hidden = true; $('prWhy').focus(); };
   if ($('prNoGo')) $('prNoGo').onclick = () => proceed('notnow', $('prNoGo'));
+  // "Get the Valuation Report" on a total loss claim: the office app makes the pay page for this claim's report, then we go there.
+  if ($('tlRep')) $('tlRep').onclick = async () => { const b = $('tlRep'); busy(b, true);
+    try { const r = await call('p2_tl_report', { fileId: f.fileId }); if (r && r.ok && r.url) { location.href = r.url; return; } toast((r && r.message) || 'Couldn’t open it. Try again.'); }
+    catch (e) { toast('Couldn’t open it. Check your connection and try again.'); } finally { busy(b, false); } };
   // The appraisal chosen on a diminished value claim: saved, then the card shows what happens next.
   document.querySelectorAll('[data-dvo]').forEach((b) => { b.onclick = async () => {
     if (!await askChoice('Choose this appraisal?', f.dvOptions && f.dvOptions.payOnPage ? 'Next is our secure card page, where you can pay. Nothing is charged until you pay there.' : 'We’ll email your payment request. Nothing is charged now.', 'Yes, choose it')) return;
@@ -1676,7 +1685,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '90';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '91';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
