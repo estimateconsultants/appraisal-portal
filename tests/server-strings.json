@@ -203,5 +203,14 @@
   "Thank you. The $179.00 you have paid counts toward the certified appraisal: $120.00 is still due.",
   "Thank you. The $179.00 you have paid counts toward the certified appraisal: we will send a payment request for $120.00.",
   "Thank you. The $299.00 you have paid counts toward the certified appraisal."
+ ],
+ "acvoptions.js": [
+  "Valuation Report, $99: our appraisal of your vehicle with the comparable listings it is based on. Not certified and not signed.",
+  "Get the Valuation Report - $99",
+  "We have your choice. Once it is paid, we email your Valuation Report.",
+  "Certified Appraisal, $299: the same appraisal with the comparable listings, signed and certified by our appraiser. For when someone needs a signed, certified value.",
+  "Get the Certified Appraisal - $299",
+  "We have your choice. Once it is paid, we email your certified appraisal.",
+  "The $99 counts toward the certified appraisal: $200 more if you move up."
  ]
 }

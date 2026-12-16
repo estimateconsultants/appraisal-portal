@@ -718,7 +718,7 @@ function nextAction(f) {
   if (pr && pr.ask) return { state, t: 'Approve and proceed', d: pr.nc ? 'When you approve, we send your appraisal and a demand for payment to the insurer first. If they do not pay, we send the notice that starts the North Carolina appraisal process.' : 'When you approve, we send your appraisal and the notice to the insurer and start the appraisal clause.', proceed: pr };
   if (pr && pr.choice === 'approve') return { state, t: 'You approved going ahead', d: `<span>Approved ${esc(pr.at)}.</span> <span>${pr.nc ? 'We send your appraisal and a demand for payment to the insurer first, then the notice if they do not pay.' : 'We’re sending your appraisal and the notice to the insurer.'}</span> <span>To change this, email customerservice@estimateconsultants.com.</span>` };
   // The diminished value figure and the appraisals to choose from; once chosen, what happens next.
-  if (dvoOpen(f)) return { state, t: 'Choose your appraisal', d: 'Your diminished value is measured. Choose the appraisal you want.', dvo: f.dvOptions };
+  if (dvoOpen(f)) return { state, t: 'Choose your appraisal', d: f.dvOptions.acv ? 'Your appraisal is ready. Choose the one you want.' : 'Your diminished value is measured. Choose the appraisal you want.', dvo: f.dvOptions };
   // (a paid choice whose documents went by email shows that, with the way to move up, instead of a bare "All done")
   const ch = f.dvOptions && f.dvOptions.chosen;
   if (ch && state !== 'pay' && (state !== 'done' || (ch.paid && (!(f.docs || []).length || dvoMore(f).length)))) return { state, t: ch.paid ? 'Payment received' : 'You chose your appraisal', d: `<span>${esc(ch.next || '')}</span>`, dvoPay: ch.payable ? ch.key : '', dvoMore: dvoMore(f), dvoPaid: Number(f.dvOptions.paidCents) || 0, dvoDocs: !!(ch.paid && (f.docs || []).length) };
@@ -752,10 +752,11 @@ function proceedBlock(pr) {
 // The card's body for a diminished value claim: the three figures as bars, each appraisal with what it is for and its
 // button, and the guide for the client's state. The choice is saved online (p2_dv_option); nobody has to call.
 function dvoBlock(o) {
-  const g = o.figures || {}, top = Number(g.before) || 1, pc = (v) => Math.max(2, Math.min(100, Math.round(Number(v) / top * 1000) / 10));
+  const g = o.figures || {}, top = Number(g.before) || Number(g.value) || 1, pc = (v) => Math.max(2, Math.min(100, Math.round(Number(v) / top * 1000) / 10));
   const cents = (n) => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const rowf = (label, v, cls) => `<div class="prrow"><span class="prl">${label}</span><b class="pra">${cents(v)}</b><span class="prbar" aria-hidden="true"><i class="${cls}" style="width:${pc(v)}%"></i></span></div>`;
-  const figs = g.before && g.dv ? `<div class="prfig">${rowf('Value before the accident', g.before, 'ins')}${rowf('Value after repairs', g.after, 'set')}${rowf('Diminished value', g.dv, 'our')}<p class="meta">Values are before sales tax and title/tag fees.</p></div>` : '';
+  // (a hand-built appraisal, office lib/acvoptions.js: its one value, then the Valuation Report and the certified appraisal)
+  const figs = o.acv && g.value ? `<div class="prfig">${rowf('MarketTrue Market Value', g.value, 'our')}<p class="meta">Values are before sales tax, title/tag fees and deductible.</p></div>` : g.before && g.dv ? `<div class="prfig">${rowf('Value before the accident', g.before, 'ins')}${rowf('Value after repairs', g.after, 'set')}${rowf('Diminished value', g.dv, 'our')}<p class="meta">Values are before sales tax and title/tag fees.</p></div>` : '';
   const opts = (o.options || []).map((x) => `<div class="dvo"><p>${esc(x.text || '')}</p><button class="btn red" type="button" data-dvo="${esc(x.key)}">${esc(x.button || 'Choose this')}</button></div>`).join('');
   const lines = (o.lines || []).map((x) => `<p class="meta">${esc(x)}</p>`).join('');
   const guide = /^https:\/\/www\.estimateconsultants\.com\//.test(o.guideUrl || '') ? `<p class="meta"><a href="${esc(o.guideUrl)}" target="_blank" rel="noopener">See the guide for your state</a></p>` : '';
@@ -1687,7 +1688,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '93';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '94';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
