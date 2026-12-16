@@ -162,6 +162,7 @@
     "See our other appraisals": "Ver nuestros otros avalúos",
     "Your price": "Su precio",
     "Due when you sign": "Al firmar",
+    "If you go ahead after seeing your values": "Si decide seguir después de ver sus valores", "Nothing is due now. You’ll see your values on your claim page first.": "No se debe nada ahora. Primero verá sus valores en su página de reclamo.", "See your values": "Vea sus valores",
     "Due when your appraisal is ready": "Cuando su avalúo esté listo",
     "Enter your email. We’ll send you a 6-digit code to sign in, so there’s no password. New here? This creates your free account.": "Escriba su correo. Le enviaremos un código de 6 dígitos para entrar, así que no necesita contraseña. ¿Es nuevo aquí? Así se crea su cuenta gratis.",
     "We need something from you": "Necesitamos algo de usted",

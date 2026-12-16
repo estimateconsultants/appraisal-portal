@@ -608,10 +608,12 @@ function vehicleStop() { const s = S.setup, v = s.vehicle; if (!DVT[s.type]) ret
 function priceHtml(type, credit) {
   // Only total loss and North Carolina sign an agreement and pay first (SIGNS); every other service is paid when the
   // appraisal is ready (office lib/types.js: "before delivery" / "before the report is delivered").
-  const due = SIGNS[type] ? 'Due when you sign' : 'Due when your appraisal is ready';
-  const P = { ncdv: [['Due when you sign', '$199'], ['When the appraisal award is signed', '+ $199']], rv: [[due, '$499']] }[type] || [[due, '$299']];
+  // (Kevin, Dec 15 2026, 8:59 PM: upload first, see the values, and "we won't mention the signing until it's time": the price
+  //  is shown in full, as what it costs if they go ahead after seeing their values)
+  const due = SIGNS[type] ? 'If you go ahead after seeing your values' : 'Due when your appraisal is ready';
+  const P = { ncdv: [['If you go ahead after seeing your values', '$199'], ['When the appraisal award is signed', '+ $199']], rv: [[due, '$499']] }[type] || [[due, '$299']];
   const note = type === 'ncdv' ? 'The second $199 is due when the award is signed, whatever the amount.' : '';
-  return `<h2 class="h2 mt">Your price</h2><dl class="list sum price">${P.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${note ? `<p class="meta" style="margin-top:8px">${esc(note)}</p>` : ''}${credit ? '<p class="meta ok" style="margin-top:6px">Your MarketTrue Valuation Report price is credited toward this.</p>' : ''}<p class="meta" style="margin-top:6px">${SIGNS[type] ? 'You’ll sign the agreement and pay securely on your claim page.' : 'You’ll pay securely on your claim page.'}</p>`;
+  return `<h2 class="h2 mt">Your price</h2><dl class="list sum price">${P.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${note ? `<p class="meta" style="margin-top:8px">${esc(note)}</p>` : ''}${credit ? '<p class="meta ok" style="margin-top:6px">Your MarketTrue Valuation Report price is credited toward this.</p>' : ''}<p class="meta" style="margin-top:6px">${SIGNS[type] ? 'Nothing is due now. You’ll see your values on your claim page first.' : 'You’ll pay securely on your claim page.'}</p>`;
 }
 // What a self-service diminished value claim is, what we need, when it's ready and when it's paid (Kevin, Dec 7 2026).
 // Shown on "Check your details" and on the claim page until the documents are there. The payment line is what the
@@ -1685,7 +1687,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '92';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '93';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
