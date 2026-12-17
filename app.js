@@ -312,6 +312,7 @@ function afterSignIn() {
   home();
 }
 function profile() {
+  stepNote('profile');
   view(`<div class="swipe top-gap"><h1 class="h">Your name and phone</h1><p class="lead">These go on your claim file.</p>
   <form id="f" class="mt stack" novalidate>
   <div><label class="f" for="nm">Full name</label><input class="in" id="nm" autocomplete="name" autofocus value="${esc((S.inv && S.inv.name) || S.gname || '')}"></div>
@@ -393,7 +394,15 @@ const ALT = {
   partly: [['See our other appraisals', () => startSetup('')]], me: [['See our other appraisals', () => startSetup('')]], open: [['See our other appraisals', () => startSetup('')]],
   late: [['See our other appraisals', () => startSetup('')]], age: [['See our other appraisals', () => startSetup('')]], miles: [['See our other appraisals', () => startSetup('')]], prior: [['See our other appraisals', () => startSetup('')]]
 };
+// Where the person is in the claim setup, told to the office app (its lib/setup-steps.js), so an account that never becomes
+// a claim says where it stopped. Never waited for; a failure changes nothing here.
+let STEP_LAST = '';
+function stepNote(step, stop) {
+  try { if (!S.token || SRV !== 'office' || VIEW) return; const k = step + '|' + (stop || ''); if (k === STEP_LAST) return; STEP_LAST = k;
+    send({ action: 'p2_step', token: S.token, step, type: (S.setup && S.setup.type) || '', stop: stop || '' }).catch(() => {}); } catch (e) {}
+}
 function stopScreen(code) {
+  try { stepNote((questions()[S.setup.i] || {}).id || 'type', code); } catch (e) {}
   const st = (code === 'late' || code === 'partly' || (code === 'noDV' && accState() && accState().noDV) ? accState() : zipState(S.setup.zip)) || { n: '' }, x = (STOP[code] || (() => ['Not available', 'This claim doesn’t qualify. Call us and we’ll talk it through.', false]))(st);
   view(`<div class="swipe top-gap"><h1 class="h">${esc(x[0])}</h1><p class="lead">${esc(x[1])}${x[2] ? ' Our MarketTrue Valuation Reports are still available there: an instant, uncertified report you can use with the insurer.' : ''}</p>
   <h2 class="h2 mt">What you can do instead</h2>
@@ -438,6 +447,7 @@ function renderSetup() {
   const s = S.setup, qs = questions(); if (s.i >= qs.length) s.i = qs.length - 1;
   if (s.i > 0) setupSave.put();
   const q = qs[s.i], n = qs.length, pos = s.i + 1;
+  stepNote(q.id);
   const bar = `<div class="backrow"><button class="back" type="button" id="bk">${BACK}Back</button><span class="cnt">${pos} of ${n}</span></div>`;
   const wrap = (inner) => view(bar + `<div class="swipe ${s.dir}" style="padding-top:14px">${inner}</div>`, false, Math.round(pos / n * 100));
   if (q.id === 'type') {
@@ -1688,7 +1698,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '94';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '95';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
