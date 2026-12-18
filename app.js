@@ -353,11 +353,18 @@ function startSetup(type, pre) {
     vr: Q.get('vr') || '', vehicle: { vin: pre.vin || Q.get('vin') || '', mileage: String(pre.miles || Q.get('miles') || '').replace(/[^\d]/g, ''), desc: pre.vehicle || Q.get('vehicle') || '' }, dir: '' };
   if (type) S.setup.i = 1; if (S.setup.vehicle.vin) decodeVin(S.setup.vehicle); if (S.setup.zip) zipExact(S.setup.zip); renderSetup();
 }
+const ASOF = {
+  estate: ['What was the date of death?', 'We value the vehicle as of this date.', 'Date of death'],
+  divorce: ['What date should the value be as of?', 'Usually the date of separation, or the date set by your agreement or the court.', 'Value as of'],
+  irs: ['When was the vehicle donated?', 'We value the vehicle as of the date you donated it.', 'Date of donation']
+};
 function questions() {
   const s = S.setup, st = zipState(s.zip), dv = !!DVT[s.type], acc = accState();
   const fault = [['The other driver', 'other']].concat(st && st.um !== 'none' ? [['The other driver, and they had no insurance', 'unins']] : []).concat(st && st.um !== 'none' && UNDER_OK[st.code] ? [['The other driver, without enough insurance', 'under']] : []).concat(acc && CONTRIB[acc.code] ? [['Partly me, partly the other driver', 'partly']] : []).concat([['Me', 'me'], ['Not decided yet', 'open']]);
   const qs = [{ id: 'type' }, { id: 'zip', title: 'What ZIP code is the car insured at?', sub: 'Your policy’s state decides what your own coverage includes.' }];
   if (dv) qs.push({ id: 'acc', title: 'Which state was the accident in?', sub: 'That state’s law sets the deadline and the rules for a claim against the other driver.' });
+  // The date the value is as of (Kevin, Dec 18 2026: "clients should set the date in the portal").
+  if (ASOF[s.type]) qs.push({ id: 'asof', title: ASOF[s.type][0], sub: ASOF[s.type][1], label: ASOF[s.type][2] });
   qs.push({ id: 'vehicle' });
   if (s.type === 'tl') qs.push({ id: 'expect' });
   if (dv) qs.push({ id: 'fault', title: 'Who was at fault?', sub: 'Diminished value is claimed from the at-fault driver’s insurer' + (st && st.um !== 'none' ? ', or your own ' + (UNDER_OK[st.code] ? 'uninsured or underinsured' : 'uninsured') + ' motorist coverage in ' + st.n + '.' : '.'), opts: fault },
@@ -476,12 +483,12 @@ function renderSetup() {
     <form id="f" class="mt" novalidate><label class="f" for="as">State</label><select class="in" id="as" autofocus>${Object.keys(STATES).sort((a, b) => STATES[a].n.localeCompare(STATES[b].n)).map((c) => `<option value="${c}"${c === cur ? ' selected' : ''}>${esc(STATES[c].n)}</option>`).join('')}</select>
     <button class="btn red mt" type="submit">Continue ${ARROW}</button></form>`);
     $('f').onsubmit = (e) => { e.preventDefault(); s.acc = $('as').value; answer('acc', s.acc, STATES[s.acc].n); };
-  } else if (q.id === 'date') {
-    const today = new Date().toISOString().slice(0, 10);
+  } else if (q.id === 'date' || q.id === 'asof') {
+    const today = new Date().toISOString().slice(0, 10), acc = q.id === 'date';
     wrap(`<h1 class="h">${esc(q.title)}</h1><p class="lead">${esc(q.sub)}</p>
-    <form id="f" class="mt" novalidate><label class="f" for="dt">Date of the accident</label><input class="in" id="dt" type="date" max="${today}" value="${esc(s.a.date || '')}" autofocus>
+    <form id="f" class="mt" novalidate><label class="f" for="dt">${esc(acc ? 'Date of the accident' : q.label)}</label><input class="in" id="dt" type="date" max="${today}" value="${esc(s.a[q.id] || '')}" autofocus>
     <button class="btn red mt" type="submit">Continue ${ARROW}</button></form>`);
-    $('f').onsubmit = (e) => { e.preventDefault(); const v = $('dt').value; if (!v || v > today) return toast('Pick the date of the accident.'); answer('date', v, v.slice(5, 7) + '/' + v.slice(8) + '/' + v.slice(0, 4)); };
+    $('f').onsubmit = (e) => { e.preventDefault(); const v = $('dt').value; if (!v || v > today) return toast(acc ? 'Pick the date of the accident.' : 'Pick the date.'); answer(q.id, v, v.slice(5, 7) + '/' + v.slice(8) + '/' + v.slice(0, 4)); };
   } else if (q.opts) {
     wrap(`<h1 class="h">${esc(q.title)}</h1>${q.sub ? `<p class="lead">${esc(q.sub)}</p>` : ''}
     <div class="list mt">${q.opts.map((o) => `<button class="li opt" type="button" data-v="${o[1]}"><span class="rad" aria-hidden="true"></span><span class="bd">${esc(o[0])}</span></button>`).join('')}</div>`);
@@ -561,7 +568,7 @@ function renderSetup() {
   } else if (q.id === 'summary') {
     const st = zipState(s.zip), L = s.labels || {}, a = S.account || {};
     const rows = [['Name', a.name], ['Email', a.email], ['Phone', fmtPhone(a.phone)], ['Vehicle', s.vehicle.desc], [String(s.vehicle.vin || '').length === 17 ? 'VIN' : 'Serial number', s.vehicle.vin], ['Mileage', Number(s.vehicle.mileage).toLocaleString('en-US')]]
-      .concat([['service', 'Service'], ['zip', 'Insured at'], ['acc', 'Accident in'], ['fault', 'At fault'], ['date', 'Accident date'], ['prior', 'Earlier accident'], ['lease', 'Leased'], ['repair', 'Repairs']].filter((x) => L[x[0]]).map((x) => [x[1], L[x[0]]])).filter((r) => r[1]);
+      .concat([['service', 'Service'], ['zip', 'Insured at'], ['acc', 'Accident in'], ['fault', 'At fault'], ['asof', 'Value as of'], ['date', 'Accident date'], ['prior', 'Earlier accident'], ['lease', 'Leased'], ['repair', 'Repairs']].filter((x) => L[x[0]]).map((x) => [x[1], L[x[0]]])).filter((r) => r[1]);
     // "an estate…", "an IRS donation…", "an RV…", "a total loss…": lower-case the first word unless it's an abbreviation (IRS, RV) or North Carolina.
     const aName = (n) => { const ab = /^[A-Z]{2}/.test(n), w = ab || /^North Carolina/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1); return ((ab ? /^[AEFHILMNORSX]/ : /^[aeiou]/i).test(w) ? 'an ' : 'a ') + w; };
     const t = shownType(s);
@@ -1705,7 +1712,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '97';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '98';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
