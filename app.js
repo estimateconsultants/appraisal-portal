@@ -1142,14 +1142,18 @@ function setupProgress() {
   let p = 0, fin = false, raf = 0, last = '', t0 = performance.now(), tf = 0, pf = 0, resolveDone = null;
   const draw = (v) => { const a = $('sgA'), n = $('sgN'), b = $('sgP'), t = $('sgT'), g = $('sg'); if (!a) return;
     a.setAttribute('stroke-dashoffset', String(100 - v)); n.style.transform = 'rotate(' + (-90 + 1.8 * v) + 'deg)'; b.textContent = Math.round(v); g.setAttribute('aria-valuenow', String(Math.round(v)));
-    const s = steps.filter((x) => v >= x[0]).pop()[1]; if (s !== last) { last = s; t.textContent = v >= 100 ? 'Done' : s; } };
+    const s = (steps.filter((x) => v >= x[0]).pop() || steps[0])[1]; if (s !== last) { last = s; t.textContent = v >= 100 ? 'Done' : s; } };
   const tick = (now) => {
-    if (!fin) p = 93 * (1 - Math.exp(-(now - t0) / 15000));                // eases toward 93% while the server works
+    // (the first frame's time can be a hair before t0: without the floor the meter went below 0, its label lookup threw, the
+    // meter stopped and done() never answered, leaving the client on this screen with the claim already made. Dec 18 2026.)
+    if (!fin) p = Math.max(0, 93 * (1 - Math.exp(-Math.max(0, now - t0) / 15000)));                // eases toward 93% while the server works
     else { const k = Math.min(1, (now - tf) / 650); p = pf + (100 - pf) * (1 - Math.pow(1 - k, 3)); if (k >= 1) { draw(100); setTimeout(resolveDone, 250); return; } }
     draw(p); raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
-  return { done: () => new Promise((res) => { fin = true; tf = performance.now(); pf = p; resolveDone = res; }), stop: () => cancelAnimationFrame(raf) };
+  // done() always answers: the meter's finish normally, and a timer as the backstop if the meter is not running (a hidden tab
+  // gets no frames)
+  return { done: () => new Promise((res) => { fin = true; tf = performance.now(); pf = p; resolveDone = res; setTimeout(res, 2500); }), stop: () => cancelAnimationFrame(raf) };
 }
 // ---------- vehicle photos: one guided shot at a time ----------
 const SHOT_ICON = { corner: '<path d="M6 30h52M12 30l5-11h26l9 11M17 30a4 4 0 1 0 8 0M41 30a4 4 0 1 0 8 0"/><path d="M44 12l8-6M52 6v6h-6"/>', side: '<path d="M4 32h56M8 32l6-12h30l10 12M14 32a4 4 0 1 0 8 0M42 32a4 4 0 1 0 8 0"/>',
@@ -1701,7 +1705,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '96';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '97';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
