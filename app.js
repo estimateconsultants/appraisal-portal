@@ -364,7 +364,7 @@ function questions() {
     { id: 'date', title: 'When was the accident?', sub: acc ? 'In ' + acc.n + ', you generally have ' + acc.dl + ' years from the accident to file suit if the claim isn’t resolved. The insurer may close the claim sooner, so it’s best to start early.' : '' },
     { id: 'prior', title: 'Any earlier accident with structural damage?', sub: 'Before this one: damage to the frame, unibody or other structure. We’ll verify the vehicle’s accident history.', opts: [['No earlier accidents', 'n'], ['An earlier minor accident, no structural damage', 'minor'], ['Yes, an earlier accident with structural damage', 'y'], ['Not sure', 'u']] },
     { id: 'lease', title: 'Is the car leased?', sub: '', opts: [['No', 'n'], ['Yes, it’s leased', 'y']] },
-    { id: 'repair', title: 'Has it been repaired?', sub: 'We can start either way.', opts: [['Yes, repairs are done', 'done'], ['Being repaired now', 'now'], ['Not yet', 'not']] });
+    { id: 'repair', title: 'Has it been repaired?', sub: 'Diminished value is measured after the repairs are finished.', opts: [['Yes, repairs are done', 'done'], ['Being repaired now', 'now'], ['Not yet', 'not']] });
   const ncAcc = !!(acc && acc.code === 'NC');
   // North Carolina accidents: the pick stays dv and the server makes it the North Carolina appraisal (see shownType); self-service
   // is offered there only after we confirm it doesn't qualify (done from the office, not here). Every other state is
@@ -384,6 +384,8 @@ const STOP = {
   late: (st) => ['Past the deadline', 'In ' + st.n + ', the general deadline to file suit for property damage is ' + st.dl + ' years from the accident, and that time has passed.', false],
   age: () => ['The car is over 10 years old', 'Our diminished value appraisals are for vehicles 10 model years old or newer.', false],
   miles: () => ['Over 100,000 miles', 'Our diminished value appraisals are for vehicles under 100,000 miles.', false],
+  // (Kevin, Dec 17 2026: "For diminished value the repairs need to be finished"; "they cannot start with it unfinished")
+  repair: () => ['The repairs need to be finished first', 'Diminished value is measured after the repairs are finished. Come back when the repair is complete and you have the final repair bill.', false],
   prior: () => ['An earlier structural accident', 'Our diminished value appraisals are for vehicles with no earlier structural damage. We verify the accident history on every claim.', false],
   exotic: () => ['An exotic or collector vehicle', 'Exotic and collector vehicles sell in a market of their own, so our diminished value appraisal isn’t the right fit. Our Classic or exotic appraisal values these vehicles.', false]
 };
@@ -392,7 +394,7 @@ const ALT = {
   noCert: [], noDV: [], ncOnly: [['Choose diminished value instead', () => { S.setup.type = 'dv'; S.setup.labels = { type: 'Diminished value' }; S.setup.i = 1; S.setup.dir = ''; renderSetup(); }]],
   exotic: [['Start a Classic or exotic appraisal', () => startSetup('classic', { vin: S.setup.vehicle.vin, miles: S.setup.vehicle.mileage, vehicle: S.setup.vehicle.desc, zip: S.setup.zip })]],
   partly: [['See our other appraisals', () => startSetup('')]], me: [['See our other appraisals', () => startSetup('')]], open: [['See our other appraisals', () => startSetup('')]],
-  late: [['See our other appraisals', () => startSetup('')]], age: [['See our other appraisals', () => startSetup('')]], miles: [['See our other appraisals', () => startSetup('')]], prior: [['See our other appraisals', () => startSetup('')]]
+  late: [['See our other appraisals', () => startSetup('')]], age: [['See our other appraisals', () => startSetup('')]], miles: [['See our other appraisals', () => startSetup('')]], prior: [['See our other appraisals', () => startSetup('')]], repair: []
 };
 // Where the person is in the claim setup, told to the office app (its lib/setup-steps.js), so an account that never becomes
 // a claim says where it stopped. Never waited for; a failure changes nothing here.
@@ -430,6 +432,7 @@ function stopFor(id, v) {
   if (id === 'age' && v === 'n') return 'age';
   if (id === 'miles' && v === 'n') return 'miles';
   if (id === 'prior' && v === 'y') return 'prior';
+  if (id === 'repair' && (v === 'now' || v === 'not')) return 'repair';
   return '';
 }
 function answer(id, v, label) {
@@ -1698,7 +1701,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '95';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '96';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
