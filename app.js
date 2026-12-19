@@ -472,7 +472,10 @@ function renderSetup() {
   const q = qs[s.i], n = qs.length, pos = s.i + 1;
   stepNote(q.id);
   const bar = `<div class="backrow"><button class="back" type="button" id="bk">${BACK}Back</button><span class="cnt">${pos} of ${n}</span></div>`;
-  const wrap = (inner) => view(bar + `<div class="swipe ${s.dir}" style="padding-top:14px">${inner}</div>`, false, Math.round(pos / n * 100));
+  // Once the vehicle is known, the screens after it carry its photo header (Kevin, Dec 19 2026: "it should also have the photo of the
+  // vehicle on all those pages too so it looks more presentable"): the same model from Wikimedia Commons, or our cover photo.
+  const carTop = s.vehicle && s.vehicle.desc && qs.findIndex((x) => x.id === 'vehicle') >= 0 && s.i > qs.findIndex((x) => x.id === 'vehicle');
+  const wrap = (inner) => { view(bar + `<div class="swipe ${s.dir}" style="padding-top:14px">${carTop ? setupHero(s) : ''}${inner}</div>`, false, Math.round(pos / n * 100)); if (carTop) carPhoto({ vehicle: s.vehicle.desc }, true); };
   if (q.id === 'type') {
     const row = (t) => `<button class="li" type="button" data-t="${t[0]}"><span class="bd"><span class="nm">${esc(t[1])}</span><span class="d">${esc(t[2])}</span></span>${CHEV}</button>`;
     wrap(`<h1 class="h">What’s the appraisal for?</h1>
@@ -1165,7 +1168,7 @@ async function commonsCar(year, make, model) {
   const ii = p.imageinfo[0];
   return { src: ii.thumburl, page: ii.descriptionurl || ('https://commons.wikimedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_'))) };
 }
-async function carPhoto(f) {
+async function carPhoto(f, fallback) {
   const w = String(f.vehicle || '').split(/\s+/), year = parseInt(w[0], 10); if (!(year > 1900)) return;
   const two = TWO_WORD_MAKES.test((w[1] + ' ' + (w[2] || '')).replace(/-/g, ' ')), make = two ? w[1] + ' ' + w[2] : w[1], rest = w.slice(two ? 3 : 2);
   if (!make || !rest.length) return;
@@ -1182,12 +1185,19 @@ async function carPhoto(f) {
       // the exact model year only: the year next to it can be a different generation (a 2023 Super Duty isn't a 2022)
       for (const m of tries) { hit = await commonsCar(year, make, m); if (hit) break; }
       try { localStorage.setItem(key, JSON.stringify(hit || { none: 1 })); } catch (e) {}
-    } catch (e) { return; }
+    } catch (e) { hit = null; }
   }
+  if ((!hit || !hit.src) && fallback) hit = { src: 'https://www.estimateconsultants.com/images/vehicle-default.webp', ours: 1 };
   if (!hit || !hit.src) return;
   const img = new Image(); img.onload = () => { const ph = $('ph'); if (!ph) return; ph.style.backgroundImage = 'url("' + hit.src + '")'; ph.classList.add('on'); $('hero').classList.add('hasph');
-    const c = $('phc'); if (c) { c.hidden = false; c.textContent = 'Photo of the same model: Wikimedia Commons'; } };
+    const c = $('phc'); if (c && !hit.ours) { c.hidden = false; c.textContent = 'Photo of the same model: Wikimedia Commons'; } };
   img.src = hit.src;
+}
+function setupHero(s) {
+  const v = vehParts(s.vehicle.desc), t = (TYPES.find((x) => x[0] === s.type) || [])[1] || '';
+  return `<div class="hero" id="hero" style="min-height:170px;margin:0 0 18px"><div class="ph" id="ph"></div>
+    <div class="hcap"><p class="meta">${esc(t)}</p><p class="plate" style="font-size:26px;line-height:1.1;margin:2px 0 0">${esc(v.top)}</p>${v.rest ? `<p class="meta trim">${esc(v.rest)}</p>` : ''}</div>
+    <span class="credit" id="phc" hidden></span></div>`;
 }
 // ---------- "Setting up your claim": the gauge fills as a progress meter ----------
 function setupProgress() {
