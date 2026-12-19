@@ -695,11 +695,14 @@ const dvoMore = (f) => { const o = f.dvOptions, ch = o && o.chosen; if (!ch || o
   const mine = (o.options || []).find((x) => x.key === ch.key);
   const paid = Number(o.paidCents) || 0;   // (never an appraisal already paid for)
   return (o.options || []).filter((x) => x.key !== ch.key && !(paid > 0 && paid >= Number(x.cents)) && (ch.paid ? x.certified && !(mine && mine.certified) : true)); };
+// An everyday appraisal whose value is ready (office lib/portal.js acvLive; Kevin, Dec 18 2026): the Valuation Report or the
+// certified appraisal, until the certified one is ordered.
+const acvOpen = (f) => !!(f.acvLive && f.value && !(f.acvLive.cert && f.acvLive.cert.ordered));
 const dvoOpen = (f) => !!(f.dvOptions && f.dvOptions.kind === 'options' && (f.dvOptions.options || []).length && !f.dvOptions.chosen);
 function claimState(f) {
   const due = (f.invoices || []).some((x) => x.status === 'due'), cur = (f.steps || []).find((x) => !x.done);
   if (due && f.locked && (f.docs || []).length) return 'pay';
-  if ((f.agreement && !f.agreement.signed) || due || openNeeds(f).length || typedOf(f).length || (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) || (f.proceed && f.proceed.ask) || dvoOpen(f) || dvoPayable(f)) return 'need';
+  if ((f.agreement && !f.agreement.signed) || due || openNeeds(f).length || typedOf(f).length || (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) || (f.proceed && f.proceed.ask) || dvoOpen(f) || dvoPayable(f) || acvOpen(f)) return 'need';
   if (!cur || (/self[- ]service|no insurer/i.test(f.type || '') && (f.docs || []).length && !f.locked)) return 'done';
   if (/insurer|offer|appraisal clause|award|settled/i.test(cur.name + ' ' + (cur.note || ''))) return 'insurer';
   return 'working';
@@ -716,6 +719,9 @@ function nextAction(f) {
   // paying is their choice to go ahead (Kevin, Dec 15 2026).
   // A total loss claim whose values were run by themselves (office lib/portal.js tlOptions; Kevin, Dec 15 2026): the client can
   // buy the Valuation Report, or sign and pay for the certified appraisal. Each with its own words and button.
+  if (acvOpen(f)) { const o = f.acvLive;
+    return { state, t: 'Your value is ready', d: 'Our MarketTrue Market Value is below. Choose how you want to go on.',
+      btn: `<div class="dvo mt-s"><p>${esc(o.cert.text)}</p><button class="btn red" type="button" id="acvOrd">${esc(o.cert.button)} ${ARROW}</button></div><div class="dvo mt-s"><p>${esc(o.report.text)}</p><button class="upbtn" type="button" id="tlRep">${esc(o.report.button)}</button></div>` }; }
   if (f.tlOptions && f.value && f.estimate) { const o = f.tlOptions, c = needSign ? o.cert : null;
     return { state, t: 'Your values are ready', d: 'Our valuation and the estimated appraisal clause settlement are below. Choose how you want to go on.',
       btn: `${c ? `<div class="dvo mt-s"><p>${esc(c.text)}</p><a class="btn red" href="${esc(f.agreement.url)}">${esc(c.button)} ${ARROW}</a></div>` : ''}<div class="dvo mt-s"><p>${esc(o.report.text)}</p><button class="upbtn" type="button" id="tlRep">${esc(o.report.button)}</button></div>` }; }
@@ -928,10 +934,11 @@ function claim(id) {
   // What to expect: open on the first visit to the claim, then folded to its headline.
   if (!(f.fileId in EXPV)) EXPV[f.fileId] = (() => { try { const k = 'ec_exp_' + f.fileId, v = localStorage.getItem(k); localStorage.setItem(k, '1'); return !!v; } catch (e) { return false; } })();
   const expSeen = EXPV[f.fileId];   // decided once per page load, so a redraw after an upload doesn't fold it
-  const valueHtml = showOffer && (f.estimate || f.offer != null || f.kind === 'dv') ? `<section class="sec" id="value">
+  const valueHtml = (showOffer && (f.estimate || f.offer != null || f.kind === 'dv')) || (f.acvLive && f.value) ? `<section class="sec" id="value">
   ${f.estimate || f.offer != null || f.value ? `<h2 class="h2">The numbers</h2><div class="nums">${f.offer != null ? `<div><p class="meta">${f.kind === 'dv' ? 'The insurer’s diminished value offer' : 'The insurer’s offer'}</p><p class="num">${money(f.offer)}</p><p class="meta">${offerNote}</p></div>` : ''}${f.value ? `<div><p class="meta">Our valuation</p><p class="num">${money(f.value)}</p><p class="meta">Before tax and fees</p></div>` : ''}${f.estimate ? `<div class="wide"><p class="meta">${estLabel}</p><p class="num">${estTxt}</p><p class="meta">${f.kind === 'tl' ? 'Before tax and fees. Our estimate, not a promise.' : 'Our estimate, not a promise.'}</p></div>` : ''}</div>` : ''}
   ${SELF(f) && f.offer == null && !(f.docs || []).length ? `<details class="fold exp"${expSeen ? '' : ' open'}><summary>What to expect</summary><div class="foldin">${selfExpectHtml(f.acc, true)}</div></details>` : ''}
   ${f.kind === 'dv' ? `<details class="more1"><summary>Why the insurer’s first offer is often low</summary><p class="upd">Insurers often start well below the full diminished value, and some offer very little unless there’s real pressure behind the claim. Our appraisal is built to support the full amount.${f.nc ? ' In North Carolina, if you and the insurer are far enough apart, either side can demand an appraisal.' : ''}</p></details>` : ''}
+  ${f.acvLive && f.value ? `<p class="meta" style="margin-top:12px">${esc(f.acvLive.note)}</p>${f.acvLive.cert && f.acvLive.cert.ordered ? '<p class="meta ok" style="margin-top:8px">You ordered the certified appraisal. We’ll email you when it’s ready.</p>' : ''}` : ''}
   ${f.kind === 'tl' && f.estimate ? '<details class="more1"><summary>How the appraisal clause works</summary><p class="upd">Under the appraisal clause, each side names an appraiser and the two agree on the value, with an umpire if they can’t. This range is our estimate of where that may land for your car.</p></details>' : ''}
   ${showOffer && f.offer != null ? (!f.final ? '<p class="meta" style="margin-top:12px">We’re still working with the insurer to get as close to our valuation as we can.</p>'
     : f.decision ? `<p class="meta ${f.decision.choice === 'accept' ? 'ok' : ''}" style="margin-top:12px">${f.decision.choice === 'accept' ? 'You accepted this offer on ' + esc(f.decision.at) + '.' : 'You chose not to accept this offer on ' + esc(f.decision.at) + '.'} We’ll be in touch about next steps.</p>`
@@ -939,7 +946,7 @@ function claim(id) {
        <div class="stack mt-s"><div class="grid2"><button class="btn ghost" type="button" id="acc">Accept the offer</button><button class="btn ghost" type="button" id="dec">Don’t accept</button></div></div>`) : ''}
   ${f.final ? optionsBlock(f) : ''}
   ${f.waived ? '<p class="meta ok" style="margin-top:12px">We waived the $199 second payment.</p>' : ''}
-  ${f.final ? '' : '<p class="meta" style="margin-top:12px">General information, not legal advice.</p>'}</section>` : '';
+  ${f.final || !showOffer ? '' : '<p class="meta" style="margin-top:12px">General information, not legal advice.</p>'}</section>` : '';
   // Nothing but background reading in the numbers section (no offer, no estimate, no What to expect): it goes under More.
   const valueMore = !!valueHtml && f.offer == null && !f.estimate && !f.value && !(SELF(f) && !(f.docs || []).length);
   const showDocs = !!docRows, showPay = false;   // payments: the card has the one to pay now; the list is under Payments
@@ -1028,6 +1035,13 @@ function claim(id) {
   if ($('prOk')) $('prOk').onclick = async () => { if (await askChoice('Approve and proceed?', 'We’ll send your appraisal and the notice to the insurer. To change this later, you’ll need to email us.', 'Yes, go ahead')) proceed('approve', $('prOk')); };
   if ($('prNo')) $('prNo').onclick = () => { $('prNoBox').hidden = false; $('prNo').hidden = true; $('prWhy').focus(); };
   if ($('prNoGo')) $('prNoGo').onclick = () => proceed('notnow', $('prNoGo'));
+  // "Order the certified appraisal" on an everyday appraisal: nothing is charged now; the fee is due when it is ready.
+  if ($('acvOrd')) $('acvOrd').onclick = async () => { const b = $('acvOrd');
+    if (!await askChoice('Order the certified appraisal?', 'Nothing is charged now. You pay when it’s ready.', 'Yes, order it')) return;
+    busy(b, true);
+    try { const r = await call('p2_acv_order', { fileId: f.fileId }); if (!r || !r.ok) { busy(b, false); return toast((r && r.message) || 'Couldn’t place the order.'); }
+      S.files = r.files || S.files; snap.save(); toast('Ordered. We’ll email you when it’s ready.'); claim(f.fileId); }
+    catch (e) { busy(b, false); toast('Couldn’t place the order. Check your connection and try again.'); } };
   // "Get the Valuation Report" on a total loss claim: the office app makes the pay page for this claim's report, then we go there.
   if ($('tlRep')) $('tlRep').onclick = async () => { const b = $('tlRep'); busy(b, true);
     try { const r = await call('p2_tl_report', { fileId: f.fileId }); if (r && r.ok && r.url) { location.href = r.url; return; } toast((r && r.message) || 'Couldn’t open it. Try again.'); }
@@ -1712,7 +1726,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '98';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '99';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
