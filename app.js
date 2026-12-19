@@ -360,6 +360,15 @@ const ASOF = {
   divorce: ['What date should the value be as of?', 'Usually the date of separation, or the date set by your agreement or the court.', 'Value as of'],
   irs: ['When was the vehicle donated?', 'We value the vehicle as of the date you donated it.', 'Date of donation']
 };
+// The everyday appraisals whose value our tool can show before they go on (as the office's lib/portal.js acvLiveOk: a value as of
+// today or within the last 120 days; classics, equipment and RVs are always by hand).
+const ACV_T = { estate: 1, divorce: 1, bank: 1, irs: 1 };
+function acvLive(s) { if (!ACV_T[s.type]) return false; const d = s.a && s.a.asof; return !d || !(Date.now() - Date.parse(d) > 120 * 864e5); }
+const CLAIM_T = (t) => !!DVT[t] || t === 'tl' || t === 'ncdv';
+function acvHtml(x) {
+  return `<div class="exp"><div class="exp-row" style="grid-template-columns:minmax(0,1fr)"><div class="exp-mt">${MT_MARK}<p class="num ok">${money(x.value)}</p><p class="meta">MarketTrue Market Value, before sales tax, title and tag fees</p></div></div></div>
+  <p class="upd" style="margin-top:16px">Built the same way as our certified appraisals, from matching cars sold and for sale near you. Your certified appraisal adds our appraiser’s review of the car’s condition and history, and a signature.</p>`;
+}
 function questions() {
   const s = S.setup, st = zipState(s.zip), dv = !!DVT[s.type], acc = accState();
   const fault = [['The other driver', 'other']].concat(st && st.um !== 'none' ? [['The other driver, and they had no insurance', 'unins']] : []).concat(st && st.um !== 'none' && UNDER_OK[st.code] ? [['The other driver, without enough insurance', 'under']] : []).concat(acc && CONTRIB[acc.code] ? [['Partly me, partly the other driver', 'partly']] : []).concat([['Me', 'me'], ['Not decided yet', 'open']]);
@@ -368,7 +377,9 @@ function questions() {
   // The date the value is as of (Kevin, Dec 18 2026: "clients should set the date in the portal").
   if (ASOF[s.type]) qs.push({ id: 'asof', title: ASOF[s.type][0], sub: ASOF[s.type][1], label: ASOF[s.type][2] });
   qs.push({ id: 'vehicle' });
-  if (s.type === 'tl') qs.push({ id: 'expect' });
+  // The value comes before the details screen (Kevin, Dec 19 2026: "make sure that proceed screen is after they've seen the valuation"):
+  // a total loss sees it against the insurer's value; an estate, divorce, bank or donation appraisal sees our MarketTrue Market Value.
+  if (s.type === 'tl' || acvLive(s)) qs.push({ id: 'expect' });
   if (dv) qs.push({ id: 'fault', title: 'Who was at fault?', sub: 'Diminished value is claimed from the at-fault driver’s insurer' + (st && st.um !== 'none' ? ', or your own ' + (UNDER_OK[st.code] ? 'uninsured or underinsured' : 'uninsured') + ' motorist coverage in ' + st.n + '.' : '.'), opts: fault },
     { id: 'date', title: 'When was the accident?', sub: acc ? 'In ' + acc.n + ', you generally have ' + acc.dl + ' years from the accident to file suit if the claim isn’t resolved. The insurer may close the claim sooner, so it’s best to start early.' : '' },
     { id: 'prior', title: 'Any earlier accident with structural damage?', sub: 'Before this one: damage to the frame, unibody or other structure. We’ll verify the vehicle’s accident history.', opts: [['No earlier accidents', 'n'], ['An earlier minor accident, no structural damage', 'minor'], ['Yes, an earlier accident with structural damage', 'y'], ['Not sure', 'u']] },
@@ -541,12 +552,21 @@ function renderSetup() {
     const v = s.vehicle, x = s.expect || {};
     const next = () => { s.i++; s.dir = ''; renderSetup(); };
     if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(String(v.vin || '').toUpperCase()) || !v.mileage || !zipState(s.zip)) return s.dir === 'rev' ? (s.i--, renderSetup()) : next();   // nothing to look up with
-    if (x.value) {
+    const acv = s.type !== 'tl';
+    if (x.none) {   // the tool couldn't value it: our appraiser can, in the certified appraisal (Kevin, Dec 19 2026)
+      wrap(`<h1 class="h">We couldn’t pull an automatic value</h1><p class="lead">${esc(v.desc || 'Your vehicle')}</p><p class="upd">That happens with some vehicles, for example when there aren’t enough matching cars for sale near you. Our appraiser can value it by hand in your certified appraisal.</p>
+      <button class="btn red mt" type="button" id="go">Continue with a certified appraisal ${ARROW}</button><p class="mt" style="margin-bottom:0"><button class="link" type="button" id="again">Check the VIN, mileage or ZIP</button></p>`);
+      $('go').onclick = next; $('again').onclick = () => { s.expect = acv ? null : { offer: x.offer }; s.i = questions().findIndex((y) => y.id === 'vehicle'); s.dir = 'rev'; renderSetup(); };
+    } else if (x.value && acv) {
+      wrap(`<h1 class="h">Our MarketTrue Market Value</h1><p class="lead">${esc(v.desc || 'Your vehicle')}</p>${acvHtml(x)}
+      <button class="btn red mt" type="button" id="go">Continue ${ARROW}</button>`);
+      $('go').onclick = next;
+    } else if (x.value) {
       wrap(`<h1 class="h">${settleRange(x.offer, x.value) ? 'Where we’d expect it to settle' : 'Our MarketTrue Market Value'}</h1><p class="lead">${esc(v.desc || 'Your vehicle')}</p>${expectHtml(x)}
       <button class="btn red mt" type="button" id="go">Continue ${ARROW}</button><p class="mt" style="margin-bottom:0"><button class="link" type="button" id="again">Change the insurer’s value</button></p>`);
       $('go').onclick = next; $('again').onclick = () => { s.expect = { offer: x.offer }; renderSetup(); };
-    } else if (x.run) {
-      const src = MT_EMBED + '?portal=1&vin=' + encodeURIComponent(String(v.vin).toUpperCase()) + '&miles=' + encodeURIComponent(v.mileage) + '&zip=' + encodeURIComponent(s.zip) + '&offer=' + encodeURIComponent(x.offer);
+    } else if (x.run || acv) {
+      const src = MT_EMBED + '?portal=1&vin=' + encodeURIComponent(String(v.vin).toUpperCase()) + '&miles=' + encodeURIComponent(v.mileage) + '&zip=' + encodeURIComponent(s.zip) + '&offer=' + encodeURIComponent(acv ? '' : x.offer);
       wrap(`<h1 class="h">Our MarketTrue Market Value for your car</h1><p class="lead">From matching cars sold and for sale near you. It usually takes about a minute.</p>
       <iframe id="mtf" title="MarketTrue Market Value" src="${esc(src)}" style="width:100%;height:520px;border:0;border-radius:12px;margin-top:14px;background:transparent" loading="eager"></iframe>
       <p class="mt" style="margin-bottom:0"><button class="link" type="button" id="skip">Continue without it</button></p>`);
@@ -555,6 +575,7 @@ function renderSetup() {
         const f = $('mtf'); if (!f) return window.removeEventListener('message', onMsg);
         if (e.data.type === 'ec-mt-height' && e.data.height > 200) f.style.height = Math.min(1400, e.data.height + 8) + 'px';
         if (e.data.type === 'ec-mt-certified') { window.removeEventListener('message', onMsg); return next(); }   // we already wrote a certified appraisal for this vehicle: no new value is run
+        if (e.data.type === 'ec-mt-none') { window.removeEventListener('message', onMsg); s.expect = { offer: x.offer, none: 1 }; setupSave.put(); return renderSetup(); }
         if (e.data.type === 'ec-mt-value' && e.data.value > 0) { window.removeEventListener('message', onMsg); s.expect = { offer: x.offer, value: Math.round(e.data.value), id: String(e.data.id || ''), key: String(e.data.key || '') }; setupSave.put(); renderSetup(); }
       };
       window.addEventListener('message', onMsg);
@@ -592,8 +613,9 @@ function renderSetup() {
       <div class="ckl-list">${ckList.items.map((x) => `<label class="ckl-i"><input type="checkbox" data-ck="${esc(x.id)}"${ck.ticked.indexOf(x.id) >= 0 ? ' checked' : ''}><span>${esc(x.text)}</span></label>`).join('')}</div>
       ${ckList.note ? `<p class="meta mt-s">${esc(ckList.note)}</p>` : ''}<p class="meta mt-s">Not sure about one of these? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a></p></section>`;
     const name = t === 'ncdv' ? 'North Carolina diminished value appraisal' : t === 'dvself' ? 'Diminished value, self-service' : (L.type || '') + ' appraisal';
-    wrap(`<h1 class="h">Check your details</h1><p class="lead"><span class="ok">Your claim qualifies</span> for ${esc(aName(name))}.</p>
+    wrap(`<h1 class="h">Check your details</h1><p class="lead">${CLAIM_T(s.type) ? '<span class="ok">Your claim qualifies</span> for ' + esc(aName(name)) + '.' : 'You’re set for ' + esc(aName(name)) + '.'}</p>
     <dl class="list sum mt">${rows.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>
+    ${ACV_T[s.type] && s.expect && s.expect.value ? '<h2 class="h2 mt">Our MarketTrue Market Value</h2>' + acvHtml(s.expect) : ''}
     ${s.type === 'tl' && s.expect && s.expect.value ? '<h2 class="h2 mt">' + (settleRange(s.expect.offer, s.expect.value) ? 'Where we’d expect it to settle' : 'Our MarketTrue Market Value') + '</h2>' + expectHtml(s.expect) : ''}
     ${t === 'dvself' ? '<details class="fold exp mt"><summary>What to expect</summary><div class="foldin">' + selfExpectHtml(accState() && accState().code, false) + '</div></details>' : ''}
     ${priceHtml(t, !!s.vr)}
@@ -606,7 +628,7 @@ function renderSetup() {
     <div class="stack mt-s"><div><label class="f" for="nm">Full name</label><input class="in" id="nm" autocomplete="name" value="${esc(a.name || (S.inv && S.inv.name) || S.gname || '')}"></div>
     <div><label class="f" for="ph">Phone</label><input class="in" id="ph" type="tel" autocomplete="tel" inputmode="tel" value="${esc(a.phone || (S.inv && S.inv.phone) || '')}"></div></div></section>` : ''}
     ${ckHtml}
-    <div class="stack mt"><button class="btn red" type="button" id="ok"${ckAll() ? '' : ' disabled'}>Set up my claim ${ARROW}</button><button class="btn ghost" type="button" id="ch">Change something</button></div><p class="err" id="er"></p>`);
+    <div class="stack mt"><button class="btn red" type="button" id="ok"${ckAll() ? '' : ' disabled'}>${CLAIM_T(s.type) ? 'Set up my claim' : 'Set up my appraisal'} ${ARROW}</button><button class="btn ghost" type="button" id="ch">Change something</button></div><p class="err" id="er"></p>`);
     $('fnd').onchange = () => { s.found = $('fnd').value; setupSave.put(); };
     app.querySelectorAll('[data-ck]').forEach((b) => { b.onchange = () => { const id = b.dataset.ck; ck.ticked = ck.ticked.filter((x) => x !== id).concat(b.checked ? [id] : []); $('ok').disabled = !ckAll(); }; });
     if ($('ckr')) $('ckr').onclick = () => { s.ck = null; renderSetup(); };
@@ -627,7 +649,7 @@ function renderSetup() {
         const j = await call('p2_setup', Object.assign({ setup: { type: s.type, zip: s.zip, answers: s.a, vehicle: s.vehicle, vr: s.vr || '', expect: s.expect && s.expect.value ? { offer: s.expect.offer, value: s.expect.value, id: s.expect.id || '' } : null, accState: DVT[s.type] ? accState().code : '', inv: s.inv || '', found: $('fnd') ? $('fnd').value : (s.found || ''), first: FIRST } },
           ck ? { checks: { version: ckList ? ckList.version : '', ids: ck.ticked.slice() } } : {}));
         if (!j.ok) { pg.stop(); if (j.reason === 'qualify') return stopScreen(j.why); if (j.reason === 'checklist' && ck) { s.ck = { key: ckKey, list: j.checklist || null, ticked: [] }; CK_HERE.add(s.ck); } renderSetup(); toast(j.message || 'Couldn’t save your claim. Try again.'); return; }
-        await pg.done(); S.files = j.files || S.files; S.setup = null; setupSave.del(); S.justSetUp = true; snap.save(); if (!j.existing && window.ecAdLead) window.ecAdLead('portal ' + (s.type || '')); toast(j.existing ? 'This vehicle already has a file. Here it is.' : 'Your claim is set up.'); claim(j.fileId);
+        await pg.done(); S.files = j.files || S.files; S.setup = null; setupSave.del(); S.justSetUp = true; snap.save(); if (!j.existing && window.ecAdLead) window.ecAdLead('portal ' + (s.type || '')); toast(j.existing ? 'This vehicle already has a file. Here it is.' : CLAIM_T(s.type) ? 'Your claim is set up.' : 'Your appraisal is set up.'); claim(j.fileId);
       } catch (e) { pg.stop(); renderSetup(); toast('Couldn’t save your claim. Check your connection and try again.'); }
     };
   }
