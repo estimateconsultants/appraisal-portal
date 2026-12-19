@@ -303,7 +303,9 @@ function codeStep() {
 }
 function afterSignIn() {
   const a = S.account || {}; $('meBtn').hidden = false; $('meBtn').textContent = (a.name || a.email || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-  if (!a.name) return profile();
+  // Name and phone are asked on the last setup screen, after the value is shown (Kevin, Dec 19 2026: "we should ask for name and
+  // phone after showing the number. we need email though to verify"); only someone with claims already and no name is asked here.
+  if (!a.name && S.files.length) return profile();
   // Invited from the app: start the setup with what we already have, once.
   if (S.inv && !S.invUsed) { S.invUsed = 1; history.replaceState(null, '', location.pathname); return startSetup(S.inv.type || '', S.inv); }
   if (Q.get('vin') || Q.get('vehicle') || Q.get('start')) { const t = Q.get('start') || (Q.get('vr') ? 'tl' : ''); history.replaceState(null, '', location.pathname); return startSetup(t || ''); }
@@ -358,6 +360,15 @@ const ASOF = {
   divorce: ['What date should the value be as of?', 'Usually the date of separation, or the date set by your agreement or the court.', 'Value as of'],
   irs: ['When was the vehicle donated?', 'We value the vehicle as of the date you donated it.', 'Date of donation']
 };
+// The everyday appraisals whose value our tool can show before they go on (as the office's lib/portal.js acvLiveOk: a value as of
+// today or within the last 120 days; classics, equipment and RVs are always by hand).
+const ACV_T = { estate: 1, divorce: 1, bank: 1, irs: 1 };
+function acvLive(s) { if (!ACV_T[s.type]) return false; const d = s.a && s.a.asof; return !d || !(Date.now() - Date.parse(d) > 120 * 864e5); }
+const CLAIM_T = (t) => !!DVT[t] || t === 'tl' || t === 'ncdv';
+function acvHtml(x) {
+  return `<div class="exp"><div class="exp-row" style="grid-template-columns:minmax(0,1fr)"><div class="exp-mt">${MT_MARK}<p class="num ok">${money(x.value)}</p><p class="meta">MarketTrue Market Value, before sales tax, title and tag fees</p></div></div></div>
+  <p class="upd" style="margin-top:16px">Built the same way as our certified appraisals, from matching cars sold and for sale near you. Your certified appraisal adds our appraiser’s review of the car’s condition and history, and a signature.</p>`;
+}
 function questions() {
   const s = S.setup, st = zipState(s.zip), dv = !!DVT[s.type], acc = accState();
   const fault = [['The other driver', 'other']].concat(st && st.um !== 'none' ? [['The other driver, and they had no insurance', 'unins']] : []).concat(st && st.um !== 'none' && UNDER_OK[st.code] ? [['The other driver, without enough insurance', 'under']] : []).concat(acc && CONTRIB[acc.code] ? [['Partly me, partly the other driver', 'partly']] : []).concat([['Me', 'me'], ['Not decided yet', 'open']]);
@@ -366,7 +377,9 @@ function questions() {
   // The date the value is as of (Kevin, Dec 18 2026: "clients should set the date in the portal").
   if (ASOF[s.type]) qs.push({ id: 'asof', title: ASOF[s.type][0], sub: ASOF[s.type][1], label: ASOF[s.type][2] });
   qs.push({ id: 'vehicle' });
-  if (s.type === 'tl') qs.push({ id: 'expect' });
+  // The value comes before the details screen (Kevin, Dec 19 2026: "make sure that proceed screen is after they've seen the valuation"):
+  // a total loss sees it against the insurer's value; an estate, divorce, bank or donation appraisal sees our MarketTrue Market Value.
+  if (s.type === 'tl' || acvLive(s)) qs.push({ id: 'expect' });
   if (dv) qs.push({ id: 'fault', title: 'Who was at fault?', sub: 'Diminished value is claimed from the at-fault driver’s insurer' + (st && st.um !== 'none' ? ', or your own ' + (UNDER_OK[st.code] ? 'uninsured or underinsured' : 'uninsured') + ' motorist coverage in ' + st.n + '.' : '.'), opts: fault },
     { id: 'date', title: 'When was the accident?', sub: acc ? 'In ' + acc.n + ', you generally have ' + acc.dl + ' years from the accident to file suit if the claim isn’t resolved. The insurer may close the claim sooner, so it’s best to start early.' : '' },
     { id: 'prior', title: 'Any earlier accident with structural damage?', sub: 'Before this one: damage to the frame, unibody or other structure. We’ll verify the vehicle’s accident history.', opts: [['No earlier accidents', 'n'], ['An earlier minor accident, no structural damage', 'minor'], ['Yes, an earlier accident with structural damage', 'y'], ['Not sure', 'u']] },
@@ -459,7 +472,10 @@ function renderSetup() {
   const q = qs[s.i], n = qs.length, pos = s.i + 1;
   stepNote(q.id);
   const bar = `<div class="backrow"><button class="back" type="button" id="bk">${BACK}Back</button><span class="cnt">${pos} of ${n}</span></div>`;
-  const wrap = (inner) => view(bar + `<div class="swipe ${s.dir}" style="padding-top:14px">${inner}</div>`, false, Math.round(pos / n * 100));
+  // Once the vehicle is known, the screens after it carry its photo header (Kevin, Dec 19 2026: "it should also have the photo of the
+  // vehicle on all those pages too so it looks more presentable"): the same model from Wikimedia Commons, or our cover photo.
+  const carTop = s.vehicle && s.vehicle.desc && qs.findIndex((x) => x.id === 'vehicle') >= 0 && s.i > qs.findIndex((x) => x.id === 'vehicle');
+  const wrap = (inner) => { view(bar + `<div class="swipe ${s.dir}" style="padding-top:14px">${carTop ? setupHero(s) : ''}${inner}</div>`, false, Math.round(pos / n * 100)); if (carTop) carPhoto({ vehicle: s.vehicle.desc }, true); };
   if (q.id === 'type') {
     const row = (t) => `<button class="li" type="button" data-t="${t[0]}"><span class="bd"><span class="nm">${esc(t[1])}</span><span class="d">${esc(t[2])}</span></span>${CHEV}</button>`;
     wrap(`<h1 class="h">What’s the appraisal for?</h1>
@@ -539,12 +555,21 @@ function renderSetup() {
     const v = s.vehicle, x = s.expect || {};
     const next = () => { s.i++; s.dir = ''; renderSetup(); };
     if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(String(v.vin || '').toUpperCase()) || !v.mileage || !zipState(s.zip)) return s.dir === 'rev' ? (s.i--, renderSetup()) : next();   // nothing to look up with
-    if (x.value) {
+    const acv = s.type !== 'tl';
+    if (x.none) {   // the tool couldn't value it: our appraiser can, in the certified appraisal (Kevin, Dec 19 2026)
+      wrap(`<h1 class="h">We couldn’t pull an automatic value</h1><p class="lead">${esc(v.desc || 'Your vehicle')}</p><p class="upd">That happens with some vehicles, for example when there aren’t enough matching cars for sale near you. Our appraiser can value it by hand in your certified appraisal.</p>
+      <button class="btn red mt" type="button" id="go">Continue with a certified appraisal ${ARROW}</button><p class="mt" style="margin-bottom:0"><button class="link" type="button" id="again">Check the VIN, mileage or ZIP</button></p>`);
+      $('go').onclick = next; $('again').onclick = () => { s.expect = acv ? null : { offer: x.offer }; s.i = questions().findIndex((y) => y.id === 'vehicle'); s.dir = 'rev'; renderSetup(); };
+    } else if (x.value && acv) {
+      wrap(`<h1 class="h">Our MarketTrue Market Value</h1><p class="lead">${esc(v.desc || 'Your vehicle')}</p>${acvHtml(x)}
+      <button class="btn red mt" type="button" id="go">Continue ${ARROW}</button>`);
+      $('go').onclick = next;
+    } else if (x.value) {
       wrap(`<h1 class="h">${settleRange(x.offer, x.value) ? 'Where we’d expect it to settle' : 'Our MarketTrue Market Value'}</h1><p class="lead">${esc(v.desc || 'Your vehicle')}</p>${expectHtml(x)}
       <button class="btn red mt" type="button" id="go">Continue ${ARROW}</button><p class="mt" style="margin-bottom:0"><button class="link" type="button" id="again">Change the insurer’s value</button></p>`);
       $('go').onclick = next; $('again').onclick = () => { s.expect = { offer: x.offer }; renderSetup(); };
-    } else if (x.run) {
-      const src = MT_EMBED + '?portal=1&vin=' + encodeURIComponent(String(v.vin).toUpperCase()) + '&miles=' + encodeURIComponent(v.mileage) + '&zip=' + encodeURIComponent(s.zip) + '&offer=' + encodeURIComponent(x.offer);
+    } else if (x.run || acv) {
+      const src = MT_EMBED + '?portal=1&vin=' + encodeURIComponent(String(v.vin).toUpperCase()) + '&miles=' + encodeURIComponent(v.mileage) + '&zip=' + encodeURIComponent(s.zip) + '&offer=' + encodeURIComponent(acv ? '' : x.offer);
       wrap(`<h1 class="h">Our MarketTrue Market Value for your car</h1><p class="lead">From matching cars sold and for sale near you. It usually takes about a minute.</p>
       <iframe id="mtf" title="MarketTrue Market Value" src="${esc(src)}" style="width:100%;height:520px;border:0;border-radius:12px;margin-top:14px;background:transparent" loading="eager"></iframe>
       <p class="mt" style="margin-bottom:0"><button class="link" type="button" id="skip">Continue without it</button></p>`);
@@ -553,6 +578,7 @@ function renderSetup() {
         const f = $('mtf'); if (!f) return window.removeEventListener('message', onMsg);
         if (e.data.type === 'ec-mt-height' && e.data.height > 200) f.style.height = Math.min(1400, e.data.height + 8) + 'px';
         if (e.data.type === 'ec-mt-certified') { window.removeEventListener('message', onMsg); return next(); }   // we already wrote a certified appraisal for this vehicle: no new value is run
+        if (e.data.type === 'ec-mt-none') { window.removeEventListener('message', onMsg); s.expect = { offer: x.offer, none: 1 }; setupSave.put(); return renderSetup(); }
         if (e.data.type === 'ec-mt-value' && e.data.value > 0) { window.removeEventListener('message', onMsg); s.expect = { offer: x.offer, value: Math.round(e.data.value), id: String(e.data.id || ''), key: String(e.data.key || '') }; setupSave.put(); renderSetup(); }
       };
       window.addEventListener('message', onMsg);
@@ -567,7 +593,8 @@ function renderSetup() {
     }
   } else if (q.id === 'summary') {
     const st = zipState(s.zip), L = s.labels || {}, a = S.account || {};
-    const rows = [['Name', a.name], ['Email', a.email], ['Phone', fmtPhone(a.phone)], ['Vehicle', s.vehicle.desc], [String(s.vehicle.vin || '').length === 17 ? 'VIN' : 'Serial number', s.vehicle.vin], ['Mileage', Number(s.vehicle.mileage).toLocaleString('en-US')]]
+    const askMe = !a.name || !a.phone;
+    const rows = [['Name', askMe ? '' : a.name], ['Email', a.email], ['Phone', askMe ? '' : fmtPhone(a.phone)], ['Vehicle', s.vehicle.desc], [String(s.vehicle.vin || '').length === 17 ? 'VIN' : 'Serial number', s.vehicle.vin], ['Mileage', Number(s.vehicle.mileage).toLocaleString('en-US')]]
       .concat([['service', 'Service'], ['zip', 'Insured at'], ['acc', 'Accident in'], ['fault', 'At fault'], ['asof', 'Value as of'], ['date', 'Accident date'], ['prior', 'Earlier accident'], ['lease', 'Leased'], ['repair', 'Repairs']].filter((x) => L[x[0]]).map((x) => [x[1], L[x[0]]])).filter((r) => r[1]);
     // "an estate…", "an IRS donation…", "an RV…", "a total loss…": lower-case the first word unless it's an abbreviation (IRS, RV) or North Carolina.
     const aName = (n) => { const ab = /^[A-Z]{2}/.test(n), w = ab || /^North Carolina/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1); return ((ab ? /^[AEFHILMNORSX]/ : /^[aeiou]/i).test(w) ? 'an ' : 'a ') + w; };
@@ -589,8 +616,9 @@ function renderSetup() {
       <div class="ckl-list">${ckList.items.map((x) => `<label class="ckl-i"><input type="checkbox" data-ck="${esc(x.id)}"${ck.ticked.indexOf(x.id) >= 0 ? ' checked' : ''}><span>${esc(x.text)}</span></label>`).join('')}</div>
       ${ckList.note ? `<p class="meta mt-s">${esc(ckList.note)}</p>` : ''}<p class="meta mt-s">Not sure about one of these? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a></p></section>`;
     const name = t === 'ncdv' ? 'North Carolina diminished value appraisal' : t === 'dvself' ? 'Diminished value, self-service' : (L.type || '') + ' appraisal';
-    wrap(`<h1 class="h">Check your details</h1><p class="lead"><span class="ok">Your claim qualifies</span> for ${esc(aName(name))}.</p>
+    wrap(`<h1 class="h">Check your details</h1><p class="lead">${CLAIM_T(s.type) ? '<span class="ok">Your claim qualifies</span> for ' + esc(aName(name)) + '.' : 'You’re set for ' + esc(aName(name)) + '.'}</p>
     <dl class="list sum mt">${rows.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>
+    ${ACV_T[s.type] && s.expect && s.expect.value ? '<h2 class="h2 mt">Our MarketTrue Market Value</h2>' + acvHtml(s.expect) : ''}
     ${s.type === 'tl' && s.expect && s.expect.value ? '<h2 class="h2 mt">' + (settleRange(s.expect.offer, s.expect.value) ? 'Where we’d expect it to settle' : 'Our MarketTrue Market Value') + '</h2>' + expectHtml(s.expect) : ''}
     ${t === 'dvself' ? '<details class="fold exp mt"><summary>What to expect</summary><div class="foldin">' + selfExpectHtml(accState() && accState().code, false) + '</div></details>' : ''}
     ${priceHtml(t, !!s.vr)}
@@ -599,20 +627,32 @@ function renderSetup() {
     ${DVT[s.type] && st && st.code === 'MD' && /unins|under/.test(s.a.fault || '') ? '<p class="note mt-s">Maryland: the state insurance department says uninsured and underinsured motorist coverage must pay diminished value, and insurers can’t exclude it (Bulletin 24-8, April 2024).</p>' : ''}
     ${accState() && accState().ncAppraisal && DVT[s.type] ? '<details class="more1"><summary>North Carolina appraisal: how it works</summary><p class="note mt-s">North Carolina: if the other driver’s fault isn’t in dispute and their insurer’s number is more than $2,000 from ours (or 25% of the car’s value, if that’s less), state law lets either side demand an appraisal. Each side names a licensed appraiser; if they can’t agree, an umpire decides between the two numbers, and either side can reject that decision within 15 days. We’ll show you this option if the offer comes in that far apart.</p></details>' : ''}
     ${DVT[s.type] && RULES_CHECKED ? `<p class="meta mt-s">State rules last checked ${esc(new Date(RULES_CHECKED + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }))}. General information, not legal advice.</p>` : ''}
+    ${askMe ? `<section class="mt"><h2 class="h2">Your name and phone</h2><p class="meta">These go on your claim file.</p>
+    <div class="stack mt-s"><div><label class="f" for="nm">Full name</label><input class="in" id="nm" autocomplete="name" value="${esc(a.name || (S.inv && S.inv.name) || S.gname || '')}"></div>
+    <div><label class="f" for="ph">Phone</label><input class="in" id="ph" type="tel" autocomplete="tel" inputmode="tel" value="${esc(a.phone || (S.inv && S.inv.phone) || '')}"></div></div></section>` : ''}
     ${ckHtml}
-    <div class="stack mt"><button class="btn red" type="button" id="ok"${ckAll() ? '' : ' disabled'}>Set up my claim ${ARROW}</button><button class="btn ghost" type="button" id="ch">Change something</button></div><p class="err" id="er"></p>`);
+    <div class="stack mt"><button class="btn red" type="button" id="ok"${ckAll() ? '' : ' disabled'}>${CLAIM_T(s.type) ? 'Set up my claim' : 'Set up my appraisal'} ${ARROW}</button><button class="btn ghost" type="button" id="ch">Change something</button></div><p class="err" id="er"></p>`);
     $('fnd').onchange = () => { s.found = $('fnd').value; setupSave.put(); };
     app.querySelectorAll('[data-ck]').forEach((b) => { b.onchange = () => { const id = b.dataset.ck; ck.ticked = ck.ticked.filter((x) => x !== id).concat(b.checked ? [id] : []); $('ok').disabled = !ckAll(); }; });
     if ($('ckr')) $('ckr').onclick = () => { s.ck = null; renderSetup(); };
     $('ch').onclick = () => { s.i = 1; s.dir = 'rev'; renderSetup(); };
     $('ok').onclick = async () => {
-      const b = $('ok'); busy(b, true); const keep = app.innerHTML; const pg = setupProgress();
+      const b = $('ok');
+      if (askMe) {   // the name and phone first (the claim is filed under them), saved before the progress screen
+        if (!ckAll()) return;
+        busy(b, true); $('er').textContent = '';
+        let pj = null; try { pj = await call('p2_profile', { name: $('nm').value, phone: $('ph').value, first: FIRST, run: RUN }); } catch (e) {}
+        busy(b, false);
+        if (!pj || !pj.ok) { $('er').textContent = (pj && pj.message) || 'Couldn’t save your name and phone. Try again.'; $('nm').focus(); return; }
+        S.account = pj.account; snap.save();
+      }
+      busy(b, true); const keep = app.innerHTML; const pg = setupProgress();
       try {
         if (!ckAll()) { busy(b, false); pg.stop(); return; }
-        const j = await call('p2_setup', Object.assign({ setup: { type: s.type, zip: s.zip, answers: s.a, vehicle: s.vehicle, vr: s.vr || '', expect: s.expect && s.expect.value ? { offer: s.expect.offer, value: s.expect.value, id: s.expect.id || '' } : null, accState: DVT[s.type] ? accState().code : '', inv: s.inv || '', found: $('fnd') ? $('fnd').value : (s.found || ''), first: FIRST } },
+        const j = await call('p2_setup', Object.assign({ setup: { type: s.type, zip: s.zip, answers: s.a, vehicle: s.vehicle, vr: s.vr || '', expect: s.expect && s.expect.value ? { offer: s.expect.offer, value: s.expect.value, id: s.expect.id || '' } : s.expect && s.expect.none ? { none: true } : null, accState: DVT[s.type] ? accState().code : '', inv: s.inv || '', found: $('fnd') ? $('fnd').value : (s.found || ''), first: FIRST } },
           ck ? { checks: { version: ckList ? ckList.version : '', ids: ck.ticked.slice() } } : {}));
         if (!j.ok) { pg.stop(); if (j.reason === 'qualify') return stopScreen(j.why); if (j.reason === 'checklist' && ck) { s.ck = { key: ckKey, list: j.checklist || null, ticked: [] }; CK_HERE.add(s.ck); } renderSetup(); toast(j.message || 'Couldn’t save your claim. Try again.'); return; }
-        await pg.done(); S.files = j.files || S.files; S.setup = null; setupSave.del(); S.justSetUp = true; snap.save(); if (!j.existing && window.ecAdLead) window.ecAdLead('portal ' + (s.type || '')); toast(j.existing ? 'This vehicle already has a file. Here it is.' : 'Your claim is set up.'); claim(j.fileId);
+        await pg.done(); S.files = j.files || S.files; S.setup = null; setupSave.del(); S.justSetUp = true; snap.save(); if (!j.existing && window.ecAdLead) window.ecAdLead('portal ' + (s.type || '')); toast(j.existing ? 'This vehicle already has a file. Here it is.' : CLAIM_T(s.type) ? 'Your claim is set up.' : 'Your appraisal is set up.'); claim(j.fileId);
       } catch (e) { pg.stop(); renderSetup(); toast('Couldn’t save your claim. Check your connection and try again.'); }
     };
   }
@@ -631,7 +671,7 @@ function priceHtml(type, credit) {
   // (Kevin, Dec 15 2026, 8:59 PM: upload first, see the values, and "we won't mention the signing until it's time": the price
   //  is shown in full, as what it costs if they go ahead after seeing their values)
   const due = SIGNS[type] ? 'If you go ahead after seeing your values' : 'Due when your appraisal is ready';
-  const P = { ncdv: [['If you go ahead after seeing your values', '$199'], ['When the appraisal award is signed', '+ $199']], rv: [[due, '$499']] }[type] || [[due, '$299']];
+  const P = { ncdv: [['If you go ahead after seeing your values', '$199'], ['When the appraisal award is signed', '+ $199']], rv: [[due, '$499']], equip: [[due, '$399']] }[type] || [[due, '$299']];
   const note = type === 'ncdv' ? 'The second $199 is due when the award is signed, whatever the amount.' : '';
   return `<h2 class="h2 mt">Your price</h2><dl class="list sum price">${P.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${note ? `<p class="meta" style="margin-top:8px">${esc(note)}</p>` : ''}${credit ? '<p class="meta ok" style="margin-top:6px">Your MarketTrue Valuation Report price is credited toward this.</p>' : ''}<p class="meta" style="margin-top:6px">${SIGNS[type] ? 'Nothing is due now. You’ll see your values on your claim page first.' : 'You’ll pay securely on your claim page.'}</p>`;
 }
@@ -1128,7 +1168,7 @@ async function commonsCar(year, make, model) {
   const ii = p.imageinfo[0];
   return { src: ii.thumburl, page: ii.descriptionurl || ('https://commons.wikimedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_'))) };
 }
-async function carPhoto(f) {
+async function carPhoto(f, fallback) {
   const w = String(f.vehicle || '').split(/\s+/), year = parseInt(w[0], 10); if (!(year > 1900)) return;
   const two = TWO_WORD_MAKES.test((w[1] + ' ' + (w[2] || '')).replace(/-/g, ' ')), make = two ? w[1] + ' ' + w[2] : w[1], rest = w.slice(two ? 3 : 2);
   if (!make || !rest.length) return;
@@ -1145,12 +1185,19 @@ async function carPhoto(f) {
       // the exact model year only: the year next to it can be a different generation (a 2023 Super Duty isn't a 2022)
       for (const m of tries) { hit = await commonsCar(year, make, m); if (hit) break; }
       try { localStorage.setItem(key, JSON.stringify(hit || { none: 1 })); } catch (e) {}
-    } catch (e) { return; }
+    } catch (e) { hit = null; }
   }
+  if ((!hit || !hit.src) && fallback) hit = { src: 'https://www.estimateconsultants.com/images/vehicle-default.webp', ours: 1 };
   if (!hit || !hit.src) return;
   const img = new Image(); img.onload = () => { const ph = $('ph'); if (!ph) return; ph.style.backgroundImage = 'url("' + hit.src + '")'; ph.classList.add('on'); $('hero').classList.add('hasph');
-    const c = $('phc'); if (c) { c.hidden = false; c.textContent = 'Photo of the same model: Wikimedia Commons'; } };
+    const c = $('phc'); if (c && !hit.ours) { c.hidden = false; c.textContent = 'Photo of the same model: Wikimedia Commons'; } };
   img.src = hit.src;
+}
+function setupHero(s) {
+  const v = vehParts(s.vehicle.desc), t = (TYPES.find((x) => x[0] === s.type) || [])[1] || '';
+  return `<div class="hero" id="hero" style="min-height:170px;margin:0 0 18px"><div class="ph" id="ph"></div>
+    <div class="hcap"><p class="meta">${esc(t)}</p><p class="plate" style="font-size:26px;line-height:1.1;margin:2px 0 0">${esc(v.top)}</p>${v.rest ? `<p class="meta trim">${esc(v.rest)}</p>` : ''}</div>
+    <span class="credit" id="phc" hidden></span></div>`;
 }
 // ---------- "Setting up your claim": the gauge fills as a progress meter ----------
 function setupProgress() {
@@ -1726,7 +1773,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '99';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '100';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
