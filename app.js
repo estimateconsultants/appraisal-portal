@@ -671,7 +671,7 @@ function priceHtml(type, credit) {
   // (Kevin, Dec 15 2026, 8:59 PM: upload first, see the values, and "we won't mention the signing until it's time": the price
   //  is shown in full, as what it costs if they go ahead after seeing their values)
   const due = SIGNS[type] ? 'If you go ahead after seeing your values' : 'Due when your appraisal is ready';
-  const P = { ncdv: [['If you go ahead after seeing your values', '$199'], ['When the appraisal award is signed', '+ $199']], rv: [[due, '$499']] }[type] || [[due, '$299']];
+  const P = { ncdv: [['If you go ahead after seeing your values', '$199'], ['When the appraisal award is signed', '+ $199']], rv: [[due, '$499']], equip: [[due, '$399']] }[type] || [[due, '$299']];
   const note = type === 'ncdv' ? 'The second $199 is due when the award is signed, whatever the amount.' : '';
   return `<h2 class="h2 mt">Your price</h2><dl class="list sum price">${P.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${note ? `<p class="meta" style="margin-top:8px">${esc(note)}</p>` : ''}${credit ? '<p class="meta ok" style="margin-top:6px">Your MarketTrue Valuation Report price is credited toward this.</p>' : ''}<p class="meta" style="margin-top:6px">${SIGNS[type] ? 'Nothing is due now. You’ll see your values on your claim page first.' : 'You’ll pay securely on your claim page.'}</p>`;
 }
