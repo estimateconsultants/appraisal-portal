@@ -303,7 +303,9 @@ function codeStep() {
 }
 function afterSignIn() {
   const a = S.account || {}; $('meBtn').hidden = false; $('meBtn').textContent = (a.name || a.email || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-  if (!a.name) return profile();
+  // Name and phone are asked on the last setup screen, after the value is shown (Kevin, Dec 19 2026: "we should ask for name and
+  // phone after showing the number. we need email though to verify"); only someone with claims already and no name is asked here.
+  if (!a.name && S.files.length) return profile();
   // Invited from the app: start the setup with what we already have, once.
   if (S.inv && !S.invUsed) { S.invUsed = 1; history.replaceState(null, '', location.pathname); return startSetup(S.inv.type || '', S.inv); }
   if (Q.get('vin') || Q.get('vehicle') || Q.get('start')) { const t = Q.get('start') || (Q.get('vr') ? 'tl' : ''); history.replaceState(null, '', location.pathname); return startSetup(t || ''); }
@@ -567,7 +569,8 @@ function renderSetup() {
     }
   } else if (q.id === 'summary') {
     const st = zipState(s.zip), L = s.labels || {}, a = S.account || {};
-    const rows = [['Name', a.name], ['Email', a.email], ['Phone', fmtPhone(a.phone)], ['Vehicle', s.vehicle.desc], [String(s.vehicle.vin || '').length === 17 ? 'VIN' : 'Serial number', s.vehicle.vin], ['Mileage', Number(s.vehicle.mileage).toLocaleString('en-US')]]
+    const askMe = !a.name || !a.phone;
+    const rows = [['Name', askMe ? '' : a.name], ['Email', a.email], ['Phone', askMe ? '' : fmtPhone(a.phone)], ['Vehicle', s.vehicle.desc], [String(s.vehicle.vin || '').length === 17 ? 'VIN' : 'Serial number', s.vehicle.vin], ['Mileage', Number(s.vehicle.mileage).toLocaleString('en-US')]]
       .concat([['service', 'Service'], ['zip', 'Insured at'], ['acc', 'Accident in'], ['fault', 'At fault'], ['asof', 'Value as of'], ['date', 'Accident date'], ['prior', 'Earlier accident'], ['lease', 'Leased'], ['repair', 'Repairs']].filter((x) => L[x[0]]).map((x) => [x[1], L[x[0]]])).filter((r) => r[1]);
     // "an estate…", "an IRS donation…", "an RV…", "a total loss…": lower-case the first word unless it's an abbreviation (IRS, RV) or North Carolina.
     const aName = (n) => { const ab = /^[A-Z]{2}/.test(n), w = ab || /^North Carolina/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1); return ((ab ? /^[AEFHILMNORSX]/ : /^[aeiou]/i).test(w) ? 'an ' : 'a ') + w; };
@@ -599,6 +602,9 @@ function renderSetup() {
     ${DVT[s.type] && st && st.code === 'MD' && /unins|under/.test(s.a.fault || '') ? '<p class="note mt-s">Maryland: the state insurance department says uninsured and underinsured motorist coverage must pay diminished value, and insurers can’t exclude it (Bulletin 24-8, April 2024).</p>' : ''}
     ${accState() && accState().ncAppraisal && DVT[s.type] ? '<details class="more1"><summary>North Carolina appraisal: how it works</summary><p class="note mt-s">North Carolina: if the other driver’s fault isn’t in dispute and their insurer’s number is more than $2,000 from ours (or 25% of the car’s value, if that’s less), state law lets either side demand an appraisal. Each side names a licensed appraiser; if they can’t agree, an umpire decides between the two numbers, and either side can reject that decision within 15 days. We’ll show you this option if the offer comes in that far apart.</p></details>' : ''}
     ${DVT[s.type] && RULES_CHECKED ? `<p class="meta mt-s">State rules last checked ${esc(new Date(RULES_CHECKED + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }))}. General information, not legal advice.</p>` : ''}
+    ${askMe ? `<section class="mt"><h2 class="h2">Your name and phone</h2><p class="meta">These go on your claim file.</p>
+    <div class="stack mt-s"><div><label class="f" for="nm">Full name</label><input class="in" id="nm" autocomplete="name" value="${esc(a.name || (S.inv && S.inv.name) || S.gname || '')}"></div>
+    <div><label class="f" for="ph">Phone</label><input class="in" id="ph" type="tel" autocomplete="tel" inputmode="tel" value="${esc(a.phone || (S.inv && S.inv.phone) || '')}"></div></div></section>` : ''}
     ${ckHtml}
     <div class="stack mt"><button class="btn red" type="button" id="ok"${ckAll() ? '' : ' disabled'}>Set up my claim ${ARROW}</button><button class="btn ghost" type="button" id="ch">Change something</button></div><p class="err" id="er"></p>`);
     $('fnd').onchange = () => { s.found = $('fnd').value; setupSave.put(); };
@@ -606,7 +612,16 @@ function renderSetup() {
     if ($('ckr')) $('ckr').onclick = () => { s.ck = null; renderSetup(); };
     $('ch').onclick = () => { s.i = 1; s.dir = 'rev'; renderSetup(); };
     $('ok').onclick = async () => {
-      const b = $('ok'); busy(b, true); const keep = app.innerHTML; const pg = setupProgress();
+      const b = $('ok');
+      if (askMe) {   // the name and phone first (the claim is filed under them), saved before the progress screen
+        if (!ckAll()) return;
+        busy(b, true); $('er').textContent = '';
+        let pj = null; try { pj = await call('p2_profile', { name: $('nm').value, phone: $('ph').value, first: FIRST, run: RUN }); } catch (e) {}
+        busy(b, false);
+        if (!pj || !pj.ok) { $('er').textContent = (pj && pj.message) || 'Couldn’t save your name and phone. Try again.'; $('nm').focus(); return; }
+        S.account = pj.account; snap.save();
+      }
+      busy(b, true); const keep = app.innerHTML; const pg = setupProgress();
       try {
         if (!ckAll()) { busy(b, false); pg.stop(); return; }
         const j = await call('p2_setup', Object.assign({ setup: { type: s.type, zip: s.zip, answers: s.a, vehicle: s.vehicle, vr: s.vr || '', expect: s.expect && s.expect.value ? { offer: s.expect.offer, value: s.expect.value, id: s.expect.id || '' } : null, accState: DVT[s.type] ? accState().code : '', inv: s.inv || '', found: $('fnd') ? $('fnd').value : (s.found || ''), first: FIRST } },
@@ -1726,7 +1741,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '99';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '100';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();

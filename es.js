@@ -5,6 +5,11 @@
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   const q = new URLSearchParams(location.search).get('lang');
   if (q === 'es' || q === 'en') store.set('ec_lang', q);
+  // Someone arriving from an English page of our website gets English (Kevin, Dec 19 2026: "it should always start english unless
+  // they are spanish speakers"): the Spanish pages always send ?lang=es, so a visit from the website without it is English,
+  // whatever an earlier visit left saved. A visit from anywhere else keeps the saved choice, else the browser's language.
+  let fromSite = false; try { const r = document.referrer ? new URL(document.referrer).hostname : ''; fromSite = /(^|\.)estimateconsultants\.com$/i.test(r) && !/^appraisals\./i.test(r); } catch (e) {}
+  if (fromSite && q !== 'es') store.set('ec_lang', 'en');
   const saved = store.get('ec_lang');
   const LANG = saved || ((navigator.language || '').toLowerCase().indexOf('es') === 0 ? 'es' : 'en');
   window.EC_LANG = LANG;
@@ -357,7 +362,7 @@
     'Certified appraisal, $299: reviewed and certified by our appraiser, for the appraisal clause. Sign your agreement and pay, and it is delivered within 2 business days.': 'Avalúo certificado, $299: revisado y certificado por nuestro tasador, para la cláusula de avalúo. Firme su contrato y pague, y se entrega en un plazo de 2 días hábiles.',
     'Couldn’t open it. Try again.': 'No se pudo abrir. Inténtelo de nuevo.', 'Couldn’t open it. Check your connection and try again.': 'No se pudo abrir. Revise su conexión e inténtelo de nuevo.',
     'We couldn’t open the Valuation Report just now. Try again in a minute, or email customerservice@estimateconsultants.com.': 'No pudimos abrir el Informe de Valoración en este momento. Inténtelo de nuevo en un minuto, o escriba a customerservice@estimateconsultants.com.',
-    'Couldn’t check the code. Try again.': 'No se pudo revisar el código. Inténtelo de nuevo.', 'Couldn’t save. Try again.': 'No se pudo guardar. Inténtelo de nuevo.',
+    'Couldn’t check the code. Try again.': 'No se pudo revisar el código. Inténtelo de nuevo.', 'Couldn’t save. Try again.': 'No se pudo guardar. Inténtelo de nuevo.', 'Couldn’t save your name and phone. Try again.': 'No se pudieron guardar su nombre y teléfono. Inténtelo de nuevo.',
     'Please check the email address.': 'Revise el correo electrónico, por favor.', 'Couldn’t send the code. Check your connection and try again.': 'No se pudo enviar el código. Revise su conexión e inténtelo de nuevo.',
     'Enter a valid 5-digit ZIP code.': 'Escriba un código postal válido de 5 dígitos.', 'Pick the date of the accident.': 'Elija la fecha del accidente.', 'Enter the 17-character VIN.': 'Escriba el VIN de 17 caracteres.',
     'We need a VIN we can read.': 'Necesitamos un VIN que podamos leer.', 'Enter the mileage.': 'Escriba el millaje.', 'Your claim is set up.': 'Su reclamo está creado.',
