@@ -646,7 +646,7 @@ function renderSetup() {
       busy(b, true); const keep = app.innerHTML; const pg = setupProgress();
       try {
         if (!ckAll()) { busy(b, false); pg.stop(); return; }
-        const j = await call('p2_setup', Object.assign({ setup: { type: s.type, zip: s.zip, answers: s.a, vehicle: s.vehicle, vr: s.vr || '', expect: s.expect && s.expect.value ? { offer: s.expect.offer, value: s.expect.value, id: s.expect.id || '' } : null, accState: DVT[s.type] ? accState().code : '', inv: s.inv || '', found: $('fnd') ? $('fnd').value : (s.found || ''), first: FIRST } },
+        const j = await call('p2_setup', Object.assign({ setup: { type: s.type, zip: s.zip, answers: s.a, vehicle: s.vehicle, vr: s.vr || '', expect: s.expect && s.expect.value ? { offer: s.expect.offer, value: s.expect.value, id: s.expect.id || '' } : s.expect && s.expect.none ? { none: true } : null, accState: DVT[s.type] ? accState().code : '', inv: s.inv || '', found: $('fnd') ? $('fnd').value : (s.found || ''), first: FIRST } },
           ck ? { checks: { version: ckList ? ckList.version : '', ids: ck.ticked.slice() } } : {}));
         if (!j.ok) { pg.stop(); if (j.reason === 'qualify') return stopScreen(j.why); if (j.reason === 'checklist' && ck) { s.ck = { key: ckKey, list: j.checklist || null, ticked: [] }; CK_HERE.add(s.ck); } renderSetup(); toast(j.message || 'Couldn’t save your claim. Try again.'); return; }
         await pg.done(); S.files = j.files || S.files; S.setup = null; setupSave.del(); S.justSetUp = true; snap.save(); if (!j.existing && window.ecAdLead) window.ecAdLead('portal ' + (s.type || '')); toast(j.existing ? 'This vehicle already has a file. Here it is.' : CLAIM_T(s.type) ? 'Your claim is set up.' : 'Your appraisal is set up.'); claim(j.fileId);
