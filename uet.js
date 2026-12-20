@@ -4,7 +4,7 @@
   var UET_ID = '343288781';
   window.uetq = window.uetq || [];
   window.ecAdLead = function (what) { try { window.uetq.push('event', 'submit_lead_form', { event_category: 'lead', event_label: what || 'portal', revenue_value: 5, currency: 'USD' }); } catch (e) {} };
-  window.ecAdPurchase = function (id, value, item) { try { window.uetq.push('event', 'purchase', { revenue_value: value, currency: 'USD', event_label: item || 'portal' }); } catch (e) {} };
+  window.ecAdPurchase = function (id, value, item) { try { window.uetq.push('event', 'purchase', { revenue_value: value, currency: 'USD', event_label: item || 'portal', event_id: String(id || '') }); } catch (e) {} };
   window.addEventListener('load', function () {
     setTimeout(function () {
       (function (w, d, t, r, u) { var f, n, i; w[u] = w[u] || [], f = function () { var o = { ti: UET_ID, enableAutoSpaTracking: true }; o.q = w[u], w[u] = new UET(o), w[u].push('pageLoad'); },

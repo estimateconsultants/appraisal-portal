@@ -36,6 +36,16 @@ const app = $('app');
 const Q = new URLSearchParams(location.search);
 // Where this visitor first came from (kept 30 days on this device): the site that sent them, an ad click, a campaign tag.
 // Sent with the claim setup so the office can see which channels bring clients. Nothing personal is kept.
+// The Microsoft ad click id (kept 90 days on this device, Microsoft's own window; not personal data): sent with the claim
+// setup so a fee paid later on the file is reported for the ad that brought the client (Dec 20 2026).
+const CLK = (() => {
+  try {
+    const k = 'ec_msclkid', m = /^[\w-]{8,64}$/.test(Q.get('msclkid') || '') ? Q.get('msclkid') : '';
+    if (m) { localStorage.setItem(k, JSON.stringify({ id: m, t: Date.now() })); return m; }
+    const o = JSON.parse(localStorage.getItem(k) || 'null');
+    return o && o.id && Date.now() - o.t < 90 * 864e5 ? o.id : '';
+  } catch (e) { return ''; }
+})();
 const FIRST = (() => {
   try {
     const k = 'ec_first', old = JSON.parse(localStorage.getItem(k) || 'null');
@@ -650,7 +660,7 @@ function renderSetup() {
       busy(b, true); const keep = app.innerHTML; const pg = setupProgress();
       try {
         if (!ckAll()) { busy(b, false); pg.stop(); return; }
-        const j = await call('p2_setup', Object.assign({ setup: { type: s.type, zip: s.zip, answers: s.a, vehicle: s.vehicle, vr: s.vr || '', expect: s.expect && s.expect.value ? { offer: s.expect.offer, value: s.expect.value, id: s.expect.id || '' } : s.expect && s.expect.none ? { none: true } : null, accState: DVT[s.type] ? accState().code : '', inv: s.inv || '', found: $('fnd') ? $('fnd').value : (s.found || ''), first: FIRST } },
+        const j = await call('p2_setup', Object.assign({ setup: { type: s.type, zip: s.zip, answers: s.a, vehicle: s.vehicle, vr: s.vr || '', expect: s.expect && s.expect.value ? { offer: s.expect.offer, value: s.expect.value, id: s.expect.id || '' } : s.expect && s.expect.none ? { none: true } : null, accState: DVT[s.type] ? accState().code : '', inv: s.inv || '', found: $('fnd') ? $('fnd').value : (s.found || ''), first: FIRST }, msclkid: CLK },
           ck ? { checks: { version: ckList ? ckList.version : '', ids: ck.ticked.slice() } } : {}));
         if (!j.ok) { pg.stop(); if (j.reason === 'qualify') return stopScreen(j.why); if (j.reason === 'checklist' && ck) { s.ck = { key: ckKey, list: j.checklist || null, ticked: [] }; CK_HERE.add(s.ck); } renderSetup(); toast(j.message || 'Couldn’t save your claim. Try again.'); return; }
         await pg.done(); S.files = j.files || S.files; S.setup = null; setupSave.del(); S.justSetUp = true; snap.save(); if (!j.existing && window.ecAdLead) window.ecAdLead('portal ' + (s.type || '')); toast(j.existing ? 'This vehicle already has a file. Here it is.' : CLAIM_T(s.type) ? 'Your claim is set up.' : 'Your appraisal is set up.'); claim(j.fileId);
@@ -1683,7 +1693,7 @@ async function paidBack(fileId, invId, sid) {
   try { const j = await call('p2_pay_check', { fileId, invId, s: sid }); history.replaceState(null, '', location.pathname + '#' + fileId);
     if (j.files) { S.files = j.files; snap.save(); } else { const m = await call('p2_me'); if (m.ok) { S.account = m.account; S.files = m.files || []; snap.save(); } }
     // A confirmed payment is counted once for the ad report (the address is cleaned above, so a refresh doesn't count it again).
-    if (j.paid && window.ecAdPurchase) { try { const f0 = (S.files || []).find((f) => f.fileId === fileId), iv = f0 && (f0.invoices || []).find((x) => String(x.id) === String(invId)); const amt = Math.round(Number(iv && iv.cents) || 0) / 100; if (amt > 0) window.ecAdPurchase(invId, amt, 'portal'); } catch (e) {} }
+    if (j.paid && window.ecAdPurchase) { try { const f0 = (S.files || []).find((f) => f.fileId === fileId), iv = f0 && (f0.invoices || []).find((x) => String(x.id) === String(invId)); const amt = Math.round(Number(iv && iv.cents) || 0) / 100; if (amt > 0) window.ecAdPurchase('P_' + fileId + '_' + invId, amt, 'portal'); } catch (e) {} }
     $('meBtn').hidden = false; claim(fileId); const f1 = (S.files || []).find((f) => f.fileId === fileId), hasDocs = !!(f1 && (f1.docs || f1.shared || []).length);
     toast(j.paid ? (hasDocs ? 'Payment received. Thank you. Your documents are below and in your email.' : 'Payment received. Thank you. Your receipt is under Payments.') : 'We’re still confirming your payment. It will show here shortly.', 6000);
   } catch (e) { history.replaceState(null, '', location.pathname + '#' + fileId); afterSignIn(); toast('We’re still confirming your payment. It will show here shortly.', 6000); }
