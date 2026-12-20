@@ -129,7 +129,8 @@
   "IRS vehicle donation appraisal",
   "Appraisal",
   "RV or camper appraisal",
-  "Classic or exotic appraisal"
+  "Custom build appraisal",
+  "Exotic car appraisal"
  ],
  "pay.js invoice names": [
   "Diminished value, self-service",

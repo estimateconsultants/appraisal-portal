@@ -7,7 +7,7 @@ const STATES = {"AL":{"n":"Alabama","dl":6,"um":"none"},"AK":{"n":"Alaska","dl":
 const ZIPR = [[5,5,'NY'],[10,27,'MA'],[28,29,'RI'],[30,38,'NH'],[39,49,'ME'],[50,54,'VT'],[55,55,'MA'],[56,59,'VT'],[60,69,'CT'],[70,89,'NJ'],[100,149,'NY'],[150,196,'PA'],[197,199,'DE'],[200,200,'DC'],[201,201,'VA'],[202,205,'DC'],[206,219,'MD'],[220,246,'VA'],[247,268,'WV'],[270,289,'NC'],[290,299,'SC'],[300,319,'GA'],[320,349,'FL'],[350,369,'AL'],[370,385,'TN'],[386,397,'MS'],[398,399,'GA'],[400,427,'KY'],[430,459,'OH'],[460,479,'IN'],[480,499,'MI'],[500,528,'IA'],[530,549,'WI'],[550,567,'MN'],[569,569,'DC'],[570,577,'SD'],[580,588,'ND'],[590,599,'MT'],[600,629,'IL'],[630,658,'MO'],[660,679,'KS'],[680,693,'NE'],[700,714,'LA'],[716,729,'AR'],[730,732,'OK'],[733,733,'TX'],[734,749,'OK'],[750,799,'TX'],[800,816,'CO'],[820,831,'WY'],[832,838,'ID'],[840,847,'UT'],[850,865,'AZ'],[870,884,'NM'],[885,885,'TX'],[889,898,'NV'],[900,961,'CA'],[967,968,'HI'],[970,979,'OR'],[980,994,'WA'],[995,999,'AK']];
 // [code, name, one-line description, after an accident?]
 const TYPES = [['dv','Diminished value','The value your car lost after an accident someone else caused',1],['ncdv','North Carolina diminished value','For a North Carolina accident another driver caused, when their insurer’s offer is far below our value',1],['tl','Total loss','The insurer’s total loss offer looks too low',1],
-  ['estate','Estate or probate','A vehicle’s value for an estate'],['divorce','Divorce','A vehicle’s value for a settlement'],['bank','Bank or lender','Value for a loan or collateral'],['irs','IRS donation','Value for a donated vehicle'],['classic','Classic or exotic','Collector, exotic and custom vehicles'],['equip','Heavy equipment','Construction and farm equipment'],['rv','RV or camper','Motorhomes, campers and trailers']];
+  ['estate','Estate or probate','A vehicle’s value for an estate'],['divorce','Divorce','A vehicle’s value for a settlement'],['bank','Bank or lender','Value for a loan or collateral'],['irs','IRS donation','Value for a donated vehicle'],['classic','Classic','Classic and collector vehicles'],['custom','Custom build','Restomods and custom-built vehicles'],['exotic','Exotic','Exotic and high-end sports cars'],['equip','Heavy equipment','Construction and farm equipment'],['rv','RV or camper','Motorhomes, campers and trailers']];
 const DVT = { dv: 1, dvself: 1, ncdv: 1 };
 // A diminished value pick with the accident in North Carolina is the North Carolina appraisal ($299 at signing from Dec 20 2026): the server
 // creates the file that way, so the portal shows it with the same name, price and notes as the "North Carolina appraisal"
@@ -19,7 +19,7 @@ function shownType(s) { const a = accState(); return s.type === 'ncdv' || (DVT[s
 const SIGNS = { tl: 1, ncdv: 1 };
 // Classics built before 1981, heavy equipment and trailers may give a serial number (5 to 17 letters and digits)
 // instead of a 17-character VIN (Kevin, Dec 5 2026). Every other type needs the 17-character VIN.
-const SERIAL_OK = { classic: 1, equip: 1, rv: 1 };
+const SERIAL_OK = { classic: 1, custom: 1, equip: 1, rv: 1 };
 // When the state rules were last checked (set once the server's table loads). Declared up here: a saved claim setup can
 // reopen on its last screen before the rest of this file has run.
 let RULES_CHECKED = '';
@@ -418,12 +418,12 @@ const STOP = {
   // (Kevin, Dec 17 2026: "For diminished value the repairs need to be finished"; "they cannot start with it unfinished")
   repair: () => ['The repairs need to be finished first', 'Diminished value is measured after the repairs are finished. Come back when the repair is complete and you have the final repair bill.', false],
   prior: () => ['An earlier structural accident', 'Our diminished value appraisals are for vehicles with no earlier structural damage. We verify the accident history on every claim.', false],
-  exotic: () => ['An exotic or collector vehicle', 'Exotic and collector vehicles sell in a market of their own, so our diminished value appraisal isn’t the right fit. Our Classic or exotic appraisal values these vehicles.', false]
+  exotic: () => ['An exotic or collector vehicle', 'Exotic and collector vehicles sell in a market of their own, so our diminished value appraisal isn’t the right fit. Our classic and exotic car appraisals value these vehicles.', false]
 };
 // What they can do instead, for each reason a claim doesn't qualify: [label, action].
 const ALT = {
   noCert: [], noDV: [], ncOnly: [['Choose diminished value instead', () => { S.setup.type = 'dv'; S.setup.labels = { type: 'Diminished value' }; S.setup.i = 1; S.setup.dir = ''; renderSetup(); }]],
-  exotic: [['Start a Classic or exotic appraisal', () => startSetup('classic', { vin: S.setup.vehicle.vin, miles: S.setup.vehicle.mileage, vehicle: S.setup.vehicle.desc, zip: S.setup.zip })]],
+  exotic: [['Start an exotic car appraisal', () => startSetup('exotic', { vin: S.setup.vehicle.vin, miles: S.setup.vehicle.mileage, vehicle: S.setup.vehicle.desc, zip: S.setup.zip })]],
   partly: [['See our other appraisals', () => startSetup('')]], me: [['See our other appraisals', () => startSetup('')]], open: [['See our other appraisals', () => startSetup('')]],
   late: [['See our other appraisals', () => startSetup('')]], age: [['See our other appraisals', () => startSetup('')]], miles: [['See our other appraisals', () => startSetup('')]], prior: [['See our other appraisals', () => startSetup('')]], repair: []
 };
@@ -522,7 +522,7 @@ function renderSetup() {
     app.querySelectorAll('.opt').forEach((b) => { b.onclick = () => answer(q.id, b.dataset.v, b.querySelector('.bd').textContent); });
   } else if (q.id === 'vehicle') {
     const v = s.vehicle, ser = !!SERIAL_OK[s.type];
-    const serHint = s.type === 'classic' ? '(17 characters, or the serial number on vehicles built before 1981)' : s.type === 'equip' ? '(on the frame or the serial number plate)' : '(on the registration, title or frame plate)';
+    const serHint = s.type === 'classic' || s.type === 'custom' ? '(17 characters, or the serial number on vehicles built before 1981)' : s.type === 'equip' ? '(on the frame or the serial number plate)' : '(on the registration, title or frame plate)';
     if (v.year && v.mileage && s.dir !== 'rev' && !s.vehShown) { s.vehShown = 1; const why = vehicleStop(); if (why) return stopScreen(why); s.i++; return renderSetup(); }
     wrap(`<h1 class="h">Your vehicle</h1><p class="lead">${ser ? 'A 17-character VIN tells us the year, make and model. With a serial number, enter them below.' : 'The VIN tells us the year, make and model.'}</p>
     <form id="f" class="mt stack" novalidate>
@@ -682,8 +682,8 @@ function priceHtml(type, credit) {
   // (Kevin, Dec 15 2026, 8:59 PM: upload first, see the values, and "we won't mention the signing until it's time": the price
   //  is shown in full, as what it costs if they go ahead after seeing their values)
   const due = SIGNS[type] ? 'If you go ahead after seeing your values' : 'Due when your appraisal is ready';
-  // A classic or exotic appraisal is $499 (Kevin, Dec 19 2026), like an RV; heavy equipment $399.
-  const P = { ncdv: [['If you go ahead after seeing your values', '$299']], rv: [[due, '$499']], equip: [[due, '$399']], classic: [[due, '$499']] }[type] || [[due, '$299']];
+  // A classic is $299; a custom build or an exotic $499, like an RV; heavy equipment $399 (Kevin, Dec 20 2026).
+  const P = { ncdv: [['If you go ahead after seeing your values', '$299']], rv: [[due, '$499']], equip: [[due, '$399']], custom: [[due, '$499']], exotic: [[due, '$499']] }[type] || [[due, '$299']];
   const note = type === 'ncdv' ? 'Nothing more is due at the award, whatever the amount.' : '';
   return `<h2 class="h2 mt">Your price</h2><dl class="list sum price">${P.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${note ? `<p class="meta" style="margin-top:8px">${esc(note)}</p>` : ''}${credit ? '<p class="meta ok" style="margin-top:6px">Your MarketTrue Valuation Report price is credited toward this.</p>' : ''}<p class="meta" style="margin-top:6px">${SIGNS[type] ? 'Nothing is due now. You’ll see your values on your claim page first.' : 'You’ll pay securely on your claim page.'}</p>`;
 }
@@ -1785,7 +1785,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '107';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '108';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
