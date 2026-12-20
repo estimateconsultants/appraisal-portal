@@ -59,10 +59,10 @@ const FOUND = [['', 'Choose one (optional)'], ['google', 'Google search'], ['bin
 const ARROW = '<span class="ar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
 const CHEV = '<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
-const TICK = '<svg class="tk" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7fd69a" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+const TICK = '<svg class="tk" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f7a4d" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 const PLUS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const CAM = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
-const CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#121012" stroke-width="3.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+const CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 
 // ---------- storage (works even when the browser blocks it) ----------
 const store = { get(k) { try { return localStorage.getItem(k) || sessionStorage.getItem(k); } catch (e) { return null; } },
@@ -74,7 +74,7 @@ let S = { token: store.get('ec_tok'), account: null, files: [], email: '', setup
 const snap = { save() { if (S.token && !VIEW) store.set('ec_snap', JSON.stringify({ a: S.account, f: S.files }), (() => { try { return !!localStorage.getItem('ec_tok'); } catch (e) { return false; } })()); },
   load() { try { const o = JSON.parse(store.get('ec_snap') || 'null'); if (o && o.a) { S.account = o.a; S.files = o.f || []; return true; } } catch (e) {} return false; } };
 // Full-screen loader (the MarketTrue gauge) for the few steps that wait on the server.
-function loading(msg) { app.innerHTML = '<div class="loadr"><svg width="88" height="88" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 44a22 22 0 0 1 44 0" fill="none" stroke="#332c2f" stroke-width="6" stroke-linecap="round"/><path class="arc" d="M10 44a22 22 0 0 1 44 0" fill="none" stroke="#3ddc84" stroke-width="6" stroke-linecap="round"/><path class="ndl" d="M32 40 32 20" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="40" r="5" fill="#fff"/></svg><p>' + esc(msg || 'Loading') + '</p></div>'; }
+function loading(msg) { app.innerHTML = '<div class="loadr"><svg width="88" height="88" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 44a22 22 0 0 1 44 0" fill="none" stroke="#dde4dc" stroke-width="6" stroke-linecap="round"/><path class="arc" d="M10 44a22 22 0 0 1 44 0" fill="none" stroke="#2fa865" stroke-width="6" stroke-linecap="round"/><path class="ndl" d="M32 40 32 20" stroke="#18201b" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="40" r="5" fill="#18201b"/></svg><p>' + esc(msg || 'Loading') + '</p></div>'; }
 
 // ---------- server ----------
 const VIEW = (Q.get('view') || '').replace(/[^a-f0-9]/g, '');
@@ -265,7 +265,7 @@ async function googleDone(resp) {
 }
 function codeStep() {
   view(`<div class="swipe top-gap" style="padding-top:56px"><h1 class="h">Check your email</h1>
-  <p class="lead">Enter the 6-digit code we sent to <b style="color:#fff;font-weight:600">${esc(S.email)}</b>, or tap the sign-in button in that email. It can take a minute to arrive.</p>
+  <p class="lead">Enter the 6-digit code we sent to <b style="color:var(--text);font-weight:600">${esc(S.email)}</b>, or tap the sign-in button in that email. It can take a minute to arrive.</p>
   <form id="f" class="mt" novalidate><div class="code" id="cd">${[0,1,2,3,4,5].map((i) => `<input inputmode="numeric" autocomplete="${i ? 'off' : 'one-time-code'}" maxlength="${i ? 1 : 6}" aria-label="Digit ${i + 1}"${i ? '' : ' autofocus'}>`).join('')}</div>
   <label class="check mt-s"><input type="checkbox" id="rm" checked>Keep me signed in on this device for 30 days</label>
   <p class="err" id="er"></p>
@@ -337,7 +337,7 @@ function settleRange(offer, value) {
   return { low: r(offer + 0.35 * gap), high: r(offer + 0.58 * gap) };
 }
 const MT_EMBED = 'https://www.estimateconsultants.com/embed/markettrue.html';
-const MT_MARK = '<span class="mtm"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mtgx" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff4f2e"/><stop offset=".5" stop-color="#d9b56a"/><stop offset="1" stop-color="#3ddc84"/></linearGradient></defs><circle cx="32" cy="32" r="29" fill="#151213" stroke="rgba(255,255,255,.16)" stroke-width="1.5"/><path d="M13 42a21 21 0 1 1 38 0" fill="none" stroke="url(#mtgx)" stroke-width="6" stroke-linecap="round"/><path d="M32 38L45 22" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="38" r="4.5" fill="#3ddc84"/></svg><span class="mtw" role="img" aria-label="MarketTrue Market Value"><span><b>Market</b><i>True</i></span><small>Market Value</small></span></span>';
+const MT_MARK = '<span class="mtm"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mtgx" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff4f2e"/><stop offset=".5" stop-color="#d9b56a"/><stop offset="1" stop-color="#2fa865"/></linearGradient></defs><circle cx="32" cy="32" r="29" fill="#fff" stroke="#d6ddd5" stroke-width="1.5"/><path d="M13 42a21 21 0 1 1 38 0" fill="none" stroke="url(#mtgx)" stroke-width="6" stroke-linecap="round"/><path d="M32 38L45 22" stroke="#18201b" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="38" r="4.5" fill="#18201b"/></svg><span class="mtw" role="img" aria-label="MarketTrue Market Value"><span><b>Market</b><i>True</i></span><small>Market Value</small></span></span>';
 function expectHtml(x) {
   const rg = settleRange(x.offer, x.value), gap = x.value - x.offer;
   return `<div class="exp">
@@ -840,7 +840,7 @@ function roadHtml(f) {
   const label = all ? 'All done' : esc(steps[at].name), sub = all ? 'Every step is finished.' : 'Step ' + (at + 1) + ' of ' + n + (steps[at].note ? ': ' + esc(steps[at].note) : '') + (steps[at].date ? ', ' + esc(steps[at].date) : '');
   return `<section class="road" id="road" aria-label="Progress: ${all ? 'all steps done' : 'step ' + (at + 1) + ' of ' + n + ', ' + label}">
   <svg class="roadsvg" viewBox="0 0 400 104" role="img" aria-hidden="true"><defs>
-    <linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="#fff6d8" stop-opacity=".85"/><stop offset=".55" stop-color="#fff1c4" stop-opacity=".28"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></linearGradient>
+    <linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="#f6c945" stop-opacity=".55"/><stop offset=".55" stop-color="#f6c945" stop-opacity=".18"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></linearGradient>
     <radialGradient id="glow"><stop offset="0" stop-color="#fff3c9" stop-opacity=".7"/><stop offset="1" stop-color="#fff3c9" stop-opacity="0"/></radialGradient></defs>
     <rect x="0" y="58" width="400" height="30" rx="3" class="asph"/>
     <line x1="0" y1="73" x2="400" y2="73" class="lane"/>
@@ -1203,9 +1203,9 @@ function setupHero(s) {
 function setupProgress() {
   const steps = [[0, 'Checking your details'], [10, 'Creating your claim file'], [30, 'Preparing your agreement'], [55, 'Setting up your payment'], [75, 'Getting your checklist ready'], [90, 'Almost done']];
   app.innerHTML = `<div class="loadr setupg" id="sg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Setting up your claim">
-    <svg width="200" height="130" viewBox="0 0 64 42" aria-hidden="true"><path d="M8 38a24 24 0 0 1 48 0" fill="none" stroke="#25302b" stroke-width="5" stroke-linecap="round"/>
-    <path id="sgA" d="M8 38a24 24 0 0 1 48 0" fill="none" stroke="#7fd69a" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
-    <g id="sgN" style="transform-origin:32px 38px;transform:rotate(-90deg)"><path d="M32 38 32 19" stroke="#eef2ef" stroke-width="2.6" stroke-linecap="round"/></g><circle cx="32" cy="38" r="3.6" fill="#eef2ef"/></svg>
+    <svg width="200" height="130" viewBox="0 0 64 42" aria-hidden="true"><path d="M8 38a24 24 0 0 1 48 0" fill="none" stroke="#dde4dc" stroke-width="5" stroke-linecap="round"/>
+    <path id="sgA" d="M8 38a24 24 0 0 1 48 0" fill="none" stroke="#2fa865" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+    <g id="sgN" style="transform-origin:32px 38px;transform:rotate(-90deg)"><path d="M32 38 32 19" stroke="#18201b" stroke-width="2.6" stroke-linecap="round"/></g><circle cx="32" cy="38" r="3.6" fill="#18201b"/></svg>
     <div class="pct"><b id="sgP">0</b><span>%</span></div><p id="sgT">${esc(steps[0][1])}</p></div>`;
   let p = 0, fin = false, raf = 0, last = '', t0 = performance.now(), tf = 0, pf = 0, resolveDone = null;
   const draw = (v) => { const a = $('sgA'), n = $('sgN'), b = $('sgP'), t = $('sgT'), g = $('sg'); if (!a) return;
@@ -1281,7 +1281,7 @@ function photoTool(f, id, needId) {
       m.innerHTML = bar(done) + `<p class="meta shothint">${done === keys.length ? 'All photos received. Thank you.' : 'Tap a photo to take it. Daylight, level ground, the whole vehicle in frame, and no people in the photos.'}</p>
       <div class="shots">${keys.map((k) => { const s = SHOTS[k], st = local[k] || (shotDone(x, k) ? 'ok' : '');
         const pic = local['t_' + k] ? `<img src="${local['t_' + k]}" alt="">` : s[1] ? `<img class="ex" src="/guide/${s[1]}.webp" alt="" loading="lazy"><em>Example</em>` : `<span class="nopic"><svg viewBox="0 0 64 44" width="56" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${SHOT_ICON.close}</svg></span>`;
-        return `<button class="shot ${st}" type="button" data-go="${k}"><span class="pic">${pic}${st === 'ok' ? '<span class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0d1a12" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></span>' : st === 'up' ? '<span class="si up"><span class="sp"></span></span>' : ''}</span>
+        return `<button class="shot ${st}" type="button" data-go="${k}"><span class="pic">${pic}${st === 'ok' ? '<span class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#ffffff" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></span>' : st === 'up' ? '<span class="si up"><span class="sp"></span></span>' : ''}</span>
           <span class="sn">${esc(s[0])}</span><span class="sd">${st === 'warn' ? esc(local['w_' + k]) + ' Tap to retake.' : esc(s[2])}</span></button>`; }).join('')}</div>
       <div class="shotfoot stack"><button class="btn red" type="button" id="shd">Done</button><label class="btn ghost" for="shlib">Choose several photos at once</label><input type="file" id="shlib" accept="image/*" multiple hidden>
       <button class="link mt-s" type="button" id="shkind">${isBike(f) ? 'Not a motorcycle? Show the car photo list' : 'Is it a motorcycle? Show the motorcycle photo list'}</button></div>`;
