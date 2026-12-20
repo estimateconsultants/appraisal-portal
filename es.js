@@ -249,7 +249,7 @@
     "The $199 isn’t charged if the insurer’s offer doesn’t reach $498.": "No se cobran los $199 si la oferta de la aseguradora no llega a $498.",
     "The second $199 is due when the award is signed, whatever the amount.": "Los segundos $199 se pagan cuando se firme el laudo, sea cual sea el monto.",
     "Nothing more is due at the award, whatever the amount.": "No se paga nada más con el laudo, sea cual sea el monto.",
-    "For a North Carolina accident another driver caused, when their insurer’s offer is far below our value": "Para un accidente en Carolina del Norte causado por otro conductor, cuando la oferta de su aseguradora está muy por debajo de nuestro valor",
+    "For a North Carolina accident another driver caused, when their insurer’s offer is far below our value": "Para un accidente en Carolina del Norte causado por otro conductor, cuando la oferta de la aseguradora de ese conductor está muy por debajo de nuestro valor",
     "Your MarketTrue Valuation Report price is credited toward this.": "El precio de su Informe de Valoración MarketTrue se acredita a esto.",
     "You’ll sign the agreement and pay securely on your claim page.": "Firmará el acuerdo y pagará de forma segura en la página de su reclamo.",
     "You’ll pay securely on your claim page.": "Pagará de forma segura en la página de su reclamo.",
