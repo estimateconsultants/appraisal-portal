@@ -128,7 +128,9 @@
   "Bank & collateral appraisal",
   "IRS vehicle donation appraisal",
   "Appraisal",
-  "RV or camper appraisal"
+  "RV or camper appraisal",
+  "Custom build appraisal",
+  "Exotic car appraisal"
  ],
  "pay.js invoice names": [
   "Diminished value, self-service",
