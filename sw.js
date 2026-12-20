@@ -1,12 +1,12 @@
-const CACHE_NAME = 'ec-appraisal-portal-v72';
+const CACHE_NAME = 'ec-appraisal-portal-v73';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/manifest.json',
   '/logo.png',
-  '/es.js?v=59',
-  '/app.js?v=108',
-  '/app.css?v=29'
+  '/es.js?v=60',
+  '/app.js?v=109',
+  '/app.css?v=30'
 ];
 
 self.addEventListener('install', (event) => {

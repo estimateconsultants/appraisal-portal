@@ -6,6 +6,8 @@
   "That code isn’t right. Check it and try again.",
   "That code has expired. Send a new code.",
   "Too many tries. Send a new code.",
+  "Sign-in with Google is not available right now. Enter your email and we’ll send you a sign-in code.",
+  "Google could not confirm the sign-in. Try again, or enter your email and we’ll send you a sign-in code.",
   "This link has expired. Enter your email and we’ll send you a sign-in code.",
   "That sign-in link expired. Please send a new code.",
   "Please sign in again.",
@@ -44,6 +46,7 @@
   "There’s nothing to approve on this claim right now.",
   "We already have your approval. To change it, email customerservice@estimateconsultants.com.",
   "That option isn’t available on this claim.",
+  "We couldn’t open the Valuation Report just now. Try again in a minute, or email customerservice@estimateconsultants.com.",
   "Add a sentence or two first.",
   "We have your earlier notes. We’ll email you as soon as they’re sorted out.",
   "Couldn’t save it.",
@@ -129,8 +132,24 @@
   "IRS vehicle donation appraisal",
   "Appraisal",
   "RV or camper appraisal",
+  "Heavy equipment appraisal",
   "Custom build appraisal",
   "Exotic car appraisal"
+ ],
+ "portal-needs.js typed": [
+  "Insurance company",
+  "The company handling the claim, as on its letters or emails.",
+  "Enter the insurance company",
+  "Claim number",
+  "It is on the insurance company’s letters or emails.",
+  "Enter the claim number"
+ ],
+ "portal.js step names": [
+  "Your details",
+  "See your values",
+  "Agreement signed",
+  "Documents received",
+  "Received"
  ],
  "pay.js invoice names": [
   "Diminished value, self-service",
@@ -158,7 +177,13 @@
   "Other appraisal",
   "Other appraisal - 2021 Toyota Camry",
   "RV or camper",
-  "RV or camper - 2021 Toyota Camry"
+  "RV or camper - 2021 Toyota Camry",
+  "Heavy equipment",
+  "Heavy equipment - 2021 Toyota Camry",
+  "Custom build",
+  "Custom build - 2021 Toyota Camry",
+  "Exotic",
+  "Exotic - 2021 Toyota Camry"
  ],
  "checklist.js defaults": [
   "Another driver caused the accident and has been found at fault.",
@@ -177,7 +202,10 @@
   "The appraisal is for a lender, and I’ve checked what my lender requires, since each lender sets its own rules.",
   "The appraisal is for a vehicle I’m donating, and it will be done no more than 60 days before the donation.",
   "The appraisal is for a motorhome, travel trailer, fifth wheel or camper.",
-  "The appraisal is for a classic, collector, exotic or custom vehicle, or for heavy equipment.",
+  "The appraisal is for heavy equipment: construction or farm equipment, a trailer, a commercial truck, a forklift or a lift.",
+  "The appraisal is for a custom-built or heavily modified vehicle.",
+  "The appraisal is for an exotic car.",
+  "The appraisal is for a classic, collector, exotic or custom vehicle.",
   "General information, not legal advice.",
   "General information, not tax advice."
  ],
@@ -199,20 +227,11 @@
  "portal.js chosen appraisal": [
   "Pay on our secure card page to finish. Your documents are emailed to you once they are ready.",
   "Thank you. Your documents are below and in your email.",
-  "Thank you. Our appraiser is reviewing and certifying your appraisal. We’ll email it to you, usually within 2-3 business days.",
+  "Thank you. Our appraiser is reviewing and certifying your appraisal. We’ll email it to you within 2 business days (most the same day).",
   "Thank you. We’re preparing your documents and will email them to you shortly.",
   "That option isn’t available on this claim.",
   "Thank you. The $179.00 you have paid counts toward the certified appraisal: $120.00 is still due.",
   "Thank you. The $179.00 you have paid counts toward the certified appraisal: we will send a payment request for $120.00.",
   "Thank you. The $299.00 you have paid counts toward the certified appraisal."
- ],
- "acvoptions.js": [
-  "Valuation Report, $99: our appraisal of your vehicle with the comparable listings it is based on. Not certified and not signed.",
-  "Get the Valuation Report - $99",
-  "We have your choice. Once it is paid, we email your Valuation Report.",
-  "Certified Appraisal, $299: the same appraisal with the comparable listings, signed and certified by our appraiser. For when someone needs a signed, certified value.",
-  "Get the Certified Appraisal - $299",
-  "We have your choice. Once it is paid, we email your certified appraisal.",
-  "The $99 counts toward the certified appraisal: $200 more if you move up."
  ]
 }

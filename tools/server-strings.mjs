@@ -27,6 +27,12 @@ const { NEED_CATALOG, defaultNeeds } = await import(pathToFileURL(lib('portal-ne
 const { PORTAL, TYPES } = await import(pathToFileURL(lib('types.js')).href);
 add('portal-needs.js', [...Object.values(NEED_CATALOG), ...Object.keys(PORTAL).flatMap((t) => defaultNeeds(t).flatMap((n) => [n.name, n.note]))]);
 add('types.js PORTAL', Object.values(PORTAL).flatMap((p) => [p.text, ...p.steps.map((s) => s[0])]));
+// the claim details typed on the claim page (portal-needs.js DETAIL_TYPED: label, hint, ask) and the fixed step names in
+// clientSteps ('Your details', 'See your values' and the done names) (audit Dec 20 2026: these were shown in English)
+const needsMod = await import(pathToFileURL(lib('portal-needs.js')).href);
+if (needsMod.DETAIL_TYPED) add('portal-needs.js typed', Object.values(needsMod.DETAIL_TYPED).flatMap((w) => [w.label, w.hint, w.ask]));
+add('portal.js step names', [...src.matchAll(/\{ name: '((?:[^'\\]|\\.)*)', stage:/g)].map((m) => m[1]).concat([...src.matchAll(/\? 'See your values'/g)].map(() => 'See your values'),
+  ...[...(src.match(/const DONE = \{([^}]*)\}/) || ['', ''])[1].matchAll(/: '([^']*)'/g)].map((m) => m[1])));
 // invoice names: the type's label, alone and with a vehicle (lib/pay.js payDesc)
 const labels = Object.values(TYPES || {}).map((t) => t.label).filter(Boolean);
 add('pay.js invoice names', labels.flatMap((l) => [l, `${l} - 2021 Toyota Camry`]));
@@ -43,7 +49,7 @@ if (fs.existsSync(dvo)) {
   const sets = [dvOptions({ state: 'SC', typeId: 'dv_self' }), dvOptions({ state: 'MA', typeId: 'dv_self' }), dvOptions({ state: 'NC', typeId: 'dv_self' }), dvOptions({ state: 'NE', typeId: 'dv_self' })];
   add('dv-options.js', sets.flatMap((o) => [...(o.options || []).flatMap((x) => [x.text, x.button, x.next]), ...(o.lines || []), o.line || '']).concat([NEXT.report(), NEXT.cert()]));
   const own = [...src.matchAll(/next: (?:went \? )?'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);
-  const ownTpl = [...src.matchAll(/`(Thank you\. [^`]*)`/g)].map((m) => m[1].replace(/\$\{turnaroundFor\([^}]*\)\}/g, '2-3 business days').replace(/\$\{usdText\(paidCents\)\}/g, '$179.00').replace(/\$\{[^}]*\}/g, ''));
+  const ownTpl = [...src.matchAll(/`(Thank you\. [^`]*)`/g)].map((m) => m[1].replace(/\$\{turnaroundFor\([^}]*\)\}/g, '2-3 business days').replace(/\$\{usdText\(paidCents\)\}/g, '$179.00').replace(/\$\{TURNAROUND\}/g, '2 business days (most the same day)').replace(/\$\{[^}]*\}/g, ''));
   add('portal.js chosen appraisal', [...own, ...ownTpl.filter((x) => !x.includes('${')), 'Thank you. We’re preparing your documents and will email them to you shortly.', 'That option isn’t available on this claim.', 'Thank you. The $179.00 you have paid counts toward the certified appraisal: $120.00 is still due.', 'Thank you. The $179.00 you have paid counts toward the certified appraisal: we will send a payment request for $120.00.', 'Thank you. The $299.00 you have paid counts toward the certified appraisal.']);
 }
 const file = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'tests', 'server-strings.json');

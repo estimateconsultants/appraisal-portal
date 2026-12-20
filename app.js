@@ -806,7 +806,7 @@ function nextAction(f) {
   if (SENT[f.fileId] && f.kind !== 'tl') return { state, t: 'We have it', d: 'We’ll email you when your appraisal is ready: most the same day, always within 2 business days of when we have everything.' };
   return { state, t: cur ? String(cur.note || cur.name).replace(/\.$/, '') : 'We’re working on it', d: 'Nothing needed from you right now. We’ll email you when there’s something new.' };
 }
-const money = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const money = (n) => { const x = Number(n); return '$' + x.toLocaleString('en-US', Math.round(x * 100) % 100 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 }); };   // $44,459.70, never $44,459.7
 // The estimated appraisal clause settlement, drawn simply (the same figures and order as the delivery email: the settlement
 // first, then the values it sits between). Diminished value amounts have their own labels and note.
 function proceedFigs(g) {
@@ -930,7 +930,8 @@ function claim(id) {
   const sug = (k) => { const t = f.typedSuggest; const v = t && t[k]; return v == null || v === '' ? '' : String(v); };
   // "No odometer / not known" (with a reason) only where the office offers it: a classic, a trailer, an RV or camper.
   const noOdo = (k) => (k === 'mileage' && f.typedWords && f.typedWords.noOdometer ? `<span class="d"><button class="link" type="button" data-noodo="1">No odometer / not known</button></span><span class="tyin noodo" hidden><input class="in" id="ty_noodo" maxlength="200" autocomplete="off" placeholder="Why there’s no mileage"><button class="upbtn" type="button" data-noodosave="1">Save</button></span>` : '');
-  const typedRow = (k) => `<div class="li tyrow" id="t_${k}"><span class="bd"><label class="nm" for="ty_${k}" style="font-weight:600">${esc(tyWords(f, k).label)} <span class="muted">${esc(tyWords(f, k).hint)}</span></label>`
+  // In the action card the hint is already the card's own line, so the row there shows just the label (no repeat).
+  const typedRow = (k, inCard) => `<div class="li tyrow" id="t_${k}"><span class="bd"><label class="nm" for="ty_${k}" style="font-weight:600">${esc(tyWords(f, k).label)}${!inCard && tyWords(f, k).hint ? ` <span class="d">${esc(tyWords(f, k).hint)}</span>` : ''}</label>`
     + `<span class="tyin"><input class="in" id="ty_${k}" ${k === 'vin' ? 'maxlength="17" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.06em"' : k === 'mileage' ? 'inputmode="numeric" autocomplete="off"' : 'maxlength="80" autocomplete="off" autocapitalize="words"'}${sug(k) ? ` value="${esc(sug(k))}"` : ''}><button class="upbtn" type="button" data-typed="${k}">Save</button></span>${noOdo(k)}${sug(k) ? `<span class="d">From ${esc(SUG_FROM[f.typedSuggest.from] || 'your documents')}. Check it, then press Save.</span>` : ''}<span class="d tyer" hidden></span></span></div>`;
   const fileRow = (x, y) => `<span class="upf${y.back ? ' back' : ''}">${y.back || x.back ? '' : TICK}<button class="link" type="button" data-view="${esc(y.k)}" ${y.k ? '' : 'disabled'}>${esc(y.name)}</button>${y.back ? '<span class="d">Sent back: ' + esc(y.back) + '</span>' : ''}${!x.done && y.k ? `<button class="link rm" type="button" data-rm="${esc(y.k)}" aria-label="Remove ${esc(y.name)}">Remove</button>` : ''}</span>`;
   // One big "Add photos or files" per item (camera or files on a phone; drop or paste on a computer).
@@ -962,7 +963,7 @@ function claim(id) {
   const letters = lettersBlock(f);
   // The card at the top: where the claim stands, the one thing to do now, and its button (an upload, a box to fill, the
   // photo guide, signing or paying) right in the card.
-  const naBtn = naNeed ? `<div class="list need mt-s">${row(naNeed)}</div>` : na.typed ? `<div class="list need mt-s">${typedRow(na.typed)}</div>`
+  const naBtn = naNeed ? `<div class="list need mt-s">${row(naNeed)}</div>` : na.typed ? `<div class="list need mt-s">${typedRow(na.typed, true)}</div>`
     : na.proceed ? `<div class="mt-s">${proceedBlock(na.proceed)}</div>`
     : na.dvo ? `<div class="mt-s">${dvoBlock(na.dvo)}</div>`
     : (na.dvoPay || na.dvoDocs || (na.dvoMore || []).length) ? `<div class="mt-s">${na.dvoDocs ? `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` : ''}${na.dvoPay ? `<button class="btn red" type="button" id="dvoPay" data-key="${esc(na.dvoPay)}">Pay now ${ARROW}</button>` : ''}${(na.dvoMore || []).length && !(na.dvoPaid > 0) ? '<p class="meta mt-s">Or choose this instead:</p>' : ''}${(na.dvoMore || []).map((x) => { const more = x.certified && na.dvoPaid > 0 ? Math.max(0, Number(x.cents) - na.dvoPaid) : 0;
@@ -972,7 +973,7 @@ function claim(id) {
   // Everything else still needed (the first one is in the card), then the rest of the page folded away.
   // (the vehicle photos count as sent once one is in, but the guide stays here until every photo is)
   const shotsLeft = (x) => isShotNeed(x) && !x.done && x.photosDone !== true && shotsFor(f, x).some((k) => !shotDone(x, k));
-  const rest = [].concat(typed.filter((k) => k !== na.typed).map(typedRow), needs.filter((x) => ((!x.done && (!(x.files || []).length || x.back)) || shotsLeft(x)) && x !== naNeed && x.id !== na.shots).map(row));
+  const rest = [].concat(typed.filter((k) => k !== na.typed).map((k) => typedRow(k)), needs.filter((x) => ((!x.done && (!(x.files || []).length || x.back)) || shotsLeft(x)) && x !== naNeed && x.id !== na.shots).map(row));
   // While the card asks to sign or pay, the items to send wait folded (they can still be sent now).
   const restHtml = !rest.length ? '' : na.btn ? `<section class="sec" id="todo"><details class="fold msec"><summary>Also needed <b class="cntb">${rest.length}</b></summary><div class="foldin"><div class="list need">${rest.join('')}</div></div></details></section>`
     : `<section class="sec" id="todo"><h2 class="h2">Also needed <span class="muted cnt2">${rest.length}</span></h2><div class="list need">${rest.join('')}</div></section>`;
@@ -1153,7 +1154,7 @@ function homePrompt(f) {
 // ---------- claim header: a photo of the same model (not their car), with the vehicle name over it ----------
 function vehParts(v) { const w = String(v || '').split(/\s+/); return { top: w.slice(0, 3).join(' '), rest: w.slice(3).join(' ').replace(/^[-\s]+/, '') }; }
 function heroHtml(f) {
-  const v = vehParts(f.vehicle);
+  const v = f.vehicleTop ? { top: f.vehicleTop, rest: f.vehicleTrim || '' } : vehParts(f.vehicle);
   return `<div class="hero" id="hero"><div class="ph" id="ph"></div>
     <svg class="arcs" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor"><path d="M40 210a160 160 0 0 1 320 0" stroke-width="1"/><path d="M80 210a120 120 0 0 1 240 0" stroke-width="1"/><path d="M120 210a80 80 0 0 1 160 0" stroke-width="1"/></g></svg>
     <div class="hcap"><p class="meta">${esc(shortType(f.type))}, file ${esc(f.fileId)}</p><h1 class="plate">${esc(v.top)}</h1>${v.rest ? `<p class="meta trim">${esc(v.rest)}</p>` : ''}</div>
@@ -1206,7 +1207,7 @@ async function carPhoto(f, fallback) {
   img.src = hit.src;
 }
 function setupHero(s) {
-  const v = vehParts(s.vehicle.desc), t = (TYPES.find((x) => x[0] === s.type) || [])[1] || '';
+  const sv = s.vehicle || {}, v = sv.make && sv.model ? { top: [sv.year, titleCase(sv.make), sv.model].filter(Boolean).join(' '), rest: sv.trim || '' } : vehParts(sv.desc), t = (TYPES.find((x) => x[0] === s.type) || [])[1] || '';
   return `<div class="hero" id="hero" style="min-height:170px;margin:0 0 18px"><div class="ph" id="ph"></div>
     <div class="hcap"><p class="meta">${esc(t)}</p><p class="plate" style="font-size:26px;line-height:1.1;margin:2px 0 0">${esc(v.top)}</p>${v.rest ? `<p class="meta trim">${esc(v.rest)}</p>` : ''}</div>
     <span class="credit" id="phc" hidden></span></div>`;
@@ -1398,7 +1399,7 @@ function askChoice(title, text, yes) {
 }
 // ---------- letters the client can fill in, print, email to themselves or save on the claim ----------
 const LT = (f) => f.letter || {};
-const fmt$ = (n) => { const v = Number(String(n || '').replace(/[^\d.]/g, '')); return v ? '$' + v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : ''; };
+const fmt$ = (n) => { const v = Number(String(n || '').replace(/[^\d.]/g, '')); return v ? '$' + v.toLocaleString('en-US', Math.round(v * 100) % 100 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 }) : ''; };
 const todayStr = () => new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const SELF = (f) => /self[- ]service/i.test(f.type || '');
 // The demand and follow-up letters and the small claims sheet need the appraisal's amount: offered once it is there.
@@ -1785,7 +1786,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '108';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '109';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
