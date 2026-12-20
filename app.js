@@ -358,7 +358,8 @@ function startSetup(type, pre) {
 const ASOF = {
   estate: ['What was the date of death?', 'We value the vehicle as of this date.', 'Date of death'],
   divorce: ['What date should the value be as of?', 'Usually the date of separation, or the date set by your agreement or the court.', 'Value as of'],
-  irs: ['When was the vehicle donated?', 'We value the vehicle as of the date you donated it.', 'Date of donation']
+  irs: ['When was the vehicle donated?', 'We value the vehicle as of the date you donated it.', 'Date of donation'],
+  bank: ['What date should the value be as of?', 'Usually today, or the date of the loan.', 'Value as of']
 };
 // The everyday appraisals whose value our tool can show before they go on (as the office's lib/portal.js acvLiveOk: a value as of
 // today or within the last 120 days; classics, equipment and RVs are always by hand).
