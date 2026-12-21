@@ -580,6 +580,11 @@
     "Saved. We’ll email you a copy.": "Guardado. Le enviaremos una copia por correo.",
     "We’ll send your appraisal and the notice to the insurer. To change this later, you’ll need to email us.": "Enviaremos su avalúo y el aviso a la aseguradora. Para cambiarlo después, tendrá que escribirnos.",
     "Yes, go ahead": "Sí, seguir adelante",
+    'Please take this photo again': 'Por favor, tome esta foto de nuevo',
+    'The odometer photo doesn’t show the odometer. Please take a photo of the mileage on the dash, with the vehicle on.': 'La foto del odómetro no muestra el odómetro. Tome una foto del millaje en el tablero, con el vehículo encendido.',
+    'The VIN photo doesn’t show the VIN. Please take a photo of the sticker in the driver door jamb, or the plate through the windshield.': 'La foto del VIN no muestra el VIN. Tome una foto de la etiqueta en el marco de la puerta del conductor, o de la placa a través del parabrisas.',
+    'We can’t read the mileage in the odometer photo. Please take it again closer, with the car on so the mileage shows.': 'No podemos leer el millaje en la foto del odómetro. Tómela de nuevo más de cerca, con el auto encendido para que se vea el millaje.',
+    'We can’t read the VIN in the VIN photo. Please take it again closer, so every character is clear.': 'No podemos leer el VIN en la foto del VIN. Tómela de nuevo más de cerca, para que cada carácter se vea claro.',
     "There’s nothing to approve on this claim right now.": "No hay nada que aprobar en este reclamo por ahora.",
     "We already have your approval. To change it, email customerservice@estimateconsultants.com.": "Ya tenemos su aprobación. Para cambiarla, escriba a customerservice@estimateconsultants.com."
   };
@@ -694,8 +699,23 @@
     [/^You don’t need the portal to work with us\. You can also call or text$/, 'No necesita el portal para trabajar con nosotros. También puede enviarnos un mensaje de texto al'],
     [/^Step (\d+) of (\d+)(.*)$/, (m, a, b, r) => 'Paso ' + a + ' de ' + b + (r ? ': ' + tr(r.replace(/^:\s*/, '')) : '')],
     [/^(.+): what to send$/, (m, t) => (X[t] || t) + ': qué enviar'],
-    [/^, or email$/, ', o escribirnos a']
+    [/^, or email$/, ', o escribirnos a'],
+    // The office's photo check asking for a photo again (office lib/photo-check.js retakeText)
+    [/^(The odometer photo|The VIN photo|The photo "[^"]+"|The photo) is too dark to read\. Please take it again with the lights on\.$/, (m, w) => PH(w) + ' está demasiado oscura para leerla. Tómela de nuevo con las luces encendidas.'],
+    [/^(The odometer photo|The VIN photo|The photo "[^"]+"|The photo) is too dark to read\. Please take it again with more light, or use your phone’s flashlight\.$/, (m, w) => PH(w) + ' está demasiado oscura para leerla. Tómela de nuevo con más luz, o use la linterna de su teléfono.'],
+    [/^(The odometer photo|The VIN photo|The photo "[^"]+"|The photo) is too dark\. Please take it again in daylight or better light\.$/, (m, w) => PH(w) + ' está demasiado oscura. Tómela de nuevo de día o con mejor luz.'],
+    [/^(The odometer photo|The VIN photo|The photo "[^"]+"|The photo) is blurry, so the numbers can’t be read\. Please hold the phone still and take it again\.$/, (m, w) => PH(w) + ' está borrosa y no se pueden leer los números. Sostenga el teléfono quieto y tómela de nuevo.'],
+    [/^(The odometer photo|The VIN photo|The photo "[^"]+"|The photo) is blurry\. Please hold the phone still and take it again\.$/, (m, w) => PH(w) + ' está borrosa. Sostenga el teléfono quieto y tómela de nuevo.'],
+    [/^(The odometer photo|The VIN photo|The photo "[^"]+"|The photo) is too small to show the details\. Please take it again with your phone’s camera\.$/, (m, w) => PH(w) + ' es demasiado pequeña para mostrar los detalles. Tómela de nuevo con la cámara de su teléfono.'],
+    [/^(The photo "[^"]+"|The photo) doesn’t show the vehicle\. Please take it again\.$/, (m, w) => PH(w) + ' no muestra el vehículo. Tómela de nuevo.']
   ];
+  // "The photo "Engine bay"" -> "La foto «Compartimento del motor»"
+  function PH(w) {
+    if (w === 'The odometer photo') return 'La foto del odómetro';
+    if (w === 'The VIN photo') return 'La foto del VIN';
+    const n = (w.match(/^The photo "([^"]+)"$/) || [])[1];
+    return n ? 'La foto «' + (X[n] || n) + '»' : 'La foto';
+  }
   function tr(s) {
     const key = s.trim(); if (!key) return s;
     const pre = s.slice(0, s.indexOf(key)), post = s.slice(s.indexOf(key) + key.length);

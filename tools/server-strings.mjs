@@ -52,6 +52,12 @@ if (fs.existsSync(dvo)) {
   const ownTpl = [...src.matchAll(/`(Thank you\. [^`]*)`/g)].map((m) => m[1].replace(/\$\{turnaroundFor\([^}]*\)\}/g, '2-3 business days').replace(/\$\{usdText\(paidCents\)\}/g, '$179.00').replace(/\$\{TURNAROUND\}/g, '2 business days (most the same day)').replace(/\$\{[^}]*\}/g, ''));
   add('portal.js chosen appraisal', [...own, ...ownTpl.filter((x) => !x.includes('${')), 'Thank you. We’re preparing your documents and will email them to you shortly.', 'That option isn’t available on this claim.', 'Thank you. The $179.00 you have paid counts toward the certified appraisal: $120.00 is still due.', 'Thank you. The $179.00 you have paid counts toward the certified appraisal: we will send a payment request for $120.00.', 'Thank you. The $299.00 you have paid counts toward the certified appraisal.']);
 }
+// the photo check's sentences asking for a photo again (office lib/photo-check.js), every shot and issue
+const pc = lib('photo-check.js');
+if (fs.existsSync(pc)) {
+  const { allRetakes } = await import(pathToFileURL(pc).href);
+  if (typeof allRetakes === 'function') add('photo-check.js retakes', allRetakes());
+}
 const file = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'tests', 'server-strings.json');
 fs.writeFileSync(file, `${JSON.stringify(out, null, 1)}\n`);
 console.log(`${Object.values(out).reduce((n, l) => n + l.length, 0)} texts written to tests/server-strings.json`);

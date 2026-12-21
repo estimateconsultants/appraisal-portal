@@ -56,3 +56,13 @@ messages (its source is not in this repo). `tests/` and `tools/` are not deploye
 `?firm=CODE` (a partner firm's link or widget; letters, digits, - and _, up to 30, upper case) is kept on the device
 (`ec_pfirm`) through sign-in and sent with the claim setup as `firm`; the office app links the new file to that firm.
 Attribution only: it never changes a price, and it is separate from the old `?code=` (`firmCode`).
+
+## Photo check (v111)
+Each photo is measured on the page before it is sent (`photoMeasure`: size, brightness, sharpness) and the measures go with
+the upload as `m: {w, h, mean, lap}`. The office app's photo check (office `lib/photo-check.js`) answers with `check: {k, issue,
+retake}`: when `retake` is set, the photo guide shows that sentence on the shot (in place of the page's own warning) and the shot
+counts as not done. A VIN or odometer photo is read by the office within a minute; while the photo sheet is open the page asks
+`p2_photo_check {fileId, k}` every 6 seconds (8 times at most) and shows the sentence if the reader could not read it. On the claim
+page a file asked for again carries `retake` (shown under it) and the next step asks for it first ("Please take this photo
+again"). Uploads are never blocked. The sentences' Spanish is in `es.js` (`PH` and the photo patterns in `R`);
+`tools/server-strings.mjs` lists every sentence from the office's `allRetakes()`.
