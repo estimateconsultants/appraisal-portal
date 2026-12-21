@@ -51,3 +51,8 @@ English text needs its Spanish in `es.js`, or an entry in `tests/es-allow.json` 
 from pieces at run time are written out whole there, under `sentences`). After changing the office app's portal
 messages, refresh the server list: `node tools/server-strings.mjs ../office`. Not covered: the Apps Script server's own
 messages (its source is not in this repo). `tests/` and `tools/` are not deployed (`.vercelignore`).
+
+## Firm links (v110)
+`?firm=CODE` (a partner firm's link or widget; letters, digits, - and _, up to 30, upper case) is kept on the device
+(`ec_pfirm`) through sign-in and sent with the claim setup as `firm`; the office app links the new file to that firm.
+Attribution only: it never changes a price, and it is separate from the old `?code=` (`firmCode`).
