@@ -92,6 +92,10 @@ const VIEW = (Q.get('view') || '').replace(/[^a-f0-9]/g, '');
 // with every request, so the office app can put the firm's 15% on this client's file.
 let FIRM = (Q.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
 try { if (FIRM.length >= 3) localStorage.setItem('ec_firm', FIRM); else FIRM = localStorage.getItem('ec_firm') || ''; } catch (e) { if (FIRM.length < 3) FIRM = ''; }
+// A client sent by a partner firm's link or widget (?firm=CODE; Kevin, Dec 20 2026): kept on this device through sign-in and
+// sent with the claim setup only, so the office app links the new file to that firm. Attribution only: never a discount.
+let PFIRM = (Q.get('firm') || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30);
+try { if (PFIRM) localStorage.setItem('ec_pfirm', PFIRM); else PFIRM = (localStorage.getItem('ec_pfirm') || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30); } catch (e) {}
 // ---------- which server: the office app or the Apps Script ----------
 // Clients whose file lives in the office app are served by it, through this site's own /api/p2 (vercel.json rewrites it
 // to the office app, so there is no cross-site request). Everyone else is served by the Apps Script exactly as before.
@@ -661,7 +665,7 @@ function renderSetup() {
       try {
         if (!ckAll()) { busy(b, false); pg.stop(); return; }
         const j = await call('p2_setup', Object.assign({ setup: { type: s.type, zip: s.zip, answers: s.a, vehicle: s.vehicle, vr: s.vr || '', expect: s.expect && s.expect.value ? { offer: s.expect.offer, value: s.expect.value, id: s.expect.id || '' } : s.expect && s.expect.none ? { none: true } : null, accState: DVT[s.type] ? accState().code : '', inv: s.inv || '', found: $('fnd') ? $('fnd').value : (s.found || ''), first: FIRST }, msclkid: CLK },
-          ck ? { checks: { version: ckList ? ckList.version : '', ids: ck.ticked.slice() } } : {}));
+          ck ? { checks: { version: ckList ? ckList.version : '', ids: ck.ticked.slice() } } : {}, PFIRM ? { firm: PFIRM } : {}));
         if (!j.ok) { pg.stop(); if (j.reason === 'qualify') return stopScreen(j.why); if (j.reason === 'checklist' && ck) { s.ck = { key: ckKey, list: j.checklist || null, ticked: [] }; CK_HERE.add(s.ck); } renderSetup(); toast(j.message || 'Couldn’t save your claim. Try again.'); return; }
         await pg.done(); S.files = j.files || S.files; S.setup = null; setupSave.del(); S.justSetUp = true; snap.save(); if (!j.existing && window.ecAdLead) window.ecAdLead('portal ' + (s.type || '')); toast(j.existing ? 'This vehicle already has a file. Here it is.' : CLAIM_T(s.type) ? 'Your claim is set up.' : 'Your appraisal is set up.'); claim(j.fileId);
       } catch (e) { pg.stop(); renderSetup(); toast('Couldn’t save your claim. Check your connection and try again.'); }
@@ -1786,7 +1790,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '109';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '110';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
