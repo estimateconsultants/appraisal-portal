@@ -788,6 +788,9 @@ function nextAction(f) {
       : { state, t: 'Pay ' + c + ' to start', d: esc(x.desc) + ': ' + c + '. Paid securely through Stripe.', btn: `<button class="btn red" type="button" data-pay="${esc(x.id)}">Pay ${c} ${ARROW}</button>` }; }
   const b = open.find((x) => x.back);
   if (b) return { state, t: 'Please send this again: ' + b.name, d: esc(b.back), need: b.id };
+  // A photo the office's check asks for again (one at a time, in its own words).
+  const rt = (f.needs || []).filter((x) => !x.done).map((x) => ({ x, y: (x.files || []).find((y) => y.retake) })).find((o) => o.y);
+  if (rt) return { state, t: 'Please take this photo again', d: esc(rt.y.retake), ...(isShotNeed(rt.x) ? { shots: rt.x.id } : { need: rt.x.id }) };
   if (ty.length) return { state, t: tyAsk(f, ty[0]), d: '<span>' + esc(tyWords(f, ty[0]).hint) + '</span>' + left(ty.length - 1 + open.length), typed: ty[0] };
   if (open.length) { const x = open[0];
     if (isShotNeed(x)) { const keys = shotsFor(f, x), sd = keys.filter((k) => shotDone(x, k)).length;
@@ -937,7 +940,7 @@ function claim(id) {
   // In the action card the hint is already the card's own line, so the row there shows just the label (no repeat).
   const typedRow = (k, inCard) => `<div class="li tyrow" id="t_${k}"><span class="bd"><label class="nm" for="ty_${k}" style="font-weight:600">${esc(tyWords(f, k).label)}${!inCard && tyWords(f, k).hint ? ` <span class="d">${esc(tyWords(f, k).hint)}</span>` : ''}</label>`
     + `<span class="tyin"><input class="in" id="ty_${k}" ${k === 'vin' ? 'maxlength="17" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.06em"' : k === 'mileage' ? 'inputmode="numeric" autocomplete="off"' : 'maxlength="80" autocomplete="off" autocapitalize="words"'}${sug(k) ? ` value="${esc(sug(k))}"` : ''}><button class="upbtn" type="button" data-typed="${k}">Save</button></span>${noOdo(k)}${sug(k) ? `<span class="d">From ${esc(SUG_FROM[f.typedSuggest.from] || 'your documents')}. Check it, then press Save.</span>` : ''}<span class="d tyer" hidden></span></span></div>`;
-  const fileRow = (x, y) => `<span class="upf${y.back ? ' back' : ''}">${y.back || x.back ? '' : TICK}<button class="link" type="button" data-view="${esc(y.k)}" ${y.k ? '' : 'disabled'}>${esc(y.name)}</button>${y.back ? '<span class="d">Sent back: ' + esc(y.back) + '</span>' : ''}${!x.done && y.k ? `<button class="link rm" type="button" data-rm="${esc(y.k)}" aria-label="Remove ${esc(y.name)}">Remove</button>` : ''}</span>`;
+  const fileRow = (x, y) => `<span class="upf${y.back ? ' back' : ''}">${y.back || x.back ? '' : TICK}<button class="link" type="button" data-view="${esc(y.k)}" ${y.k ? '' : 'disabled'}>${esc(y.name)}</button>${y.back ? '<span class="d">Sent back: ' + esc(y.back) + '</span>' : ''}${y.retake && !y.back ? '<span class="d">' + esc(y.retake) + '</span>' : ''}${!x.done && y.k ? `<button class="link rm" type="button" data-rm="${esc(y.k)}" aria-label="Remove ${esc(y.name)}">Remove</button>` : ''}</span>`;
   // One big "Add photos or files" per item (camera or files on a phone; drop or paste on a computer).
   const addBtn = (x, label) => `<label class="upbig" for="u_${esc(x.id)}">${PLUS}${esc(label || 'Add photos or files')}</label><input type="file" id="u_${esc(x.id)}" data-need="${esc(x.id)}" accept="image/*,application/pdf" multiple hidden>`;
   const row = (x) => {
@@ -1266,6 +1269,9 @@ function shotsFor(f, x) { const hasOdo = (f.needs || []).some((n) => n.id === 'o
   if (isBike(f)) return ['mr', 'ml', 'mf', 'mb', 'mvin'].concat(hasOdo ? [] : ['modo'], ['meng', 'mfork', 'mods', 'dmg']);
   return ['rf', 'lf', 'rr', 'lr', 'vin'].concat(hasOdo ? [] : ['odo'], ['eng', 'ia', 'ib', 'ic', 'id', 'dmg']); }
 function shotDone(x, k) { const nm = SHOTS[k][0].toLowerCase(); return (x.files || []).some((y) => String(y.name || '').toLowerCase().indexOf(nm) === 0); }
+// The office's photo check asks for this shot again (files[].retake on its newest photo): the sentence, else ''.
+function shotRetake(x, k) { const nm = SHOTS[k][0].toLowerCase(); const l = (x.files || []).filter((y) => String(y.name || '').toLowerCase().indexOf(nm) === 0); const y = l[l.length - 1]; return (y && y.retake) || ''; }
+const READ_SHOTS = new Set(['vin', 'odo', 'mvin', 'modo']);
 // One photo per screen: the example, what to take, "Take the photo" (the camera on a phone), "Choose from your photos",
 // Back and Skip, and "3 of 12" at the top. Each photo sends in the background while the next one shows. "See all" shows
 // every photo at once (and the motorcycle switch, and choosing many photos at once).
@@ -1273,7 +1279,18 @@ function photoTool(f, id, needId) {
   const x = (f.needs || []).find((n) => n.id === needId); if (!x) return; const keys = shotsFor(f, x), local = {};
   const m = document.createElement('div'); m.className = 'shotsheet'; document.body.appendChild(m); document.body.style.overflow = 'hidden';
   const close = () => { m.remove(); document.body.style.overflow = ''; claim(id); };
-  const isDone = (k) => shotDone(x, k) || local[k] === 'ok' || local[k] === 'up';
+  for (const k of keys) { const rt = shotRetake(x, k); if (rt && !local[k]) { local[k] = 'warn'; local['w_' + k] = rt; local['s_' + k] = 1; } }
+  const isDone = (k) => (shotDone(x, k) && local[k] !== 'warn') || local[k] === 'ok' || local[k] === 'up';
+  // A VIN or odometer photo is read by the office in the next minute: if it can't be read, it is asked for again here.
+  const watchShot = async (ff, k, up) => {
+    for (let t = 0; t < 8 && document.body.contains(m); t++) {
+      await new Promise((r) => setTimeout(r, 6000));
+      if (!document.body.contains(m) || local[k] !== 'ok') return;
+      let c = null; try { c = await call('p2_photo_check', { fileId: ff.fileId, k: up }); } catch (e) { c = null; }
+      if (c && c.ok && c.retake) { local[k] = 'warn'; local['w_' + k] = c.retake; local['s_' + k] = 1; draw(); return; }
+      if (c && c.ok && c.read) return;
+    }
+  };
   let at = Math.max(0, keys.findIndex((k) => !isDone(k))), mode = keys.every(isDone) ? 'all' : 'one';
   const next = () => { const i = keys.findIndex((k, j) => j > at && !isDone(k)); if (i < 0) mode = 'all'; else at = i; draw(); };
   const bar = (done) => `<div class="shotbar"><button class="link" type="button" id="shx">${mode === 'all' ? 'Done' : 'Close'}</button><b>Vehicle photos</b><span class="muted">${done} of ${keys.length}</span></div>
@@ -1285,7 +1302,7 @@ function photoTool(f, id, needId) {
       const pic = local['t_' + k] ? `<img src="${local['t_' + k]}" alt="">` : s[1] ? `<img src="/guide/${s[1]}.webp" alt=""><em>Example</em>` : `<span class="nopic"><svg viewBox="0 0 64 44" width="84" height="60" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${SHOT_ICON.close}</svg></span>`;
       m.innerHTML = bar(done) + `<div class="shotone"><p class="meta">Photo ${at + 1} of ${keys.length}</p><h2 class="h">${esc(s[0])}</h2><p class="lead">${esc(s[2])}</p>
         <div class="shotpic">${pic}</div>
-        ${st === 'ok' ? `<p class="gotit">${TICK}Received</p>` : st === 'warn' ? `<p class="err">${esc(local['w_' + k])} Take it again, or skip it.</p>` : ''}
+        ${st === 'ok' ? `<p class="gotit">${TICK}Received</p>` : st === 'warn' ? `<p class="err">${esc(local['w_' + k])}${local['s_' + k] ? '' : ' Take it again, or skip it.'}</p>` : ''}
         <div class="stack mt-s"><label class="btn red" for="sh_c">${CAM}${st === 'ok' || st === 'warn' ? 'Take it again' : 'Take the photo'}</label><input type="file" id="sh_c" data-k="${k}" accept="image/*" capture="environment" ${many ? 'multiple' : ''} hidden>
         <label class="btn ghost" for="sh_l">Choose from your photos</label><input type="file" id="sh_l" data-k="${k}" accept="image/*" ${many ? 'multiple' : ''} hidden></div>
         <div class="shotnav"><button class="link" type="button" id="shp"${at ? '' : ' disabled'}>Back</button><button class="link" type="button" id="shs">${st === 'ok' ? 'Next' : 'Skip'}</button></div>
@@ -1327,19 +1344,23 @@ function photoTool(f, id, needId) {
   const sendShot = async (k, file, n) => {
     local[k] = 'up'; try { local['t_' + k] = URL.createObjectURL(file); } catch (e) {} draw();
     try {
-      const url = URL.createObjectURL(file), img = await loadImg(url); const why = photoCheck(img);
+      const url = URL.createObjectURL(file), img = await loadImg(url); const pm = photoMeasure(img), why = pm.why;
       const data = shrink(img), hash = await sha256(Uint8Array.from(atob(data.slice(0, 4000)), (c) => c.charCodeAt(0)).buffer);
       const name = SHOTS[k][0] + (n ? ' ' + (n + 1) : '') + '.jpg';
       // Weak signal: try again in the background (after 3, 8 and 20 seconds, and when the phone is back online).
       let j = null;
       for (let t = 0; t < 4 && !j; t++) {
-        try { j = await call('p2_upload', { fileId: f.fileId, need: needId, name, mime: 'image/jpeg', data, hash: hash + k + n }); }
+        try { j = await call('p2_upload', { fileId: f.fileId, need: needId, name, mime: 'image/jpeg', data, hash: hash + k + n, m: pm.m }); }
         catch (e) { if (t === 3) throw e; if (!navigator.onLine) await new Promise((r) => window.addEventListener('online', r, { once: true })); else await new Promise((r) => setTimeout(r, [3000, 8000, 20000][t])); }
       }
       if (!j.ok && !j.dup) throw new Error(j.message || 'Couldn’t send it.');
       if (j.files) { S.files = j.files; snap.save(); const nf = S.files.find((y) => y.fileId === f.fileId); const nx = nf && (nf.needs || []).find((y) => y.id === needId); if (nx) x.files = nx.files; }
-      if (why) { local[k] = 'warn'; local['w_' + k] = why; } else local[k] = 'ok';
+      // The office's photo check: its own sentence when the photo should be taken again (one photo at a time).
+      const ck = j.check || null;
+      if (ck && ck.retake) { local[k] = 'warn'; local['w_' + k] = ck.retake; local['s_' + k] = 1; }
+      else if (why && !ck) { local[k] = 'warn'; local['w_' + k] = why; } else local[k] = 'ok';
       SENT[f.fileId] = x.name;
+      if (ck && ck.k && !ck.retake && READ_SHOTS.has(k)) watchShot(f, k, ck.k);
     } catch (e) { local[k] = 'warn'; local['w_' + k] = 'Didn’t send. Check your signal.'; }
     if (document.body.contains(m)) draw();
   };
@@ -1353,17 +1374,20 @@ async function sha256(buf) {
   catch (e) { const u = new Uint8Array(buf); let h1 = 0x811c9dc5, h2 = 0x01000193; for (let i = 0; i < u.length; i++) { h1 = Math.imul(h1 ^ u[i], 16777619) >>> 0; h2 = Math.imul(h2 ^ u[i], 2246822519) >>> 0; } return 'f' + h1.toString(16) + h2.toString(16) + u.length.toString(16); }
 }
 function loadImg(url) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; }); }
-// Dark, blurry or tiny photos get a second look before they're sent.
-function photoCheck(img) {
+// Dark, blurry or tiny photos get a second look before they're sent. photoMeasure also gives the measures, sent with a
+// photo so the office records them and asks for a retake in its own words (office lib/photo-check.js).
+function photoCheck(img) { return photoMeasure(img).why; }
+function photoMeasure(img) {
   const w = 360, h = Math.max(1, Math.round(img.naturalHeight * w / img.naturalWidth)), c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h); const px = g.getImageData(0, 0, w, h).data, gray = new Float32Array(w * h);
   let sum = 0; for (let i = 0; i < w * h; i++) { const v = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]; gray[i] = v; sum += v; }
   let n = 0, m = 0, m2 = 0; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, l = gray[i - 1] + gray[i + 1] + gray[i - w] + gray[i + w] - 4 * gray[i]; n++; m += l; m2 += l * l; }
   const varL = n ? m2 / n - (m / n) * (m / n) : 999, mean = sum / (w * h);
-  if (Math.min(img.naturalWidth, img.naturalHeight) < 600) return 'This photo is very small, so details may not show.';
-  if (mean < 40) return 'This photo looks too dark to read.';
-  if (varL < 20) return 'This photo looks blurry.';
-  return '';
+  const mm = { w: img.naturalWidth, h: img.naturalHeight, mean: Math.round(mean * 100) / 100, lap: Math.round(varL * 100) / 100 };
+  if (Math.min(img.naturalWidth, img.naturalHeight) < 600) return { why: 'This photo is very small, so details may not show.', m: mm };
+  if (mean < 40) return { why: 'This photo looks too dark to read.', m: mm };
+  if (varL < 20) return { why: 'This photo looks blurry.', m: mm };
+  return { why: '', m: mm };
 }
 function shrink(img) { const max = 2000, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85).split(',')[1]; }
 // What a client can usually do if they don't accept (by the accident state), and a nudge to talk with an attorney.
@@ -1667,14 +1691,14 @@ async function uploadAll(f, needId, list) {
       if (file.size > capMb * 1048576) { fail(k, 'That file is over ' + capMb + ' MB. Try a photo of each page instead.'); continue; }
       const buf = await readAs(file, 'readAsArrayBuffer'), hash = await sha256(buf);
       if (hash && known.has(hash)) { log[k].st = 'ok'; log[k].msg = ''; draw(); continue; }   // already sent: nothing to do
-      let data, mime;
+      let data, mime, meas = null;
       if (isPdf) { data = (await readAs(file, 'readAsDataURL')).split(',')[1]; mime = 'application/pdf'; }
       else {
         const url = URL.createObjectURL(file); let img; try { img = await loadImg(url); } catch (e) { fail(k, 'We couldn’t open that photo. Try a JPG or PNG.'); continue; } finally { setTimeout(() => URL.revokeObjectURL(url), 2000); }
-        const why = photoCheck(img); if (why && !(await askPhoto(file.name, why))) { fail(k, 'Not sent. Choose a clearer photo.'); continue; }
-        data = shrink(img); mime = 'image/jpeg';
+        const pm = photoMeasure(img), why = pm.why; if (why && !(await askPhoto(file.name, why))) { fail(k, 'Not sent. Choose a clearer photo.'); continue; }
+        data = shrink(img); mime = 'image/jpeg'; meas = pm.m;
       }
-      const j = await call('p2_upload', { fileId: f.fileId, need: needId, name: file.name, mime, data, hash });
+      const j = await call('p2_upload', { fileId: f.fileId, need: needId, name: file.name, mime, data, hash, ...(meas ? { m: meas } : {}) });
       if (!j.ok) { fail(k, j.message || 'That didn’t send. Try again.'); continue; }
       if (hash) known.add(hash); S.files = j.files || S.files; sent++; log[k].st = 'ok'; draw();
     } catch (e) { fail(k, 'That didn’t send. Check your connection and try again.'); }
@@ -1790,7 +1814,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '110';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '111';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
