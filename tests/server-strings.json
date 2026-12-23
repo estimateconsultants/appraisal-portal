@@ -105,7 +105,7 @@
   "Letters of administration",
   "Donation receipt",
   "Anything else",
-  "The final version from the body shop after the repairs were finished, with any supplements. The final repair invoice works too.",
+  "Optional. The final version from the body shop, with any supplements, if you have it. The final repair invoice works too.",
   "The valuation report the insurer sent you.",
   "A few photos of the vehicle, all the way around."
  ],
@@ -150,6 +150,7 @@
   "See your values",
   "Agreement signed",
   "Documents received",
+  "Documents (optional)",
   "Received"
  ],
  "pay.js invoice names": [
@@ -190,7 +191,6 @@
   "Another driver caused the accident and has been found at fault.",
   "This is self-service: we prepare the appraisal, a demand letter and a claim guide, and I send them to the insurer and handle the claim myself.",
   "If I follow the claim guide and the insurer denies my claim or pays less than $598, the appraisal fee is refunded.",
-  "I’ll send the final repair estimate from the body shop, with any supplements.",
   "The accident was in North Carolina less than 3 years ago, and the other driver’s fault is not in dispute.",
   "North Carolina’s appraisal process is used only when the insurer’s figure and ours are more than $2,000 apart (or 25% of the car’s value, if that’s less); if they are closer, my claim becomes self-service.",
   "The insurer declared my vehicle a total loss, and I disagree with their value.",

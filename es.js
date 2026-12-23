@@ -200,6 +200,8 @@
     "Yes, I’m done": "Sí, terminé",
     "Send without 1 photo?": "¿Enviar sin 1 foto?",
     "Final repair estimate": "Estimado final de la reparación",
+    "Optional. The final version from the body shop, with any supplements, if you have it. The final repair invoice works too.": "Opcional. La versión final del taller, con todos los suplementos, si la tiene. La factura final de la reparación también sirve.",
+    "Documents (optional)": "Documentos (opcional)",
     "The final version from the body shop after the repairs were finished, with any supplements. The final repair invoice works too.": "La versión final del taller después de terminar la reparación, con todos los suplementos. La factura final de la reparación también sirve.",
     "The valuation report the insurer sent you.": "El informe de valuación que le envió la aseguradora.",
     "That file is over 25 MB. Try a photo of each page instead.": "Ese archivo pasa de 25 MB. Mejor tome una foto de cada página.",
