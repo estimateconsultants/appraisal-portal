@@ -1446,6 +1446,7 @@ const LETTERS = {
     // Same as the guide sent with the appraisal (main site lib/dvself-render.js). Kevin, Dec 4 2026: nothing to write in about
     // the vehicle; major insurers' contacts; check the insurer's appraisal; send, wait 20 days, follow up every 2-3 days for 2
     // weeks and keep a log; then the insurance department complaint with all the correspondence, before small claims.
+    // Kevin, Dec 23 2026: the complaint is the owner's choice; the guarantee needs only the insurer's written denial or final written offer.
     fields: () => [],
     body: (v, f) => {
       const c = String(f.acc || '').toUpperCase(), st = STATES[c], where = st ? st.n : 'your state', dept = 'the ' + where + ' insurance department';
@@ -1460,7 +1461,7 @@ const LETTERS = {
           '2. Wait 20 days. Give the insurer 20 days to answer in writing.',
           '3. After the 20 days, follow up every 2–3 days for 2 weeks. If you have no answer, or no fair answer, by the end of the 20 days, email and call the adjuster. If the adjuster doesn’t answer, ask for the supervisor. Ask for every answer, offer and denial in writing.',
           '4. Keep a log of everything. Write down every call, email and letter: the date, the time, who you spoke with and what was said. Keep the certified mail receipts, the return cards and every email.',
-          '5. File a complaint with ' + dept + '. The complaint comes before any court filing. Filing is free and online. Send the department all of your correspondence: the demand letter, the appraisal, the repair invoice, every letter, offer and denial from the insurer, your follow-up emails, your log and the certified mail receipts. The insurer has to answer the department in writing. Find the department at content.naic.org/state-insurance-departments.',
+          '5. You can file a complaint with ' + dept + '. This step is your choice, and our guarantee does not require it. If you file, do it before any court filing. Filing is free and online. Send the department all of your correspondence: the demand letter, the appraisal, the repair invoice, every letter, offer and denial from the insurer, your follow-up emails, your log and the certified mail receipts. The insurer has to answer the department in writing. Find the department at content.naic.org/state-insurance-departments.',
           '6. If there is still no fair answer. Some owners consider small claims court against the at-fault driver. ' + opts.join(' ') + (st ? ' A suit in ' + st.n + ' generally has to be filed within ' + st.dl + ' years of the accident, so keep that date in mind while you wait.' : '') + ' ' + (function () { const m = /(?:claims|cases) up to (\$[\d,]+)/.exec(opts.join(' ')); return 'If the diminished value in your appraisal is more than ' + (m ? 'the ' + m[1] + ' limit' : 'your state’s small claims limit') + ', that court can’t award all of it: consult an attorney licensed in your state about your options before you file anything.'; })() + ' Under the limit too, talk with an attorney licensed in your state before deciding. The small claims prep sheet in your portal lists what to bring.'].join('\n'),
         ['Where to mail it', 'Mail your demand to the claim office address printed on the insurer’s letters to you. It goes straight to the office handling your claim. If you can’t find it, call the insurer’s claims number and ask the adjuster for the mailing address and email for your claim number.']
           .concat(CARRIERS.map((x) => x.n + ' publishes this claims address: ' + x.mail + '.')).join('\n'),
@@ -1468,12 +1469,12 @@ const LETTERS = {
           '“It was repaired properly.” A proper repair doesn’t remove the accident from the vehicle’s history, and buyers pay less for it.',
           '“Our formula says less.” Ask for the calculation. Your appraisal uses real trade-in offers and comparable vehicles.',
           '“You haven’t sold it.” The value dropped on the day of the accident. You don’t have to sell to claim it.',
-          '“This is our final offer.” Ask for it in writing with the reason, then go to step 5.'].join('\n'),
+          '“This is our final offer.” Ask for it in writing with the reason, and keep it. Steps 5 and 6 are your next options.'].join('\n'),
         ['Your contact log'].concat(Array(8).fill('Date and time ________   Who ______________   Call, email or letter ______   What was said ______________________________')).join('\n'),
-        // Kevin, Dec 4 2026: follow the guide's steps, then send the insurer's denial and the insurance department complaint to
-        // receive the refund; it does not apply when the client recovers at least twice our fee.
-        ['Our money-back guarantee', 'Follow the steps in this guide. If the insurer denies your claim, or pays less than $598, send us its written denial (or its final written offer) the complaint you filed with ' + dept + ' (step 5), and the department’s response once it has concluded your complaint, and we refund what you paid for the self-service appraisal.',
-          'It does not apply if you recover $598 or more. Email them to customerservice@estimateconsultants.com. Going to court is not required. It is not a promise the insurer will pay.'].join('\n'),
+        // Kevin, Dec 4 2026: follow the guide's steps, then send the insurer's written denial or final written offer to
+        // receive the refund (Dec 23 2026: no insurance department complaint needed); it does not apply when the client recovers at least twice our fee.
+        ['Our money-back guarantee', 'Follow the steps in this guide. If the insurer denies your claim, or pays less than $598, send us the insurer’s written denial or its final written offer, and we refund what you paid for the self-service appraisal.',
+          'It does not apply if you recover $598 or more. Email it to customerservice@estimateconsultants.com. A complaint to the insurance department and going to court are not required. It is not a promise the insurer will pay.'].join('\n'),
         'Not legal advice\nThis is general information and we are not a law firm. Rules differ by state. Talk with an attorney licensed in your state before a deadline, a complaint or a court filing.'];
     }
   },
@@ -1814,7 +1815,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '112';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '113';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
