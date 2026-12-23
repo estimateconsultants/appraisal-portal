@@ -441,9 +441,9 @@ function stepNote(step, stop) {
 function stopScreen(code) {
   try { stepNote((questions()[S.setup.i] || {}).id || 'type', code); } catch (e) {}
   const st = (code === 'late' || code === 'partly' || (code === 'noDV' && accState() && accState().noDV) ? accState() : zipState(S.setup.zip)) || { n: '' }, x = (STOP[code] || (() => ['Not available', 'This claim doesn’t qualify. Call us and we’ll talk it through.', false]))(st);
-  view(`<div class="swipe top-gap"><h1 class="h">${esc(x[0])}</h1><p class="lead">${esc(x[1])}${x[2] ? ' Our MarketTrue Valuation Reports are still available there: an instant, uncertified report you can use with the insurer.' : ''}</p>
+  view(`<div class="swipe top-gap"><h1 class="h">${esc(x[0])}</h1><p class="lead">${esc(x[1])}${x[2] ? ' Our MarketTrue non-certified appraisals are still available there: an instant report you can use with the insurer.' : ''}</p>
   <h2 class="h2 mt">What you can do instead</h2>
-  <div class="stack">${x[2] ? `<a class="btn red" href="https://www.estimateconsultants.com/total-loss-valuation-report.html">Get a MarketTrue Valuation Report ${ARROW}</a>` : ''}
+  <div class="stack">${x[2] ? `<a class="btn red" href="https://www.estimateconsultants.com/total-loss-valuation-report.html">Get a MarketTrue non-certified appraisal ${ARROW}</a>` : ''}
   ${(ALT[code] || []).map((a, i) => `<button class="btn ${x[2] || i ? 'ghost' : 'red'}" type="button" data-alt="${i}">${esc(a[0])}${x[2] || i ? '' : ' ' + ARROW}</button>`).join('')}
   <button class="btn ghost" type="button" id="bk">Change an answer</button></div>
   <p class="small muted mt">Questions? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a>.</p></div>`);
@@ -689,7 +689,7 @@ function priceHtml(type, credit) {
   // A classic is $299; a custom build or an exotic $499, like an RV; heavy equipment $399 (Kevin, Dec 20 2026).
   const P = { ncdv: [['If you go ahead after seeing your values', '$299']], rv: [[due, '$499']], equip: [[due, '$399']], custom: [[due, '$499']], exotic: [[due, '$499']] }[type] || [[due, '$299']];
   const note = type === 'ncdv' ? 'Nothing more is due at the award, whatever the amount.' : '';
-  return `<h2 class="h2 mt">Your price</h2><dl class="list sum price">${P.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${note ? `<p class="meta" style="margin-top:8px">${esc(note)}</p>` : ''}${credit ? '<p class="meta ok" style="margin-top:6px">Your MarketTrue Valuation Report price is credited toward this.</p>' : ''}<p class="meta" style="margin-top:6px">${SIGNS[type] ? 'Nothing is due now. You’ll see your values on your claim page first.' : 'You’ll pay securely on your claim page.'}</p>`;
+  return `<h2 class="h2 mt">Your price</h2><dl class="list sum price">${P.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${note ? `<p class="meta" style="margin-top:8px">${esc(note)}</p>` : ''}${credit ? '<p class="meta ok" style="margin-top:6px">Your MarketTrue non-certified appraisal price is credited toward this.</p>' : ''}<p class="meta" style="margin-top:6px">${SIGNS[type] ? 'Nothing is due now. You’ll see your values on your claim page first.' : 'You’ll pay securely on your claim page.'}</p>`;
 }
 // What a self-service diminished value claim is, what we need, when it's ready and when it's paid (Kevin, Dec 7 2026).
 // Shown on "Check your details" and on the claim page until the documents are there. The payment line is what the
@@ -1814,7 +1814,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '111';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '112';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
