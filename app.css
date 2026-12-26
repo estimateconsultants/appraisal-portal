@@ -360,3 +360,4 @@ button.shot{font:inherit;color:inherit;text-align:left;padding:0 0 12px}
 .hero .meta{color:#dfe7e2}
 .top{border-bottom-color:#e1e6e0}
 .li .rad{background:#fff}
+.qst{list-style:none;margin:22px 0 4px;padding:0;display:flex;gap:8px;counter-reset:q}.qst li{flex:1;counter-increment:q;padding:10px 0 0;border-top:3px solid var(--line2);font-size:13.5px;color:var(--muted)}.qst li.on{border-color:var(--green);color:var(--text);font-weight:600}

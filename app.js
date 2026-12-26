@@ -309,11 +309,54 @@ function codeStep() {
       const j = await call('p2_code_verify', { email: S.email, code: val(), remember: $('rm').checked, run: RUN });
       if (!j.ok) { $('er').textContent = j.message; ins.forEach((x) => { x.value = ''; }); ins[0].focus(); return; }
       S.token = j.token; store.set('ec_tok', j.token, $('rm').checked); S.account = j.account; S.files = j.files || []; snap.save();
+      if (Q.get('paid') && Q.get('pinv') && S.files.some((f) => f.fileId === Q.get('paid'))) return paidBack(Q.get('paid'), Q.get('pinv'), Q.get('s') || '');
       // A client who opened a link to their claim (e.g. #EC-2026-0082 from "Your appraisal is complete") lands on that claim
       // after signing in, with its invoice and documents, not on the account home (Kevin, Dec 4 2026).
       openFromHash();
     } catch (err) { $('er').textContent = 'Couldn’t check the code. Try again.'; } finally { busy(b, false); }
   };
+}
+// Straight from the website's total loss value to sign and pay (Kevin, Dec 26 2026): our value and the insurer's were just seen there, so
+// one screen asks the name, email and phone, then the agreement opens, then the card page; the documents are asked for after. A brand-new
+// email only (office lib/quick-start.js): anyone with an account goes on with the emailed code, their typed name and phone kept.
+const QS = (() => { const n = (k) => Number(String(Q.get(k) || '').replace(/[^\d.]/g, '')) || 0;
+  const x = { offer: n('offer'), value: n('value'), run: String(Q.get('run') || '').replace(/[^\w-]/g, '').slice(0, 40), vin: String(Q.get('vin') || '').toUpperCase(), miles: n('miles'), zip: Q.get('zip') || '', car: String(Q.get('vehicle') || '').slice(0, 80) };
+  return Q.get('quick') === '1' && x.offer > 0 && x.value - x.offer >= 1200 && /^[A-HJ-NPR-Z0-9]{17}$/.test(x.vin) && x.miles > 0 && /^\d{5}$/.test(x.zip) ? x : null; })();
+function quickOpen() {
+  if (!QS || VIEW || S.token || S.quickOff) return false;
+  const st = zipState(QS.zip); if (!st || st.noCert) return false;
+  const veh = { vin: QS.vin, mileage: String(QS.miles), desc: QS.car }; decodeVin(veh);
+  view(`<div class="top-gap">${setupHero({ type: 'tl', vehicle: { desc: QS.car } })}
+  <h1 class="h">Your certified appraisal</h1>
+  <p class="lead">Your details, then you sign and pay. Most are certified the same day, always within 2 business days.</p>
+  <ol class="qst"><li class="on">Your details</li><li>Sign</li><li>Pay $299</li></ol>
+  <div class="exp-row mt-s"><div><p class="meta">The insurer’s value</p><p class="num">${money(QS.offer)}</p><p class="meta">Before tax and fees</p></div><div class="exp-mt">${MT_MARK}<p class="num ok">${money(QS.value)}</p><p class="meta">Before tax and fees</p></div></div>
+  <form id="f" class="mt stack" novalidate>
+  <div><label class="f" for="nm">Full name</label><input class="in" id="nm" autocomplete="name"></div>
+  <div><label class="f" for="em">Email</label><input class="in" id="em" type="email" autocomplete="email" inputmode="email"></div>
+  <div><label class="f" for="qph">Phone</label><input class="in" id="qph" type="tel" autocomplete="tel" inputmode="tel"></div>
+  <p class="err" id="er"></p><button class="btn red" id="go" type="submit">Continue to sign ${ARROW}</button></form>
+  <p class="meta mt">After you pay, your claim page asks for the insurer’s valuation report.</p>
+  <p class="meta mt-s">Already have an account? <button class="link" type="button" id="si">Sign in</button></p></div>`, false, 33);
+  try { carPhoto({ vehicle: QS.car }, true); } catch (e) {}
+  const code = async (email) => { S.quickOff = 1; S.email = email; codeStep();
+    try { const j = await call('p2_code_request', { email, lang: window.EC_LANG || 'en', linkOk: true }); if (!j.ok) { signIn(j.message); return; } S.email = j.email || email; } catch (e) { signIn('Couldn’t send the code. Check your connection and try again.'); } };
+  $('si').onclick = () => { S.quickOff = 1; signIn(); };
+  $('f').onsubmit = async (e) => {
+    e.preventDefault(); const b = $('go'), er = $('er'), email = $('em').value.trim().toLowerCase(), nm = $('nm').value.trim(), ph = $('qph').value; er.textContent = '';
+    if (nm.split(/\s+/).length < 2) { er.textContent = 'Please enter your first and last name.'; $('nm').focus(); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { er.textContent = 'Please check the email address.'; $('em').focus(); return; }
+    if (ph.replace(/\D/g, '').length < 10) { er.textContent = 'Please check the phone number.'; $('qph').focus(); return; }
+    busy(b, true); S.gname = nm; S.gphone = ph;
+    try {
+      const j = await post('office', { action: 'p2_quick', name: nm, email, phone: ph, lang: window.EC_LANG || 'en', first: FIRST, run: RUN, msclkid: CLK, ...(FIRM ? { firmCode: FIRM } : {}), ...(PFIRM ? { firm: PFIRM } : {}),
+        setup: { type: 'tl', zip: QS.zip, vehicle: veh, expect: { offer: QS.offer, value: QS.value, id: QS.run }, vr: Q.get('vr') || '', found: '', answers: {} } });
+      if (j && j.ok && /^https:\/\/[\w.-]+\/api\/portal\?go=sign&t=/.test(j.sign || '')) { store.set('ec_qe', email, true); location.assign(j.sign); return; }
+      if (j && j.message && !j.reason) { er.innerHTML = esc(j.message) + (j.suggest ? ` <a href="#" id="sg">Use ${esc(j.suggest)}</a>` : ''); if (j.suggest) $('sg').onclick = (ev) => { ev.preventDefault(); $('em').value = j.suggest; er.textContent = ''; }; busy(b, false); return; }
+      return code(email);
+    } catch (err) { er.textContent = 'Couldn’t save. Try again.'; busy(b, false); }
+  };
+  return true;
 }
 function afterSignIn() {
   const a = S.account || {}; $('meBtn').hidden = false; $('meBtn').textContent = (a.name || a.email || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
@@ -371,6 +414,7 @@ function startSetup(type, pre) {
   pre = pre || {};
   S.setup = { type: type || '', i: 0, a: {}, zip: zipState(pre.zip) ? pre.zip : '', preZip: !!zipState(pre.zip), acc: STATES[pre.acc] ? pre.acc : undefined, preAcc: !!STATES[pre.acc], inv: pre.id || '',
     vr: Q.get('vr') || '', vehicle: { vin: pre.vin || Q.get('vin') || '', mileage: String(pre.miles || Q.get('miles') || '').replace(/[^\d]/g, ''), desc: pre.vehicle || Q.get('vehicle') || '' }, dir: '' };
+  if (type === 'tl' && QS && !pre.id) S.setup.expect = { offer: QS.offer, value: QS.value, id: QS.run };   // the values they just saw on the website
   if (type) S.setup.i = 1; if (S.setup.vehicle.vin) decodeVin(S.setup.vehicle); if (S.setup.zip) zipExact(S.setup.zip); renderSetup();
 }
 const ASOF = {
@@ -648,7 +692,7 @@ function renderSetup() {
     ${DVT[s.type] && RULES_CHECKED ? `<p class="meta mt-s">State rules last checked ${esc(new Date(RULES_CHECKED + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }))}. General information, not legal advice.</p>` : ''}
     ${askMe ? `<section class="mt"><h2 class="h2">Your name and phone</h2><p class="meta">These go on your claim file.</p>
     <div class="stack mt-s"><div><label class="f" for="nm">Full name</label><input class="in" id="nm" autocomplete="name" value="${esc(a.name || (S.inv && S.inv.name) || S.gname || '')}"></div>
-    <div><label class="f" for="ph">Phone</label><input class="in" id="ph" type="tel" autocomplete="tel" inputmode="tel" value="${esc(a.phone || (S.inv && S.inv.phone) || '')}"></div></div></section>` : ''}
+    <div><label class="f" for="ph">Phone</label><input class="in" id="ph" type="tel" autocomplete="tel" inputmode="tel" value="${esc(a.phone || (S.inv && S.inv.phone) || S.gphone || '')}"></div></div></section>` : ''}
     ${ckHtml}
     <div class="stack mt"><button class="btn red" type="button" id="ok"${ckAll() ? '' : ' disabled'}>${CLAIM_T(s.type) ? 'Set up my claim' : 'Set up my appraisal'} ${ARROW}</button><button class="btn ghost" type="button" id="ch">Change something</button></div><p class="err" id="er"></p>`);
     $('fnd').onchange = () => { s.found = $('fnd').value; setupSave.put(); };
@@ -1784,6 +1828,13 @@ function openFromHash() {
   // Back from paying while signed out (another device, or an emailed card link): the paid Stripe session opens the claim page
   // once, with the documents that waited on the payment (Kevin, Dec 4 2026: "receive them on the screen right after they pay").
   const pf0 = Q.get('paid'), ps0 = Q.get('s') || '';
+  // Paid after the one-screen start (quickOpen), with no sign-in yet: the emailed code opens the claim page, and confirms the email.
+  const qe = store.get('ec_qe');
+  if (!S.token && pf0 && qe) {
+    store.del('ec_qe'); S.email = qe; codeStep(); toast('Payment received. Thank you. We emailed you a code to open your claim page.', 8000);
+    raw({ action: 'p2_code_request', email: qe, lang: window.EC_LANG || 'en', linkOk: true }).then((j) => { if (!j.ok) signIn(j.message); }).catch(() => signIn('Couldn’t send the code. Check your connection and try again.'));
+    return;
+  }
   if (!S.token && pf0 && /^cs_(test|live)_[A-Za-z0-9]+$/.test(ps0)) {
     loading('Confirming your payment and getting your documents ready');
     try {
@@ -1797,7 +1848,7 @@ function openFromHash() {
     history.replaceState(null, '', location.pathname + '#' + pf0);
     return signIn('Payment received. Thank you. Sign in with your email to see your documents.');
   }
-  if (!S.token) return signIn();
+  if (!S.token) { if (quickOpen()) return; return signIn(); }
   const paidF = Q.get('paid'), paidI = Q.get('pinv') || Q.get('inv');
   if (paidF && paidI) return paidBack(paidF, paidI, Q.get('s') || '');
   const had = snap.load();
@@ -1819,7 +1870,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '115';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '117';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
