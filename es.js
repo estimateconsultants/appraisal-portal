@@ -585,7 +585,7 @@
     "Our diminished value": "Nuestro valor disminuido",
     "Diminished value is the value your vehicle lost because of the accident.": "El valor disminuido es el valor que su vehículo perdió por el accidente.",
     "Values are before sales tax, title/tag fees and deductible.": "Los valores son antes del impuesto de venta, las tarifas de título y placa y el deducible.",
-    "The insurer’s offer has to be correct for this range to be right. It is only an estimate, based on our historical data from prior appraisal clause cases.": "La oferta de la aseguradora tiene que ser correcta para que este rango sea correcto. Es solo un estimado, basado en nuestros datos históricos de casos anteriores de la cláusula de avalúo.",
+    "This range depends on the insurer’s offer. If that amount is wrong or changes, the range will change too. It is only an estimate, based on our historical data from prior appraisal clause cases. The actual settlement could be higher or lower.": "Este rango depende de la oferta de la aseguradora. Si esa cantidad es incorrecta o cambia, el rango también cambiará. Es solo un estimado, basado en nuestros datos históricos de casos anteriores de la cláusula de avalúo. El acuerdo final podría ser mayor o menor.",
     "Before tax and fees.": "Antes de impuestos y cargos.",
     "Our estimate, not a promise.": "Es nuestro estimado, no una promesa.",
     "Anything you’d like us to know? (optional)": "¿Algo que quiera decirnos? (opcional)",
