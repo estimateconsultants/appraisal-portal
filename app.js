@@ -330,7 +330,7 @@ function quickOpen() {
   <h1 class="h">Your certified appraisal</h1>
   <p class="lead">Your details, then you sign and pay. Most are certified the same day, always within 2 business days.</p>
   <ol class="qst"><li class="on">Your details</li><li>Sign</li><li>Pay $299</li></ol>
-  <div class="exp-row mt-s"><div><p class="meta">The insurer’s value</p><p class="num">${money(QS.offer)}</p><p class="meta">Before tax and fees</p></div><div class="exp-mt">${MT_MARK}<p class="num ok">${money(QS.value)}</p><p class="meta">Before tax and fees</p></div></div>
+  ${settleCard(QS.offer, QS.value)}
   <form id="f" class="mt stack" novalidate>
   <div><label class="f" for="nm">Full name</label><input class="in" id="nm" autocomplete="name"></div>
   <div><label class="f" for="em">Email</label><input class="in" id="em" type="email" autocomplete="email" inputmode="email"></div>
@@ -399,6 +399,14 @@ const MT_MARK = '<span class="mtm"><svg viewBox="0 0 64 64" aria-hidden="true"><
 const SETTLE_BASIS = 'This range depends on the insurer’s offer. If that amount is wrong or changes, the range will change too. It is only an estimate, based on our historical data from prior appraisal clause cases. The actual settlement could be higher or lower.';
 // where the range sits between the insurer's figure and ours, as a bar
 function settleBar(lo, hi, from, to) { if (!(to > from) || !(lo >= from) || !(hi <= to)) return ''; const p = (v) => Math.round((v - from) / (to - from) * 1000) / 10; return `<div class="exp-bar" aria-hidden="true"><i style="left:${p(lo)}%;width:${Math.max(2, Math.round((p(hi) - p(lo)) * 10) / 10)}%"></i></div><div class="exp-ends" aria-hidden="true"><span>${money(from)}</span><span>${money(to)}</span></div>`; }
+const NOT_PAID = 'Our value is what we appraise your car to be worth. It is not the amount you will receive.';   // (Kevin, Dec 26 2026, 9:31 AM)
+function settleCard(offer, value) {
+  const rg = settleRange(offer, value); if (!rg) return '';
+  return `<div class="exp"><div class="exp-set"><p class="meta">Estimated appraisal clause settlement</p><p class="exp-rng">${money(rg.low)} to ${money(rg.high)}</p>${settleBar(rg.low, rg.high, offer, value)}
+    <p class="meta">Before tax and fees.</p><p class="meta">${SETTLE_BASIS}</p></div>
+  <div class="exp-row"><div><p class="meta">The insurer’s value</p><p class="num">${money(offer)}</p><p class="meta">Before tax and fees</p></div><div class="exp-mt">${MT_MARK}<p class="num ok">${money(value)}</p><p class="meta">Before tax and fees</p></div></div>
+  <p class="upd mt-s"><b>${NOT_PAID}</b> These cases usually settle between the two values.</p></div>`;
+}
 function expectHtml(x) {
   const rg = settleRange(x.offer, x.value), gap = x.value - x.offer;
   return `<div class="exp">
@@ -406,7 +414,7 @@ function expectHtml(x) {
     <div class="exp-bar" aria-hidden="true"><i></i></div><div class="exp-ends" aria-hidden="true"><span>${money(x.offer)}</span><span>${money(x.value)}</span></div>
     <p class="meta">Before tax and fees.</p><p class="meta">${SETTLE_BASIS}</p></div><p class="exp-how">The two values it sits between</p>` : ''}
   <div class="exp-row"><div><p class="meta">The insurer’s value</p><p class="num">${money(x.offer)}</p><p class="meta">Before tax and fees</p></div><div class="exp-mt">${MT_MARK}<p class="num ok">${money(x.value)}</p><p class="meta">MarketTrue Market Value, before tax and fees</p></div></div>
-  ${gap > 0 ? `<p class="exp-gap">Our value is <b>${money(gap)}</b> above the insurer’s.</p>` : ''}</div>
+  ${gap > 0 ? `<p class="exp-gap">Our value is <b>${money(gap)}</b> above the insurer’s.</p><p class="upd"><b>${NOT_PAID}</b></p>` : ''}</div>
   ${rg ? `<p class="upd" style="margin-top:16px">Under the appraisal clause, each side names an appraiser and the two agree on the value, with an umpire if they can’t. These claims usually end up about 35% to 58% of the way from the insurer’s value to ours.</p><p class="upd" style="margin-top:10px">This is our value for a car with a clean title, no earlier accidents or damage, and normal wear. The certified appraisal can come out higher or lower once we check the title, the vehicle history, the options and the condition.</p><div class="exp-note"><p class="exp-nt">If our review lowers the value</p><p class="upd">If our review lowers the value shown here, we’ll tell you the new value and why before we finalize the appraisal. If you choose not to go ahead then, we refund what you paid.</p></div>`
     : '<p class="upd" style="margin-top:16px">Our MarketTrue Market Value isn’t above the insurer’s value, so the appraisal clause is unlikely to raise your offer. You can still continue if you want a certified appraisal.</p>'}`;
 }
@@ -1043,7 +1051,7 @@ function claim(id) {
   if (!(f.fileId in EXPV)) EXPV[f.fileId] = (() => { try { const k = 'ec_exp_' + f.fileId, v = localStorage.getItem(k); localStorage.setItem(k, '1'); return !!v; } catch (e) { return false; } })();
   const expSeen = EXPV[f.fileId];   // decided once per page load, so a redraw after an upload doesn't fold it
   const valueHtml = (showOffer && (f.estimate || f.offer != null || f.kind === 'dv')) || (f.acvLive && f.value) ? `<section class="sec" id="value">
-  ${f.estimate || f.offer != null || f.value ? `<h2 class="h2">The numbers</h2><div class="nums">${f.offer != null ? `<div><p class="meta">${f.kind === 'dv' ? 'The insurer’s diminished value offer' : 'The insurer’s offer'}</p><p class="num">${money(f.offer)}</p><p class="meta">${offerNote}</p></div>` : ''}${f.value ? `<div><p class="meta">Our valuation</p><p class="num">${money(f.value)}</p><p class="meta">Before tax and fees</p></div>` : ''}${f.estimate ? `<div class="wide"><p class="meta">${estLabel}</p><p class="num">${estTxt}</p>${(f.kind === 'tl' || f.nc) && f.estimate.high && f.offer != null && f.value ? settleBar(f.estimate.low, f.estimate.high, f.offer, f.value) : ''}${f.kind === 'tl' ? '<p class="meta">Before tax and fees.</p>' : ''}${f.kind === 'tl' || f.nc ? `<p class="meta">${SETTLE_BASIS}</p>` : '<p class="meta">Our estimate, not a promise.</p>'}</div>` : ''}</div>` : ''}
+  ${f.estimate || f.offer != null || f.value ? `<h2 class="h2">The numbers</h2><div class="nums">${f.offer != null ? `<div><p class="meta">${f.kind === 'dv' ? 'The insurer’s diminished value offer' : 'The insurer’s offer'}</p><p class="num">${money(f.offer)}</p><p class="meta">${offerNote}</p></div>` : ''}${f.value ? `<div><p class="meta">Our valuation</p><p class="num">${money(f.value)}</p><p class="meta">Before tax and fees</p>${f.kind === 'tl' ? `<p class="meta">${NOT_PAID}</p>` : ''}</div>` : ''}${f.estimate ? `<div class="wide"><p class="meta">${estLabel}</p><p class="num">${estTxt}</p>${(f.kind === 'tl' || f.nc) && f.estimate.high && f.offer != null && f.value ? settleBar(f.estimate.low, f.estimate.high, f.offer, f.value) : ''}${f.kind === 'tl' ? '<p class="meta">Before tax and fees.</p>' : ''}${f.kind === 'tl' || f.nc ? `<p class="meta">${SETTLE_BASIS}</p>` : '<p class="meta">Our estimate, not a promise.</p>'}</div>` : ''}</div>` : ''}
   ${SELF(f) && f.offer == null && !(f.docs || []).length ? `<details class="fold exp"${expSeen ? '' : ' open'}><summary>What to expect</summary><div class="foldin">${selfExpectHtml(f.acc, true)}</div></details>` : ''}
   ${f.kind === 'dv' ? `<details class="more1"><summary>Why the insurer’s first offer is often low</summary><p class="upd">Insurers often start well below the full diminished value, and some offer very little unless there’s real pressure behind the claim. Our appraisal is built to support the full amount.${f.nc ? ' In North Carolina, if you and the insurer are far enough apart, either side can demand an appraisal.' : ''}</p></details>` : ''}
   ${f.acvLive && f.value ? `<p class="meta" style="margin-top:12px">${esc(f.acvLive.note)}</p>${f.acvLive.cert && f.acvLive.cert.ordered ? '<p class="meta ok" style="margin-top:8px">You ordered the certified appraisal. We’ll email you when it’s ready.</p>' : ''}` : ''}
@@ -1870,7 +1878,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '118';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '119';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
