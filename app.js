@@ -328,7 +328,7 @@ function quickOpen() {
   const veh = { vin: QS.vin, mileage: String(QS.miles), desc: QS.car }; decodeVin(veh);
   view(`<div class="top-gap">${setupHero({ type: 'tl', vehicle: { desc: QS.car } })}
   <h1 class="h">Your certified appraisal</h1>
-  <p class="lead">Your details, then you sign and pay. Most are certified the same day, always within 2 business days.</p>
+  <p class="lead">Your details, then you sign and pay. Most everyday vehicles are certified within 24 hours on business days, always within 2 business days.</p>
   <ol class="qst"><li class="on">Your details</li><li>Sign</li><li>Pay $299</li></ol>
   ${settleCard(QS.offer, QS.value)}
   <form id="f" class="mt stack" novalidate>
@@ -759,7 +759,7 @@ function selfExpectHtml(stateCode, onPage) {
   const P = [st ? `This is a self-service claim. We prepare your certified diminished value appraisal, a demand letter and a claim guide for ${st.n}. You send them to the insurer and handle the claim with them yourself.`
     : 'This is a self-service claim. We prepare your certified diminished value appraisal, a demand letter and a claim guide for your state. You send them to the insurer and handle the claim with them yourself.',
     onPage ? 'What we need from you: only what this page lists.' : 'What we need from you: the final repair estimate, and photos of any damage the vehicle had before this accident. You add them on your claim page.',
-    'Timing: most appraisals are ready the same day, and always within 2 business days of when we have everything we need.',
+    'Timing: most everyday vehicles are ready within 24 hours on business days, and always within 2 business days of when we have everything we need.',
     'Payment: $299. We send you the invoice when your appraisal is ready. You pay on your claim page, and your appraisal, demand letter and claim guide are emailed to you as soon as the payment clears.'];
   return P.map((x, i) => `<p class="upd"${i ? ' style="margin-top:10px"' : ''}>${esc(x)}</p>`).join('');
 }
@@ -869,7 +869,7 @@ function nextAction(f) {
   if (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) return { state, t: 'Decide on the insurer’s offer', d: 'Their final offer is ' + money(f.offer) + '. The numbers are side by side below.', btn: `<a class="btn red" href="#value" data-jump="value">See the offer ${ARROW}</a>` };
   if (state === 'done') return { state, t: (f.docs || []).length ? 'Your documents are ready' : 'All done', d: (f.docs || []).length ? 'They are below and in your email.' : 'Every step is finished.', btn: (f.docs || []).length ? `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` : '' };
   if (state === 'insurer') return { state, t: cur ? String(cur.note || cur.name).replace(/\.$/, '') : 'With the insurer', d: 'Nothing needed from you right now. We’ll email you as soon as there’s news.' };
-  if (SENT[f.fileId] && f.kind !== 'tl') return { state, t: 'We have it', d: 'We’ll email you when your appraisal is ready: most the same day, always within 2 business days of when we have everything.' };
+  if (SENT[f.fileId] && f.kind !== 'tl') return { state, t: 'We have it', d: 'We’ll email you when your appraisal is ready: most within 24 hours on business days, always within 2 business days of when we have everything.' };
   // (the first sentence is the heading, the rest sits under it, each on its own so both languages read whole)
   const say = (cur ? String(cur.note || cur.name) : 'We’re working on it').split(/(?<=\.) (?=\p{Lu})/u).filter((x) => !/^Nothing needed from you/.test(x));
   return { state, t: (say[0] || 'We’re working on it').replace(/\.$/, ''), d: say.slice(1).map((x) => '<span>' + esc(x) + '</span> ').join('') + '<span>Nothing needed from you right now. We’ll email you when there’s something new.</span>' };
