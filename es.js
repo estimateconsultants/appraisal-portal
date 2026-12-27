@@ -66,6 +66,9 @@
     "Sign and pay to go ahead": "Firme y pague para seguir adelante",
     "Our valuation and the estimated appraisal clause settlement are below. Sign your agreement and pay only if you decide to go ahead.": "Nuestra valoración y el acuerdo estimado por la cláusula de avalúo están abajo. Firme su acuerdo y pague solo si decide seguir adelante.",
     "See your values, then sign and pay": "Vea sus valores, luego firme y pague",
+    "Look over your values and sign": "Revise sus valores y firme",
+    "Your appraisal is certified": "Su avalúo está certificado",
+    "Your appraisal is prepared": "Su avalúo está preparado",
     "It lets us work on your claim and speak to the insurer for you. It takes about a minute.": "Nos permite trabajar en su reclamo y hablar con la aseguradora por usted. Toma cerca de un minuto.",
     "It lets us start your appraisal. It takes about a minute.": "Nos permite empezar su avalúo. Toma cerca de un minuto.",
     "Sign the agreement": "Firmar el acuerdo",
@@ -617,6 +620,7 @@
   };
   // Pieces inside longer text (sentences joined together, or with names and numbers)
   const R = [
+    [/^Your appraisal is certified\. Ready for you to sign\. Then the (\$[\d,.]+) fee\.$/, 'Su avalúo está certificado. Listo para que lo firme. Después, la tarifa de $1.'],
     [/^Diminished Value Valuation Report, (\$[\d,.]+): for negotiating with the insurer yourself\. Not certified, no money-back guarantee\.$/, 'Informe de Valoración de Valor Disminuido, $1: para negociar usted mismo con la aseguradora. No está certificado y no tiene garantía de devolución.'],
     [/^Non-certified diminished value appraisal, (\$[\d,.]+): for negotiating with the insurer yourself\. Not certified, no money-back guarantee\.$/, 'Avalúo no certificado de valor disminuido, $1: para negociar usted mismo con la aseguradora. No está certificado y no tiene garantía de devolución.'],
     [/^Non-certified diminished value appraisal, (\$[\d,.]+): for negotiating with the insurer yourself\. Not certified, no money-back guarantee, and does not include appraisal clause work\.$/, 'Avalúo no certificado de valor disminuido, $1: para negociar usted mismo con la aseguradora. No está certificado, no tiene garantía de devolución y no incluye el trabajo de la cláusula de avalúo.'],
