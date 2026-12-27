@@ -394,9 +394,11 @@ function settleRange(offer, value) {
   return { low: r(offer + 0.35 * gap), high: r(offer + 0.58 * gap) };
 }
 const MT_EMBED = 'https://www.estimateconsultants.com/embed/markettrue.html';
+// the gauge alone, beside our value in a graph (its own gradient id: the page can hold both)
+const MT_GAUGE = '<svg class="prmk" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mtgy" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff4f2e"/><stop offset=".5" stop-color="#d9b56a"/><stop offset="1" stop-color="#2fa865"/></linearGradient></defs><circle cx="32" cy="32" r="29" fill="#fff" stroke="#d6ddd5" stroke-width="1.5"/><path d="M13 42a21 21 0 1 1 38 0" fill="none" stroke="url(#mtgy)" stroke-width="6" stroke-linecap="round"/><path d="M32 38L45 22" stroke="#18201b" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="38" r="4.5" fill="#18201b"/></svg>';
 const MT_MARK = '<span class="mtm"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mtgx" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff4f2e"/><stop offset=".5" stop-color="#d9b56a"/><stop offset="1" stop-color="#2fa865"/></linearGradient></defs><circle cx="32" cy="32" r="29" fill="#fff" stroke="#d6ddd5" stroke-width="1.5"/><path d="M13 42a21 21 0 1 1 38 0" fill="none" stroke="url(#mtgx)" stroke-width="6" stroke-linecap="round"/><path d="M32 38L45 22" stroke="#18201b" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="38" r="4.5" fill="#18201b"/></svg><span class="mtw" role="img" aria-label="MarketTrue Market Value"><span><b>Market</b><i>True</i></span><small>Market Value</small></span></span>';
 // What the estimate rests on, said wherever it shows (Kevin, Dec 25 2026, 11:31 PM)
-const SETTLE_BASIS = 'This range depends on the insurer’s offer. If that amount is wrong or changes, the range will change too. It is only an estimate, based on our historical data from prior appraisal clause cases. The actual settlement could be higher or lower.';
+const SETTLE_BASIS = 'This estimate is based on our past appraisal clause cases and the insurer’s offer. If that offer changes, the estimate will too. The final settlement may be higher or lower.';
 // where the range sits between the insurer's figure and ours, as a bar
 function settleBar(lo, hi, from, to) { if (!(to > from) || !(lo >= from) || !(hi <= to)) return ''; const p = (v) => Math.round((v - from) / (to - from) * 1000) / 10; return `<div class="exp-bar" aria-hidden="true"><i style="left:${p(lo)}%;width:${Math.max(2, Math.round((p(hi) - p(lo)) * 10) / 10)}%"></i></div><div class="exp-ends" aria-hidden="true"><span>${money(from)}</span><span>${money(to)}</span></div>`; }
 const NOT_PAID = 'Our value is what we appraise your car to be worth. It is not the amount you will receive.';   // (Kevin, Dec 26 2026, 9:31 AM)
@@ -413,7 +415,7 @@ function expectHtml(x) {
   ${rg ? `<div class="exp-set"><p class="meta">Estimated appraisal clause settlement</p><p class="exp-rng">${money(rg.low)} to ${money(rg.high)}</p>
     <div class="exp-bar" aria-hidden="true"><i></i></div><div class="exp-ends" aria-hidden="true"><span>${money(x.offer)}</span><span>${money(x.value)}</span></div>
     <p class="meta">Before tax and fees.</p><p class="meta">${SETTLE_BASIS}</p></div><p class="exp-how">The two values it sits between</p>` : ''}
-  <div class="exp-row"><div><p class="meta">The insurer’s value</p><p class="num">${money(x.offer)}</p><p class="meta">Before tax and fees</p></div><div class="exp-mt">${MT_MARK}<p class="num ok">${money(x.value)}</p><p class="meta">MarketTrue Market Value, before tax and fees</p></div></div>
+  <div class="exp-row"><div><p class="meta">The insurer’s value</p><p class="num">${money(x.offer)}</p><p class="meta">Before tax and fees</p></div><div class="exp-mt">${MT_MARK}<p class="num ok">${money(x.value)}</p><p class="meta">Our MarketTrue Market Value, before tax and fees</p></div></div>
   ${gap > 0 ? `<p class="exp-gap">Our value is <b>${money(gap)}</b> above the insurer’s.</p><p class="upd"><b>${NOT_PAID}</b></p>` : ''}</div>
   ${rg ? `<p class="upd" style="margin-top:16px">Under the appraisal clause, each side names an appraiser and the two agree on the value, with an umpire if they can’t. These claims usually end up about 35% to 58% of the way from the insurer’s value to ours.</p><p class="upd" style="margin-top:10px">This is our value for a car with a clean title, no earlier accidents or damage, and normal wear. The certified appraisal can come out higher or lower once we check the title, the vehicle history, the options and the condition.</p><div class="exp-note"><p class="exp-nt">If our review lowers the value</p><p class="upd">If our review lowers the value shown here, we’ll tell you the new value and why before we finalize the appraisal. If you choose not to go ahead then, we refund what you paid.</p></div>`
     : '<p class="upd" style="margin-top:16px">Our MarketTrue Market Value isn’t above the insurer’s value, so the appraisal clause is unlikely to raise your offer. You can still continue if you want a certified appraisal.</p>'}`;
@@ -437,7 +439,7 @@ const ACV_T = { estate: 1, divorce: 1, bank: 1, irs: 1 };
 function acvLive(s) { if (!ACV_T[s.type]) return false; const d = s.a && s.a.asof; return !d || !(Date.now() - Date.parse(d) > 120 * 864e5); }
 const CLAIM_T = (t) => !!DVT[t] || t === 'tl' || t === 'ncdv';
 function acvHtml(x) {
-  return `<div class="exp"><div class="exp-row" style="grid-template-columns:minmax(0,1fr)"><div class="exp-mt">${MT_MARK}<p class="num ok">${money(x.value)}</p><p class="meta">MarketTrue Market Value, before sales tax, title and tag fees</p></div></div></div>
+  return `<div class="exp"><div class="exp-row" style="grid-template-columns:minmax(0,1fr)"><div class="exp-mt">${MT_MARK}<p class="num ok">${money(x.value)}</p><p class="meta">Our MarketTrue Market Value, before sales tax, title and tag fees</p></div></div></div>
   <p class="upd" style="margin-top:16px">Built the same way as our certified appraisals, from matching cars sold and for sale near you. Your certified appraisal adds our appraiser’s review of the car’s condition and history, and a signature.</p>`;
 }
 function questions() {
@@ -879,7 +881,7 @@ function proceedFigs(g) {
   const settle = `${money(g.settle.low)} to ${money(g.settle.high)}`;
   return `<div class="prfig"><div class="prrow"><span class="prl">Estimated appraisal clause settlement</span><b class="pra">${settle}</b>${bar(pc(g.settle.low), pc(g.settle.high), 'set')}</div>`
     + (g.insurer ? `<div class="prrow"><span class="prl">${g.dv ? 'Insurer’s diminished value offer' : 'Insurer’s value'}</span><b class="pra">${money(g.insurer)}</b>${bar(0, pc(g.insurer), 'ins')}</div>` : '')
-    + `<div class="prrow"><span class="prl">${g.dv ? 'Our diminished value' : 'MarketTrue Market Value'}</span><b class="pra">${money(g.ours)}</b>${bar(0, pc(g.ours), 'our')}</div>`
+    + `<div class="prrow"><span class="prl">${g.dv ? 'Our diminished value' : MT_GAUGE + 'Our MarketTrue Market Value'}</span><b class="pra">${money(g.ours)}</b>${bar(0, pc(g.ours), 'our')}</div>`
     + `<p class="meta">${g.dv ? 'Diminished value is the value your vehicle lost because of the accident.' : 'Values are before sales tax, title/tag fees and deductible.'}</p><p class="meta">${SETTLE_BASIS}</p></div>`;
 }
 // The card's body for Approve and proceed: the figures, any fee still to come (from the claim's own payment points), and
@@ -897,7 +899,7 @@ function dvoBlock(o) {
   const cents = (n) => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const rowf = (label, v, cls) => `<div class="prrow"><span class="prl">${label}</span><b class="pra">${cents(v)}</b><span class="prbar" aria-hidden="true"><i class="${cls}" style="width:${pc(v)}%"></i></span></div>`;
   // (a hand-built appraisal, office lib/acvoptions.js: its one value, then the Valuation Report and the certified appraisal)
-  const figs = o.acv && g.value ? `<div class="prfig">${rowf('MarketTrue Market Value', g.value, 'our')}<p class="meta">Values are before sales tax, title/tag fees and deductible.</p></div>` : g.before && g.dv ? `<div class="prfig">${rowf('Value before the accident', g.before, 'ins')}${rowf('Value after repairs', g.after, 'set')}${rowf('Diminished value', g.dv, 'our')}<p class="meta">Values are before sales tax and title/tag fees.</p></div>` : '';
+  const figs = o.acv && g.value ? `<div class="prfig">${rowf(MT_GAUGE + 'Our MarketTrue Market Value', g.value, 'our')}<p class="meta">Values are before sales tax, title/tag fees and deductible.</p></div>` : g.before && g.dv ? `<div class="prfig">${rowf('Value before the accident', g.before, 'ins')}${rowf('Value after repairs', g.after, 'set')}${rowf('Diminished value', g.dv, 'our')}<p class="meta">Values are before sales tax and title/tag fees.</p></div>` : '';
   const opts = (o.options || []).map((x) => `<div class="dvo"><p>${esc(x.text || '')}</p><button class="btn red" type="button" data-dvo="${esc(x.key)}">${esc(x.button || 'Choose this')}</button></div>`).join('');
   const lines = (o.lines || []).map((x) => `<p class="meta">${esc(x)}</p>`).join('');
   const guide = /^https:\/\/www\.estimateconsultants\.com\//.test(o.guideUrl || '') ? `<p class="meta"><a href="${esc(o.guideUrl)}" target="_blank" rel="noopener">See the guide for your state</a></p>` : '';
