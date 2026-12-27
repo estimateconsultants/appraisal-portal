@@ -585,7 +585,7 @@
     "Our diminished value": "Nuestro valor disminuido",
     "Diminished value is the value your vehicle lost because of the accident.": "El valor disminuido es el valor que su vehículo perdió por el accidente.",
     "Values are before sales tax, title/tag fees and deductible.": "Los valores son antes del impuesto de venta, las tarifas de título y placa y el deducible.",
-    "This range depends on the insurer’s offer. If that amount is wrong or changes, the range will change too. It is only an estimate, based on our historical data from prior appraisal clause cases. The actual settlement could be higher or lower.": "Este rango depende de la oferta de la aseguradora. Si esa cantidad es incorrecta o cambia, el rango también cambiará. Es solo un estimado, basado en nuestros datos históricos de casos anteriores de la cláusula de avalúo. El acuerdo final podría ser mayor o menor.",
+    "This estimate is based on our past appraisal clause cases and the insurer’s offer. If that offer changes, the estimate will too. The final settlement may be higher or lower.": "Este estimado se basa en nuestros casos anteriores de la cláusula de avalúo y en la oferta de la aseguradora. Si esa oferta cambia, el estimado también cambiará. El acuerdo final puede ser mayor o menor.",
     "Before tax and fees.": "Antes de impuestos y cargos.",
     "Your certified appraisal": "Su avalúo certificado",
     "Your details, then you sign and pay. Most are certified the same day, always within 2 business days.": "Sus datos, luego firma y paga. La mayoría se certifica el mismo día, siempre dentro de 2 días hábiles.",
