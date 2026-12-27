@@ -757,7 +757,7 @@ function selfExpectHtml(stateCode, onPage) {
   const st = STATES[String(stateCode || '').toUpperCase()];
   const P = [st ? `This is a self-service claim. We prepare your certified diminished value appraisal, a demand letter and a claim guide for ${st.n}. You send them to the insurer and handle the claim with them yourself.`
     : 'This is a self-service claim. We prepare your certified diminished value appraisal, a demand letter and a claim guide for your state. You send them to the insurer and handle the claim with them yourself.',
-    onPage ? 'What we need from you: anything listed at the top of this page.' : 'What we need from you: a few documents and photos. Your claim page lists them once your claim is set up.',
+    onPage ? 'What we need from you: only what this page lists.' : 'What we need from you: the final repair estimate, and photos of any damage the vehicle had before this accident. You add them on your claim page.',
     'Timing: most appraisals are ready the same day, and always within 2 business days of when we have everything we need.',
     'Payment: $299. We send you the invoice when your appraisal is ready. You pay on your claim page, and your appraisal, demand letter and claim guide are emailed to you as soon as the payment clears.'];
   return P.map((x, i) => `<p class="upd"${i ? ' style="margin-top:10px"' : ''}>${esc(x)}</p>`).join('');
@@ -787,7 +787,7 @@ function seenKey(f) { return 'ec_seen_' + f.fileId; }
 function lastSeen(f) { try { return localStorage.getItem(seenKey(f)) || ''; } catch (e) { return ''; } }
 function markSeen(f) { const ups = f.updates || [], top = ups.map((u) => u.at || u.date || '').sort().pop() || String(ups.length); try { localStorage.setItem(seenKey(f), top); } catch (e) {} }
 // What the office asks the client to type (f.typed: 'vin', 'mileage'), only while the file lacks it.
-const TYPED = { vin: 'VIN', mileage: 'Exact mileage', insurer: 'Insurance company', claim_number: 'Claim number' };
+const TYPED = { vin: 'VIN', mileage: 'Exact mileage', zip: 'ZIP code', insurer: 'Insurance company', claim_number: 'Claim number' };
 // The words for this vehicle and claim type, from the office (f.typedWords: lib/portal.js, public/vehicle-asks.js): a
 // diminished value claim asks for the mileage at the time of the repair, every other claim the current mileage; a
 // vehicle before 1981 may give its serial number. Older answers without them keep the plain words.
@@ -800,7 +800,7 @@ const typedOf = (f) => (f.typed || []).filter((k) => TYPED[k]);
 // (the appraisal is ready: pay to receive it), done (delivered). Worked out from what the claim page already receives.
 const STATE_TX = { need: 'We need something from you', working: 'We’re working on it. Nothing needed from you.', insurer: 'Waiting on the insurer. Nothing needed from you.', pay: 'Your appraisal is ready. Pay to receive it.', done: 'Delivered' };
 // The vehicle photos stay open until the guide's set is in or the client pressed Done (x.photosDone, from the office).
-const openNeeds = (f) => (f.needs || []).filter((x) => x.id !== 'other' && !x.done && (!(x.files || []).length || x.back || x.photosDone === false));
+const openNeeds = (f) => (f.needs || []).filter((x) => x.id !== 'other' && !x.done && !x.optional && (!(x.files || []).length || x.back || x.photosDone === false));
 // A diminished value claim whose figure is ready and whose appraisal has not been chosen yet (office lib/dvoptions.js).
 // Chosen and still to be paid on the card page; and the other appraisals a client can still move to (the certified one
 // after the Valuation Report is paid; either one while nothing is paid).
@@ -853,7 +853,7 @@ function nextAction(f) {
   if (open.length) { const x = open[0];
     if (isShotNeed(x)) { const keys = shotsFor(f, x), sd = keys.filter((k) => shotDone(x, k)).length;
       return { state, t: sd ? 'Finish your vehicle photos' : 'Take your vehicle photos', d: (sd ? '<span>' + sd + ' of ' + keys.length + ' done.</span> ' : '') + '<span>We’ll show you each photo to take, one at a time.</span>' + left(open.length - 1), shots: x.id }; }
-    return { state, t: 'Upload your ' + low1(x.name), d: (x.note ? '<span>' + esc(x.note) + '</span> ' : '') + '<span>A photo or a PDF is fine.</span>' + left(open.length - 1), need: x.id }; }
+    return { state, t: x.id === 'report' ? 'Upload the insurer’s valuation report' : 'Upload your ' + low1(x.name), d: (x.note ? '<span>' + esc(x.note) + '</span> ' : '') + '<span>A photo or a PDF is fine.</span>' + left(open.length - 1), need: x.id }; }
   // Approve and proceed (office lib/proceed.js): the certified appraisal reached the client on an appraisal clause claim;
   // their go-ahead before we send it and the notice to the insurer. An approval can't be undone here (they email us).
   const pr = f.proceed;
@@ -869,7 +869,9 @@ function nextAction(f) {
   if (state === 'done') return { state, t: (f.docs || []).length ? 'Your documents are ready' : 'All done', d: (f.docs || []).length ? 'They are below and in your email.' : 'Every step is finished.', btn: (f.docs || []).length ? `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` : '' };
   if (state === 'insurer') return { state, t: cur ? String(cur.note || cur.name).replace(/\.$/, '') : 'With the insurer', d: 'Nothing needed from you right now. We’ll email you as soon as there’s news.' };
   if (SENT[f.fileId] && f.kind !== 'tl') return { state, t: 'We have it', d: 'We’ll email you when your appraisal is ready: most the same day, always within 2 business days of when we have everything.' };
-  return { state, t: cur ? String(cur.note || cur.name).replace(/\.$/, '') : 'We’re working on it', d: 'Nothing needed from you right now. We’ll email you when there’s something new.' };
+  // (the first sentence is the heading, the rest sits under it, each on its own so both languages read whole)
+  const say = (cur ? String(cur.note || cur.name) : 'We’re working on it').split(/(?<=\.) (?=\p{Lu})/u).filter((x) => !/^Nothing needed from you/.test(x));
+  return { state, t: (say[0] || 'We’re working on it').replace(/\.$/, ''), d: say.slice(1).map((x) => '<span>' + esc(x) + '</span> ').join('') + '<span>Nothing needed from you right now. We’ll email you when there’s something new.</span>' };
 }
 const money = (n) => { const x = Number(n); return '$' + x.toLocaleString('en-US', Math.round(x * 100) % 100 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 }); };   // $44,459.70, never $44,459.7
 // The estimated appraisal clause settlement, drawn simply (the same figures and order as the delivery email: the settlement
@@ -989,7 +991,7 @@ function claim(id) {
   const needs = (f.needs || []).filter((x) => x.id !== 'other'), other = (f.needs || []).find((x) => x.id === 'other');
   // Self-service: the upload list shows only when we've added something to it (Kevin, Dec 4 2026).
   const typed = typedOf(f);
-  const open = needs.filter((x) => !x.done && (!(x.files || []).length || x.back)).length + typed.length, done = steps.filter((x) => x.done).length;
+  const open = needs.filter((x) => !x.done && !x.optional && (!(x.files || []).length || x.back)).length + typed.length, done = steps.filter((x) => x.done).length;
   // The VIN and exact mileage, typed and saved on the spot (never a photo).
   // What we already read on a document of theirs (office app: typedSuggest), offered in the box for them to confirm.
   const sug = (k) => { const t = f.typedSuggest; const v = t && t[k]; return v == null || v === '' ? '' : String(v); };
@@ -997,7 +999,7 @@ function claim(id) {
   const noOdo = (k) => (k === 'mileage' && f.typedWords && f.typedWords.noOdometer ? `<span class="d"><button class="link" type="button" data-noodo="1">No odometer / not known</button></span><span class="tyin noodo" hidden><input class="in" id="ty_noodo" maxlength="200" autocomplete="off" placeholder="Why there’s no mileage"><button class="upbtn" type="button" data-noodosave="1">Save</button></span>` : '');
   // In the action card the hint is already the card's own line, so the row there shows just the label (no repeat).
   const typedRow = (k, inCard) => `<div class="li tyrow" id="t_${k}"><span class="bd"><label class="nm" for="ty_${k}" style="font-weight:600">${esc(tyWords(f, k).label)}${!inCard && tyWords(f, k).hint ? ` <span class="d">${esc(tyWords(f, k).hint)}</span>` : ''}</label>`
-    + `<span class="tyin"><input class="in" id="ty_${k}" ${k === 'vin' ? 'maxlength="17" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.06em"' : k === 'mileage' ? 'inputmode="numeric" autocomplete="off"' : 'maxlength="80" autocomplete="off" autocapitalize="words"'}${sug(k) ? ` value="${esc(sug(k))}"` : ''}><button class="upbtn" type="button" data-typed="${k}">Save</button></span>${noOdo(k)}${sug(k) ? `<span class="d">From ${esc(SUG_FROM[f.typedSuggest.from] || 'your documents')}. Check it, then press Save.</span>` : ''}<span class="d tyer" hidden></span></span></div>`;
+    + `<span class="tyin"><input class="in" id="ty_${k}" ${k === 'vin' ? 'maxlength="17" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.06em"' : k === 'mileage' ? 'inputmode="numeric" autocomplete="off"' : k === 'zip' ? 'inputmode="numeric" maxlength="5" autocomplete="postal-code"' : 'maxlength="80" autocomplete="off" autocapitalize="words"'}${sug(k) ? ` value="${esc(sug(k))}"` : ''}><button class="upbtn" type="button" data-typed="${k}">Save</button></span>${noOdo(k)}${sug(k) ? `<span class="d">From ${esc(SUG_FROM[f.typedSuggest.from] || 'your documents')}. Check it, then press Save.</span>` : ''}<span class="d tyer" hidden></span></span></div>`;
   const fileRow = (x, y) => `<span class="upf${y.back ? ' back' : ''}">${y.back || x.back ? '' : TICK}<button class="link" type="button" data-view="${esc(y.k)}" ${y.k ? '' : 'disabled'}>${esc(y.name)}</button>${y.back ? '<span class="d">Sent back: ' + esc(y.back) + '</span>' : ''}${y.retake && !y.back ? '<span class="d">' + esc(y.retake) + '</span>' : ''}${!x.done && y.k ? `<button class="link rm" type="button" data-rm="${esc(y.k)}" aria-label="Remove ${esc(y.name)}">Remove</button>` : ''}</span>`;
   // One big "Add photos or files" per item (camera or files on a phone; drop or paste on a computer).
   const addBtn = (x, label) => `<label class="upbig" for="u_${esc(x.id)}">${PLUS}${esc(label || 'Add photos or files')}</label><input type="file" id="u_${esc(x.id)}" data-need="${esc(x.id)}" accept="image/*,application/pdf" multiple hidden>`;
@@ -1038,7 +1040,10 @@ function claim(id) {
   // Everything else still needed (the first one is in the card), then the rest of the page folded away.
   // (the vehicle photos count as sent once one is in, but the guide stays here until every photo is)
   const shotsLeft = (x) => isShotNeed(x) && !x.done && x.photosDone !== true && shotsFor(f, x).some((k) => !shotDone(x, k));
-  const rest = [].concat(typed.filter((k) => k !== na.typed).map((k) => typedRow(k)), needs.filter((x) => ((!x.done && (!(x.files || []).length || x.back)) || shotsLeft(x)) && x !== naNeed && x.id !== na.shots).map(row));
+  const rest = [].concat(typed.filter((k) => k !== na.typed).map((k) => typedRow(k)), needs.filter((x) => ((!x.done && (!(x.files || []).length || x.back)) || shotsLeft(x)) && !x.optional && x !== naNeed && x.id !== na.shots).map(row));
+  // Ones they can add and nothing waits for (diminished value: the final estimate, photos of prior damage; Kevin, Dec 26 2026).
+  const soft = needs.filter((x) => x.optional && !x.done && !(x.files || []).length && x !== naNeed).map(row).concat((f.typedLater || []).filter((k) => TYPED[k]).map((k) => typedRow(k)));
+  const softHtml = !soft.length ? '' : `<section class="sec" id="soft"><h2 class="h2">Please add these if you have them</h2><div class="list">${soft.join('')}</div></section>`;
   // While the card asks to sign or pay, the items to send wait folded (they can still be sent now).
   const restHtml = !rest.length ? '' : na.btn ? `<section class="sec" id="todo"><details class="fold msec"><summary>Also needed <b class="cntb">${rest.length}</b></summary><div class="foldin"><div class="list need">${rest.join('')}</div></div></details></section>`
     : `<section class="sec" id="todo"><h2 class="h2">Also needed <span class="muted cnt2">${rest.length}</span></h2><div class="list need">${rest.join('')}</div></section>`;
@@ -1058,7 +1063,7 @@ function claim(id) {
   ${f.kind === 'dv' ? `<details class="more1"><summary>Why the insurer’s first offer is often low</summary><p class="upd">Insurers often start well below the full diminished value, and some offer very little unless there’s real pressure behind the claim. Our appraisal is built to support the full amount.${f.nc ? ' In North Carolina, if you and the insurer are far enough apart, either side can demand an appraisal.' : ''}</p></details>` : ''}
   ${f.acvLive && f.value ? `<p class="meta" style="margin-top:12px">${esc(f.acvLive.note)}</p>${f.acvLive.cert && f.acvLive.cert.ordered ? '<p class="meta ok" style="margin-top:8px">You ordered the certified appraisal. We’ll email you when it’s ready.</p>' : ''}` : ''}
   ${f.kind === 'tl' && f.estimate ? '<details class="more1"><summary>How the appraisal clause works</summary><p class="upd">Under the appraisal clause, each side names an appraiser and the two agree on the value, with an umpire if they can’t. This range is our estimate of where that may land for your car.</p></details>' : ''}
-  ${showOffer && f.offer != null ? (!f.final ? '<p class="meta" style="margin-top:12px">We’re still working with the insurer to get as close to our valuation as we can.</p>'
+  ${showOffer && f.offer != null && (f.final || (f.value && f.agreement && f.agreement.signed)) ? (!f.final ? '<p class="meta" style="margin-top:12px">We’re still working with the insurer to get as close to our valuation as we can.</p>'
     : f.decision ? `<p class="meta ${f.decision.choice === 'accept' ? 'ok' : ''}" style="margin-top:12px">${f.decision.choice === 'accept' ? 'You accepted this offer on ' + esc(f.decision.at) + '.' : 'You chose not to accept this offer on ' + esc(f.decision.at) + '.'} We’ll be in touch about next steps.</p>`
     : `<p class="lead" style="margin-top:12px">This is the insurer’s final offer. We presented our appraisal and pushed for as close to our valuation as we could, and this is the most they’re willing to pay. Would you like to accept it?</p>
        <div class="stack mt-s"><div class="grid2"><button class="btn ghost" type="button" id="acc">Accept the offer</button><button class="btn ghost" type="button" id="dec">Don’t accept</button></div></div>`) : ''}
@@ -1074,6 +1079,7 @@ function claim(id) {
   ${f.firm ? `<p class="upd firmline" style="margin:12px 0 0">${esc(f.firm)}’s 15% discount is on this file.</p>` : ''}
   ${card}
   ${restHtml}
+  ${softHtml}
   ${showDocs ? `<section class="sec" id="docs"><h2 class="h2">Documents</h2><div class="list">${docRows}</div></section>` : ''}
   ${showPay ? `<section class="sec" id="pay"><h2 class="h2">Payments</h2>${payHtml}</section>` : ''}
   ${valueMore ? '' : valueHtml}
