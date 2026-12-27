@@ -389,7 +389,7 @@ function profile() {
 // (the same rule the website's tools use). Rounded to $100. null when our value isn't above theirs.
 function settleRange(offer, value) {
   offer = Number(offer) || 0; value = Number(value) || 0; const gap = value - offer;
-  if (!(offer > 0) || !(gap > 0)) return null;
+  if (!(offer > 0) || !(gap >= 1200)) return null;   // (the website's floor, MIN_GAP: under it we don't typically recommend the appraisal clause; Kevin, Dec 27 2026, 11:06 AM)
   const r = (x) => Math.round(x / 100) * 100;
   return { low: r(offer + 0.35 * gap), high: r(offer + 0.58 * gap) };
 }
@@ -418,7 +418,8 @@ function expectHtml(x) {
   <div class="exp-row"><div><p class="meta">The insurer’s value</p><p class="num">${money(x.offer)}</p><p class="meta">Before tax and fees</p></div><div class="exp-mt">${MT_MARK}<p class="num ok">${money(x.value)}</p><p class="meta">Our MarketTrue Market Value, before tax and fees</p></div></div>
   ${gap > 0 ? `<p class="exp-gap">Our value is <b>${money(gap)}</b> above the insurer’s.</p><p class="upd"><b>${NOT_PAID}</b></p>` : ''}</div>
   ${rg ? `<p class="upd" style="margin-top:16px">Under the appraisal clause, each side names an appraiser and the two agree on the value, with an umpire if they can’t. These claims usually end up about 35% to 58% of the way from the insurer’s value to ours.</p><p class="upd" style="margin-top:10px">This is our value for a car with a clean title, no earlier accidents or damage, and normal wear. The certified appraisal can come out higher or lower once we check the title, the vehicle history, the options and the condition.</p><div class="exp-note"><p class="exp-nt">If our review lowers the value</p><p class="upd">If our review lowers the value shown here, we’ll tell you the new value and why before we finalize the appraisal. If you choose not to go ahead then, we refund what you paid.</p></div>`
-    : '<p class="upd" style="margin-top:16px">Our MarketTrue Market Value isn’t above the insurer’s value, so the appraisal clause is unlikely to raise your offer. You can still continue if you want a certified appraisal.</p>'}`;
+    : gap > 0 ? '<p class="upd" style="margin-top:16px">With a difference this small, we wouldn’t typically recommend the appraisal clause. You can still continue if you want a certified appraisal.</p>'
+      : '<p class="upd" style="margin-top:16px">This looks like a good offer, so we wouldn’t typically recommend the appraisal clause here. You can still continue if you want a certified appraisal.</p>'}`;
 }
 function startSetup(type, pre) {
   pre = pre || {};
