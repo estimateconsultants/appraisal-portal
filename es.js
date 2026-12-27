@@ -103,6 +103,8 @@
     "Estimated settlement": "Acuerdo estimado",
     "Estimated appraisal clause settlement": "Acuerdo estimado por la cláusula de avalúo",
     "Our estimate, not a promise": "Nuestro estimado, no una promesa",
+    "Our MarketTrue Market Value, before tax and fees": "Nuestro Valor de Mercado MarketTrue, antes de impuestos y cargos",
+    "Our MarketTrue Market Value, before sales tax, title and tag fees": "Nuestro Valor de Mercado MarketTrue, antes de impuestos sobre la venta y cargos de título y placas",
     "MarketTrue Market Value, before tax and fees": "Valor de Mercado MarketTrue, antes de impuestos y cargos",
     "Before tax and fees. Our estimate, not a promise.": "Antes de impuestos y cargos. Nuestro estimado, no una promesa.",
     "The two values it sits between": "Los dos valores entre los que queda",
