@@ -593,7 +593,7 @@
     "Your details, then you sign and pay. Most are certified the same day, always within 2 business days.": "Sus datos, luego firma y paga. La mayoría se certifica el mismo día, siempre dentro de 2 días hábiles.",
     "Pay $299": "Pagar $299",
     "Continue to sign": "Continuar para firmar",
-    "After you pay, your claim page asks for the insurer’s valuation report.": "Después de pagar, su página de reclamo le pide el informe de valoración de la aseguradora.",
+    "After you pay, your claim page opens. If you uploaded the insurer’s valuation report to our tool, we already have it.": "Después de pagar, se abre su página de reclamo. Si subió el informe de valoración de la aseguradora a nuestra herramienta, ya lo tenemos.",
     "Already have an account?": "¿Ya tiene una cuenta?",
     "Sign in": "Iniciar sesión",
     "Please check the phone number.": "Revise el número de teléfono.",

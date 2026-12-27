@@ -336,7 +336,7 @@ function quickOpen() {
   <div><label class="f" for="em">Email</label><input class="in" id="em" type="email" autocomplete="email" inputmode="email"></div>
   <div><label class="f" for="qph">Phone</label><input class="in" id="qph" type="tel" autocomplete="tel" inputmode="tel"></div>
   <p class="err" id="er"></p><button class="btn red" id="go" type="submit">Continue to sign ${ARROW}</button></form>
-  <p class="meta mt">After you pay, your claim page asks for the insurer’s valuation report.</p>
+  <p class="meta mt">After you pay, your claim page opens. If you uploaded the insurer’s valuation report to our tool, we already have it.</p>
   <p class="meta mt-s">Already have an account? <button class="link" type="button" id="si">Sign in</button></p></div>`, false, 33);
   try { carPhoto({ vehicle: QS.car }, true); } catch (e) {}
   const code = async (email) => { S.quickOff = 1; S.email = email; codeStep();
