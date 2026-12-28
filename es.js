@@ -618,7 +618,7 @@
     "Please check the phone number.": "Revise el número de teléfono.",
     "Payment received. Thank you. We emailed you a code to open your claim page.": "Pago recibido. Gracias. Le enviamos por correo un código para abrir su página de reclamo.",
     "Our value is what we appraise your car to be worth. It is not the amount you will receive.": "Nuestro valor es lo que vale su auto según nuestro avalúo. No es la cantidad que recibirá.",
-    "These cases usually settle between the two values.": "Estos casos suelen cerrarse entre los dos valores.",
+    "These cases usually settle roughly halfway between the insurer’s value and our value.": "Estos casos suelen cerrarse más o menos a mitad de camino entre el valor de la aseguradora y el nuestro.",
     "Our estimate, not a promise.": "Es nuestro estimado, no una promesa.",
     "Anything you’d like us to know? (optional)": "¿Algo que quiera decirnos? (opcional)",
     "Save my choice": "Guardar mi decisión",
