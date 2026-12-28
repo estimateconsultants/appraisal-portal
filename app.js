@@ -658,7 +658,7 @@ function renderSetup() {
       window.addEventListener('message', onMsg);
       $('skip').onclick = () => { window.removeEventListener('message', onMsg); s.expect = { offer: x.offer }; next(); };
     } else {
-      wrap(`<h1 class="h">See where we’d expect it to settle</h1><p class="lead">Before you pay anything, see our MarketTrue Market Value for your car and where an appraisal clause claim like yours usually ends up.</p>
+      wrap(`<h1 class="h">See where we’d expect it to settle</h1><p class="lead">With no commitment, see our MarketTrue Market Value for your car and where an appraisal clause claim like yours usually ends up.</p>
       <form id="f" class="mt" novalidate><label class="f" for="ov">The insurer’s value for your car</label><input class="in" id="ov" inputmode="numeric" autocomplete="off" placeholder="Before tax and fees" value="${x.offer ? esc(x.offer) : ''}" autofocus>
       <p class="hint">The vehicle value on their report or offer, before sales tax, fees and your deductible.</p><button class="btn red mt" type="submit">Show me ${ARROW}</button></form>
       <p class="mt" style="margin-bottom:0"><button class="link" type="button" id="skip">Skip this</button></p>`);
