@@ -407,7 +407,7 @@ function settleCard(offer, value) {
   return `<div class="exp"><div class="exp-set"><p class="meta">Estimated appraisal clause settlement</p><p class="exp-rng">${money(rg.low)} to ${money(rg.high)}</p>${settleBar(rg.low, rg.high, offer, value)}
     <p class="meta">Before tax and fees.</p><p class="meta">${SETTLE_BASIS}</p></div>
   <div class="exp-row"><div><p class="meta">The insurer’s value</p><p class="num">${money(offer)}</p><p class="meta">Before tax and fees</p></div><div class="exp-mt">${MT_MARK}<p class="num ok">${money(value)}</p><p class="meta">Before tax and fees</p></div></div>
-  <p class="upd mt-s"><b>${NOT_PAID}</b> These cases usually settle between the two values.</p></div>`;
+  <p class="upd mt-s"><b>${NOT_PAID}</b> These cases usually settle roughly halfway between the insurer’s value and our value.</p></div>`;
 }
 function expectHtml(x) {
   const rg = settleRange(x.offer, x.value), gap = x.value - x.offer;
