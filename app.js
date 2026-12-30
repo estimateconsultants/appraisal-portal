@@ -754,9 +754,14 @@ function priceHtml(type, credit) {
 // Shown on "Check your details" and on the claim page until the documents are there. The payment line is what the
 // office does for this type (office lib/types.js dv_self: the $299 invoice is made when the appraisal is ready, and
 // paying it releases the emailed appraisal), the same as the price line above and the office's emails.
-function selfExpectHtml(stateCode, onPage) {
+// Kevin, Dec 30 2026, 4:40 PM: one appraisal at $299, not certified, delivered as soon as it is paid. one = false: a claim made before that keeps its certified appraisal.
+function selfExpectHtml(stateCode, onPage, one = true) {
   const st = STATES[String(stateCode || '').toUpperCase()];
-  const P = [st ? `This is a self-service claim. We prepare your certified diminished value appraisal, a demand letter and a claim guide for ${st.n}. You send them to the insurer and handle the claim with them yourself.`
+  const P = one ? [st ? `This is a self-service claim. We prepare your diminished value appraisal, a demand letter and a claim guide for ${st.n}. You send them to the insurer and handle the claim with them yourself.`
+    : 'This is a self-service claim. We prepare your diminished value appraisal, a demand letter and a claim guide for your state. You send them to the insurer and handle the claim with them yourself.',
+    onPage ? 'What we need from you: only what this page lists.' : 'What we need from you: the final repair estimate, and photos of any damage the vehicle had before this accident. You add them on your claim page.',
+    'You see your value first. The appraisal is $299. When you order it, your appraisal, demand letter and claim guide are emailed to you as soon as the payment clears.',
+    'It is not signed or certified by an appraiser.'] : [st ? `This is a self-service claim. We prepare your certified diminished value appraisal, a demand letter and a claim guide for ${st.n}. You send them to the insurer and handle the claim with them yourself.`
     : 'This is a self-service claim. We prepare your certified diminished value appraisal, a demand letter and a claim guide for your state. You send them to the insurer and handle the claim with them yourself.',
     onPage ? 'What we need from you: only what this page lists.' : 'What we need from you: the final repair estimate, and photos of any damage the vehicle had before this accident. You add them on your claim page.',
     'Timing: most everyday vehicles are ready within 24 hours on business days, and always within 2 business days of when we have everything we need.',
@@ -1060,7 +1065,7 @@ function claim(id) {
   const expSeen = EXPV[f.fileId];   // decided once per page load, so a redraw after an upload doesn't fold it
   const valueHtml = (showOffer && (f.estimate || f.offer != null || f.kind === 'dv')) || (f.acvLive && f.value) ? `<section class="sec" id="value">
   ${f.estimate || f.offer != null || f.value ? `<h2 class="h2">The numbers</h2><div class="nums">${f.offer != null ? `<div><p class="meta">${f.kind === 'dv' ? 'The insurer’s diminished value offer' : 'The insurer’s offer'}</p><p class="num">${money(f.offer)}</p><p class="meta">${offerNote}</p></div>` : ''}${f.value ? `<div><p class="meta">Our valuation</p><p class="num">${money(f.value)}</p><p class="meta">Before tax and fees</p>${f.kind === 'tl' ? `<p class="meta">${NOT_PAID}</p>` : ''}</div>` : ''}${f.estimate ? `<div class="wide"><p class="meta">${estLabel}</p><p class="num">${estTxt}</p>${(f.kind === 'tl' || f.nc) && f.estimate.high && f.offer != null && f.value ? settleBar(f.estimate.low, f.estimate.high, f.offer, f.value) : ''}${f.kind === 'tl' ? '<p class="meta">Before tax and fees.</p>' : ''}${f.kind === 'tl' || f.nc ? `<p class="meta">${SETTLE_BASIS}</p>` : '<p class="meta">Our estimate, not a promise.</p>'}</div>` : ''}</div>` : ''}
-  ${SELF(f) && f.offer == null && !(f.docs || []).length ? `<details class="fold exp"${expSeen ? '' : ' open'}><summary>What to expect</summary><div class="foldin">${selfExpectHtml(f.acc, true)}</div></details>` : ''}
+  ${SELF(f) && f.offer == null && !(f.docs || []).length ? `<details class="fold exp"${expSeen ? '' : ' open'}><summary>What to expect</summary><div class="foldin">${selfExpectHtml(f.acc, true, !!f.one)}</div></details>` : ''}
   ${f.kind === 'dv' ? `<details class="more1"><summary>Why the insurer’s first offer is often low</summary><p class="upd">Insurers often start well below the full diminished value, and some offer very little unless there’s real pressure behind the claim. Our appraisal is built to support the full amount.${f.nc ? ' In North Carolina, if you and the insurer are far enough apart, either side can demand an appraisal.' : ''}</p></details>` : ''}
   ${f.acvLive && f.value ? `<p class="meta" style="margin-top:12px">${esc(f.acvLive.note)}</p>${f.acvLive.cert && f.acvLive.cert.ordered ? '<p class="meta ok" style="margin-top:8px">You ordered the certified appraisal. We’ll email you when it’s ready.</p>' : ''}` : ''}
   ${f.kind === 'tl' && f.estimate ? '<details class="more1"><summary>How the appraisal clause works</summary><p class="upd">Under the appraisal clause, each side names an appraiser and the two agree on the value, with an umpire if they can’t. This range is our estimate of where that may land for your car.</p></details>' : ''}
@@ -1592,7 +1597,7 @@ const LETTERS = {
   }
 };
 // The client bought the Valuation Report, not the certified appraisal: the money-back guarantee is not theirs to be told of.
-const reportOnly = (f) => !!(f.dvOptions && f.dvOptions.chosen && (f.dvOptions.options || []).some((x) => x.key === f.dvOptions.chosen.key && !x.certified));
+const reportOnly = (f) => !!(f.dvOptions && f.dvOptions.chosen && (f.dvOptions.options || []).some((x) => x.key === f.dvOptions.chosen.key && !x.certified && !x.guarantee));
 function lettersBlock(f) {
   const avail = Object.keys(LETTERS).filter((k) => LETTERS[k].when(f)), saved = f.letters || [];
   if (!avail.length && !saved.length) return '';
