@@ -687,7 +687,7 @@ function renderSetup() {
       : !ckList ? '' : `<section class="ckl mt"><h2 class="h2">Quick check</h2><p class="meta">Tick each one that’s true for you.</p>
       <div class="ckl-list">${ckList.items.map((x) => `<label class="ckl-i"><input type="checkbox" data-ck="${esc(x.id)}"${ck.ticked.indexOf(x.id) >= 0 ? ' checked' : ''}><span>${esc(x.text)}</span></label>`).join('')}</div>
       ${ckList.note ? `<p class="meta mt-s">${esc(ckList.note)}</p>` : ''}<p class="meta mt-s">Not sure about one of these? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a></p></section>`;
-    const name = t === 'ncdv' ? 'North Carolina diminished value appraisal' : t === 'dvself' ? 'Diminished value, self-service' : (L.type || '') + ' appraisal';
+    const name = t === 'ncdv' ? 'North Carolina diminished value appraisal' : t === 'dvself' ? 'Diminished value appraisal' : (L.type || '') + ' appraisal';
     wrap(`<h1 class="h">Check your details</h1><p class="lead">${CLAIM_T(s.type) ? '<span class="ok">Your claim qualifies</span> for ' + esc(aName(name)) + '.' : 'You’re set for ' + esc(aName(name)) + '.'}</p>
     <dl class="list sum mt">${rows.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>
     ${ACV_T[s.type] && s.expect && s.expect.value ? '<h2 class="h2 mt">Our MarketTrue Market Value</h2>' + acvHtml(s.expect) : ''}
@@ -701,7 +701,7 @@ function renderSetup() {
     ${DVT[s.type] && RULES_CHECKED ? `<p class="meta mt-s">State rules last checked ${esc(new Date(RULES_CHECKED + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }))}. General information, not legal advice.</p>` : ''}
     ${askMe ? `<section class="mt"><h2 class="h2">Your name and phone</h2><p class="meta">These go on your claim file.</p>
     <div class="stack mt-s"><div><label class="f" for="nm">Full name</label><input class="in" id="nm" autocomplete="name" value="${esc(a.name || (S.inv && S.inv.name) || S.gname || '')}"></div>
-    <div><label class="f" for="ph">Phone</label><input class="in" id="ph" type="tel" autocomplete="tel" inputmode="tel" value="${esc(a.phone || (S.inv && S.inv.phone) || S.gphone || '')}"></div></div></section>` : ''}
+    <div><label class="f" for="phn">Phone</label><input class="in" id="phn" type="tel" autocomplete="tel" inputmode="tel" value="${esc(a.phone || (S.inv && S.inv.phone) || S.gphone || '')}"></div></div></section>` : ''}
     ${ckHtml}
     <div class="stack mt"><button class="btn red" type="button" id="ok"${ckAll() ? '' : ' disabled'}>${CLAIM_T(s.type) ? 'Set up my claim' : 'Set up my appraisal'} ${ARROW}</button><button class="btn ghost" type="button" id="ch">Change something</button></div><p class="err" id="er"></p>`);
     $('fnd').onchange = () => { s.found = $('fnd').value; setupSave.put(); };
@@ -713,7 +713,7 @@ function renderSetup() {
       if (askMe) {   // the name and phone first (the claim is filed under them), saved before the progress screen
         if (!ckAll()) return;
         busy(b, true); $('er').textContent = '';
-        let pj = null; try { pj = await call('p2_profile', { name: $('nm').value, phone: $('ph').value, first: FIRST, run: RUN }); } catch (e) {}
+        let pj = null; try { pj = await call('p2_profile', { name: $('nm').value, phone: $('phn').value, first: FIRST, run: RUN }); } catch (e) {}
         busy(b, false);
         if (!pj || !pj.ok) { $('er').textContent = (pj && pj.message) || 'Couldn’t save your name and phone. Try again.'; $('nm').focus(); return; }
         S.account = pj.account; snap.save();
@@ -1996,7 +1996,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '123';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '124';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
