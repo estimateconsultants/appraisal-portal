@@ -1366,7 +1366,7 @@ function photoTool(f, id, needId) {
     const done = keys.filter((k) => shotDone(x, k) || local[k] === 'ok').length;
     if (mode === 'one') {
       const k = keys[at], s = SHOTS[k], st = local[k] || (shotDone(x, k) ? 'ok' : ''), many = k === 'dmg' || k === 'mods';
-      const pic = local['t_' + k] ? `<img src="${local['t_' + k]}" alt="">` : s[1] ? `<img src="/guide/${s[1]}.webp" alt=""><em>Example</em>` : `<span class="nopic"><svg viewBox="0 0 64 44" width="84" height="60" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${SHOT_ICON.close}</svg></span>`;
+      const pic = local['t_' + k] ? `<img src="${local['t_' + k]}" alt="">` : s[1] ? `<img src="/guide/${s[1]}.webp?v=2" alt=""><em>Example</em>` : `<span class="nopic"><svg viewBox="0 0 64 44" width="84" height="60" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${SHOT_ICON.close}</svg></span>`;
       m.innerHTML = bar(done) + `<div class="shotone"><p class="meta">Photo ${at + 1} of ${keys.length}</p><h2 class="h">${esc(s[0])}</h2><p class="lead">${esc(s[2])}</p>
         <div class="shotpic">${pic}</div>
         ${st === 'ok' ? `<p class="gotit">${TICK}Received</p>` : st === 'warn' ? `<p class="err">${esc(local['w_' + k])}${local['s_' + k] ? '' : ' Take it again, or skip it.'}</p>` : ''}
@@ -1381,7 +1381,7 @@ function photoTool(f, id, needId) {
     } else {
       m.innerHTML = bar(done) + `<p class="meta shothint">${done === keys.length ? 'All photos received. Thank you.' : 'Tap a photo to take it. Daylight, level ground, the whole vehicle in frame, and no people in the photos.'}</p>
       <div class="shots">${keys.map((k) => { const s = SHOTS[k], st = local[k] || (shotDone(x, k) ? 'ok' : '');
-        const pic = local['t_' + k] ? `<img src="${local['t_' + k]}" alt="">` : s[1] ? `<img class="ex" src="/guide/${s[1]}.webp" alt="" loading="lazy"><em>Example</em>` : `<span class="nopic"><svg viewBox="0 0 64 44" width="56" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${SHOT_ICON.close}</svg></span>`;
+        const pic = local['t_' + k] ? `<img src="${local['t_' + k]}" alt="">` : s[1] ? `<img class="ex" src="/guide/${s[1]}.webp?v=2" alt="" loading="lazy"><em>Example</em>` : `<span class="nopic"><svg viewBox="0 0 64 44" width="56" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${SHOT_ICON.close}</svg></span>`;
         return `<button class="shot ${st}" type="button" data-go="${k}"><span class="pic">${pic}${st === 'ok' ? '<span class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#ffffff" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></span>' : st === 'up' ? '<span class="si up"><span class="sp"></span></span>' : ''}</span>
           <span class="sn">${esc(s[0])}</span><span class="sd">${st === 'warn' ? esc(local['w_' + k]) + ' Tap to retake.' : esc(s[2])}</span></button>`; }).join('')}</div>
       <div class="shotfoot stack"><button class="btn red" type="button" id="shd">Done</button><label class="btn ghost" for="shlib">Choose several photos at once</label><input type="file" id="shlib" accept="image/*" multiple hidden>
