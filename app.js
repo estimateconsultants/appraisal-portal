@@ -210,10 +210,10 @@ async function zipExact(z) { if (!/^\d{5}$/.test(z) || ZIPX[z]) return; try { co
 
 // ---------- sign in ----------
 function signIn(msg) {
-  $('meBtn').hidden = true;
+  $('meBtn').hidden = true; APT = '';
   view(`<div class="top-gap" style="padding-top:56px"><h1 class="h">${Q.get('vin') || Q.get('start') || Q.get('vehicle') ? 'Create your free account' : 'Your claim account'}</h1>
   <p class="lead">Enter your email. We’ll send you a 6-digit code to sign in, so there’s no password. New here? This creates your free account.</p>
-  <div id="gg" class="gg mt" hidden><div id="ggb" class="ggb"></div><p class="or"><span>or</span></p></div>
+  <div id="gg" class="gg mt" hidden><div id="ggb" class="ggb"></div><div id="apb" class="apb" hidden></div><p class="or"><span>or</span></p></div>
   <form id="f" class="mt" novalidate><label class="f" for="em">Email</label>
   <input class="in" id="em" type="email" autocomplete="email" inputmode="email" autofocus value="${esc(S.email || (S.inv && S.inv.email) || Q.get('email') || '')}">
   <p class="err" id="er">${esc(msg || '')}</p>
@@ -230,17 +230,19 @@ function signIn(msg) {
       S.email = j.email;
     } catch (err) { signIn('Couldn’t send the code. Check your connection and try again.'); }
   };
-  googleOffer();
+  googleOffer(); appleOffer();
 }
 // Continue with Google (Kevin, Dec 15 2026), beside the emailed code. The office app says whether it is on (its public
 // client id, or none: then nothing shows and nothing is loaded from Google). Google's own script draws the button and
 // hands back a signed token; the office app checks it and answers exactly as it does for a code. A client it does not
 // serve gets the emailed code instead, to the address Google gave.
 let GID = null, GSI = null;
-function googleId() {
-  if (!GID) GID = (async () => { try { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+async function googleId() { const j = await offers(); return /^[\w.-]+\.apps\.googleusercontent\.com$/.test(j.google || '') ? j.google : ''; }
+// What the sign-in screen may offer (the office app's answer): asked once for the page, and again when Apple's part has been used or is getting old.
+function offers(fresh) {
+  if (!GID || fresh) GID = (async () => { try { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
     const r = await fetch(OFFICE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'p2_signin' }), credentials: 'omit', signal: ctl.signal }); clearTimeout(t);
-    const j = r.ok ? await r.json() : null; return j && j.ok && /^[\w.-]+\.apps\.googleusercontent\.com$/.test(j.google || '') ? j.google : ''; } catch (e) { GID = null; return ''; } })();
+    const j = r.ok ? await r.json() : null; return j && j.ok ? Object.assign(j, { at: Date.now() }) : {}; } catch (e) { GID = null; return {}; } })();
   return GID;
 }
 function googleScript() {
@@ -277,9 +279,88 @@ async function googleDone(resp) {
     signIn((j && j.message) || 'Couldn’t sign in with Google. Try again, or enter your email.');
   } catch (e) { signIn('Couldn’t sign in with Google. Try again, or enter your email.'); }
 }
+// Continue with Apple (Dec 31 2026), under Google's button. Nothing shows and nothing is loaded from Apple until the office app gives an id for it.
+// Apple's own script draws the button in the element named appleid-signin and opens a pop-up; the office app checks the signed answer. A person who
+// hides their email at Apple is asked once for the one their claim is under, and proves it with the emailed code (APT: Apple's answer, waiting for it).
+let APT = '', APJ = null;
+const APPLE_JS = () => 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/' + (window.EC_LANG === 'es' ? 'es_MX' : 'en_US') + '/appleid.auth.js';
+function appleScript() {
+  if (!APJ) APJ = new Promise((res, rej) => { const el = document.createElement('script'); el.src = APPLE_JS(); el.async = true; el.onload = res; el.onerror = () => { APJ = null; rej(new Error('apple')); }; document.head.appendChild(el); });
+  return APJ;
+}
+async function appleOffer(fresh) {
+  if (VIEW || S.token) return;
+  try {
+    const old = await offers(); if (!old.apple) return;
+    if (old.google && $('ggb')) $('ggb').classList.add('on');   // (Google's button keeps its place, so Apple's never moves under a finger)
+    const j = fresh || old.apple.used || Date.now() - old.at > 2400000 ? await offers(true) : old, o = j.apple; if (!o || !o.id) return;
+    await appleScript();
+    const box = $('gg'), slot = $('apb'), a = window.AppleID && window.AppleID.auth; if (!box || !slot || !a) return;
+    a.init({ clientId: o.id, scope: 'name email', redirectURI: location.origin + '/signin-apple', state: o.state, nonce: o.nonce, usePopup: true });
+    if (!fresh) {
+      slot.innerHTML = '<div id="appleid-signin" data-color="black" data-border="false" data-type="continue" data-border-radius="4" data-width="100%" data-height="100%"></div>';
+      a.renderButton(); if (!slot.querySelector('#appleid-signin > *')) return;
+      // one way in: our own handler opens the pop-up, whatever Apple's script listens to
+      const go = (e) => { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); appleGo(); };
+      slot.addEventListener('click', go, true); slot.addEventListener('keydown', go, true);
+      slot.hidden = false; box.hidden = false;
+    }
+    slot.ec = o;
+    clearTimeout(appleOffer.t); appleOffer.t = setTimeout(() => { if (document.body.contains(slot) && !slot.busy) appleOffer(true); }, 2400000);   // (an offer is good for an hour)
+  } catch (e) {}
+}
+async function appleGo() {
+  const slot = $('apb'), o = slot && slot.ec; if (!o || slot.busy || S.token) return;
+  slot.busy = true; if ($('er')) $('er').textContent = '';
+  let r;
+  try { r = await window.AppleID.auth.signIn(); } catch (e) {   // closed or cancelled: nothing to say, the button is still there
+    slot.busy = false; const c = String((e && e.error) || ''); if (c && !/popup_closed_by_user|user_cancelled_authorize|user_trigger_new_signin_flow/.test(c) && $('er')) $('er').textContent = APPLE_BAD; return;
+  }
+  const x = (r && r.authorization) || {}; o.used = true;
+  if (!x.id_token || x.state !== o.state) return signIn(APPLE_BAD);
+  const n = (r.user && r.user.name) || {}, name = [n.firstName, n.lastName].filter(Boolean).join(' ').slice(0, 80); if (name) S.gname = name;   // (Apple gives the name the first time only)
+  try {
+    const j = await post('office', { action: 'p2_apple_web', state: x.state, identityToken: x.id_token, remember: true, run: RUN });
+    if (j && j.ok && j.token) {
+      SRV = 'office'; S.email = j.email; S.token = j.token; store.set('ec_tok', j.token, true); S.account = j.account; S.files = j.files || []; snap.save();
+      return openFromHash();
+    }
+    if (j && j.reason === 'link' && j.ticket) return appleLink(j.ticket);
+    if (j && j.reason === 'not_here' && j.email) {
+      S.email = j.email; codeStep();
+      const c = await call('p2_code_request', { email: S.email, lang: window.EC_LANG || 'en', linkOk: true });
+      if (!c.ok) signIn(c.message); else S.email = c.email || S.email;
+      return;
+    }
+    signIn((j && j.message) || APPLE_BAD);
+  } catch (e) { signIn(APPLE_BAD); }
+}
+const APPLE_BAD = 'Couldn’t sign in with Apple. Try again, or enter your email.';
+function appleLink(ticket, msg) {
+  APT = ticket;
+  view(`<div class="swipe top-gap" style="padding-top:56px"><h1 class="h">One more step</h1>
+  <p class="lead">Apple keeps your email private, so we can’t match it to your claim. Enter the email your claim is under and we’ll send a 6-digit code to connect it. You only do this once.</p>
+  <form id="f" class="mt" novalidate><label class="f" for="em">Email</label>
+  <input class="in" id="em" type="email" autocomplete="email" inputmode="email" autofocus>
+  <p class="meta mt-s">No claim yet? Enter the email you want us to use.</p>
+  <p class="err" id="er">${esc(msg || '')}</p>
+  <button class="btn red mt-s" id="go" type="submit">Send my code ${ARROW}</button></form>
+  <div class="mt"><button class="link" type="button" id="bk">Back to sign in</button></div></div>`);
+  $('bk').onclick = () => signIn();
+  $('f').onsubmit = async (e) => {
+    e.preventDefault(); const b = $('go'), em = $('em').value.trim().toLowerCase(); $('er').textContent = '';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $('er').textContent = 'Please check the email address.'; return; }
+    busy(b, true);
+    try {
+      const j = await call('p2_code_request', { email: em, lang: window.EC_LANG || 'en', linkOk: false });
+      if (!j.ok) { busy(b, false); $('er').textContent = j.message; if (j.suggest) $('em').value = j.suggest; return; }
+      S.email = j.email || em; codeStep();
+    } catch (err) { busy(b, false); $('er').textContent = 'Couldn’t send the code. Check your connection and try again.'; }
+  };
+}
 function codeStep() {
   view(`<div class="swipe top-gap" style="padding-top:56px"><h1 class="h">Check your email</h1>
-  <p class="lead">Enter the 6-digit code we sent to <b style="color:var(--text);font-weight:600">${esc(S.email)}</b>, or tap the sign-in button in that email. It can take a minute to arrive.</p>
+  <p class="lead">Enter the 6-digit code we sent to <b style="color:var(--text);font-weight:600">${esc(S.email)}</b>${APT ? '. It can take a minute to arrive.' : ', or tap the sign-in button in that email. It can take a minute to arrive.'}</p>
   <form id="f" class="mt" novalidate><div class="code" id="cd">${[0,1,2,3,4,5].map((i) => `<input inputmode="numeric" autocomplete="${i ? 'off' : 'one-time-code'}" maxlength="${i ? 1 : 6}" aria-label="Digit ${i + 1}"${i ? '' : ' autofocus'}>`).join('')}</div>
   <label class="check mt-s"><input type="checkbox" id="rm" checked>Keep me signed in on this device for 30 days</label>
   <p class="err" id="er"></p>
@@ -300,15 +381,15 @@ function codeStep() {
   const again = $('again'); let left = 30, tm = 0;
   const cd = () => { if (!document.body.contains(again)) return clearInterval(tm); left--; again.disabled = left > 0; again.textContent = left > 0 ? 'Send a new code (' + left + 's)' : 'Send a new code'; if (left <= 0) clearInterval(tm); };
   again.disabled = true; again.textContent = 'Send a new code (30s)'; tm = setInterval(cd, 1000);
-  again.onclick = async (e) => { e.preventDefault(); if (left > 0) return; left = 31; tm = setInterval(cd, 1000); cd(); const j = await call('p2_code_request', { email: S.email, lang: window.EC_LANG || 'en', linkOk: true }).catch(() => null); toast(j && j.ok ? 'New code sent. Check your email.' : (j && j.message) || 'Couldn’t send it. Try again.'); };
-  $('chg').onclick = (e) => { e.preventDefault(); signIn(); };
+  again.onclick = async (e) => { e.preventDefault(); if (left > 0) return; left = 31; tm = setInterval(cd, 1000); cd(); const j = await call('p2_code_request', { email: S.email, lang: window.EC_LANG || 'en', linkOk: !APT }).catch(() => null); toast(j && j.ok ? 'New code sent. Check your email.' : (j && j.message) || 'Couldn’t send it. Try again.'); };
+  $('chg').onclick = (e) => { e.preventDefault(); if (APT) appleLink(APT); else signIn(); };
   $('f').onsubmit = async (e) => {
     e.preventDefault(); if (val().length !== 6) { $('er').textContent = 'Enter all 6 digits.'; return; }
     const b = $('go'); busy(b, true); $('er').textContent = '';
     try {
-      const j = await call('p2_code_verify', { email: S.email, code: val(), remember: $('rm').checked, run: RUN });
+      const j = await call('p2_code_verify', Object.assign({ email: S.email, code: val(), remember: $('rm').checked, run: RUN }, APT ? { appleTicket: APT } : {}));
       if (!j.ok) { $('er').textContent = j.message; ins.forEach((x) => { x.value = ''; }); ins[0].focus(); return; }
-      S.token = j.token; store.set('ec_tok', j.token, $('rm').checked); S.account = j.account; S.files = j.files || []; snap.save();
+      APT = ''; S.token = j.token; store.set('ec_tok', j.token, $('rm').checked); S.account = j.account; S.files = j.files || []; snap.save();
       if (Q.get('paid') && Q.get('pinv') && S.files.some((f) => f.fileId === Q.get('paid'))) return paidBack(Q.get('paid'), Q.get('pinv'), Q.get('s') || '');
       // A client who opened a link to their claim (e.g. #EC-2026-0082 from "Your appraisal is complete") lands on that claim
       // after signing in, with its invoice and documents, not on the account home (Kevin, Dec 4 2026).
@@ -1996,7 +2077,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '123';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '124';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();

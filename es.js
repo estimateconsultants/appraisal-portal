@@ -383,6 +383,12 @@
     'Diminished value is claimed from the at-fault driver’s insurer.': 'El valor disminuido se reclama a la aseguradora del conductor culpable.',
     // toasts and server messages
     'New code sent.': 'Le enviamos un código nuevo.', 'Couldn’t send it. Try again.': 'No se pudo enviar. Inténtelo de nuevo.', 'Enter all 6 digits.': 'Escriba los 6 dígitos.',
+    'Couldn’t sign in with Apple. Try again, or enter your email.': 'No se pudo entrar con Apple. Inténtelo de nuevo, o escriba su correo.', 'One more step': 'Un paso más', 'Back to sign in': 'Volver a entrar',
+    'Apple keeps your email private, so we can’t match it to your claim. Enter the email your claim is under and we’ll send a 6-digit code to connect it. You only do this once.': 'Apple mantiene privado su correo, así que no podemos relacionarlo con su reclamo. Escriba el correo de su reclamo y le enviaremos un código de 6 dígitos para conectarlo. Solo se hace una vez.',
+    'No claim yet? Enter the email you want us to use.': '¿Todavía no tiene un reclamo? Escriba el correo que quiere que usemos.',
+    'Sign in with Apple is not available right now. Enter your email and we’ll send you a sign-in code.': 'Entrar con Apple no está disponible en este momento. Escriba su correo y le enviaremos un código para entrar.',
+    'That took too long. Please choose Continue with Apple again.': 'Pasó demasiado tiempo. Elija otra vez Continuar con Apple.',
+    'Apple could not confirm the sign-in. Try again, or enter your email and we’ll send you a sign-in code.': 'Apple no pudo confirmar el inicio de sesión. Inténtelo de nuevo, o escriba su correo y le enviaremos un código para entrar.',
     'or': 'o', 'Couldn’t sign in with Google. Try again, or enter your email.': 'No se pudo entrar con Google. Inténtelo de nuevo, o escriba su correo.',
     'Sign-in with Google is not available right now. Enter your email and we’ll send you a sign-in code.': 'Entrar con Google no está disponible en este momento. Escriba su correo y le enviaremos un código para entrar.',
     'Google could not confirm the sign-in. Try again, or enter your email and we’ll send you a sign-in code.': 'Google no pudo confirmar el inicio de sesión. Inténtelo de nuevo, o escriba su correo y le enviaremos un código para entrar.',

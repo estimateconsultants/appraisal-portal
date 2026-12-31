@@ -66,3 +66,9 @@ counts as not done. A VIN or odometer photo is read by the office within a minut
 page a file asked for again carries `retake` (shown under it) and the next step asks for it first ("Please take this photo
 again"). Uploads are never blocked. The sentences' Spanish is in `es.js` (`PH` and the photo patterns in `R`);
 `tools/server-strings.mjs` lists every sentence from the office's `allRetakes()`.
+
+## Continue with Apple (v124)
+Under Google's button, from the same answer (`p2_signin`: `apple: {id, state, nonce}`, only when the office app has `APPLE_WEB_ID`). Without it nothing shows and nothing is loaded from Apple.
+Apple's own script draws the button (`appleid-signin`) and opens a pop-up; the signed answer goes to `p2_apple_web`. `reason: 'link'` (Hide My Email): "One more step" asks for the email the
+claim is under, and the emailed code goes back with `appleTicket`, which connects the two for good. No page exists at `/signin-apple`: Apple wants the address registered, and a pop-up never goes there.
+`sw.js` leaves Apple's script alone, as it does Google's.
