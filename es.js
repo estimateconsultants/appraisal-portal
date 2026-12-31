@@ -66,6 +66,7 @@
     "Sign and pay to go ahead": "Firme y pague para seguir adelante",
     "Our valuation and the estimated appraisal clause settlement are below. Sign your agreement and pay only if you decide to go ahead.": "Nuestra valoración y el acuerdo estimado por la cláusula de avalúo están abajo. Firme su acuerdo y pague solo si decide seguir adelante.",
     "See your values, then sign and pay": "Vea sus valores, luego firme y pague",
+    "Get started here": "Empiece aquí",
     "Look over your values and sign": "Revise sus valores y firme",
     "Your appraisal is certified": "Su avalúo está certificado",
     "Your appraisal is prepared": "Su avalúo está preparado",
