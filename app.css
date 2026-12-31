@@ -371,3 +371,23 @@ button.shot{font:inherit;color:inherit;text-align:left;padding:0 0 12px}
 .btn.red:not(.dim):not([disabled]){background:linear-gradient(180deg,#f3dda4,#dcb46a 55%,#cda053)!important;color:#17201b!important;box-shadow:0 12px 26px -12px rgba(160,116,38,.6)!important}
 .btn.red:not(.dim):not([disabled]):hover{filter:brightness(1.05)}.btn.red .ar{background:rgba(23,32,27,.14)}
 .top :focus-visible{outline-color:#e7c987}
+
+/* ===== The phone look (Kevin, Dec 30 2026, 11:33 PM): the car's photo fades into white with its name under it, one big figure, bars, one white card ===== */
+.hero{min-height:270px;margin:6px 0 0;border:1px solid #dde4dd;border-bottom:0;border-radius:22px 22px 0 0;background:linear-gradient(180deg,#e6ede7,#fff 92%);color:rgba(31,95,68,.16)}
+.hero .ph{background-position:center 55%}
+.hero::after{background:linear-gradient(180deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.84) 70%,#fff 88%)}
+.hero .hcap{left:20px;right:20px;bottom:10px}
+.hero .plate{color:#12211a;text-shadow:none;font:700 clamp(23px,6.4vw,30px)/1.15 var(--disp);letter-spacing:-.025em}.hero .meta{color:#4f5b55}.hero .trim{margin-top:2px;font-size:14px}
+.hero .credit{color:#fff;background:rgba(11,40,29,.6);padding:3px 8px;border-radius:10px;text-shadow:none}
+.hero+.nextcard,.hero+.firmline+.nextcard{margin-top:0;border-color:#dde4dd;border-radius:0 0 22px 22px;border-top:0;padding:6px 20px 22px;box-shadow:0 26px 60px -34px rgba(16,40,28,.5)}
+.setup-hero,.hero[style]{border-bottom:1px solid #dde4dd;border-radius:22px}
+.t1{margin:18px 0 0;padding:22px 20px;border:1px solid #dde4dd;border-radius:22px;background:#fff;box-shadow:0 26px 60px -34px rgba(16,40,28,.5);text-align:left}
+.sec>.t1:first-child{margin-top:0}
+.t1 p{margin:0}.t1-t{font:600 16px/1.35 var(--body);color:#86601a}.t1-t.ours{color:#1f6b45}
+.t1-n{margin:4px 0 0!important;font:800 clamp(24px,7.3vw,40px)/1.12 var(--disp);letter-spacing:-.04em;color:#12211a;white-space:nowrap;font-variant-numeric:tabular-nums}.t1-n.big{font-size:clamp(44px,13vw,60px)}
+.t1-m{margin:8px 0 0!important;font-size:15px;line-height:1.5;color:#4f5b55}.t1-bars{margin:22px 0 0}
+.t1-r{margin:0 0 17px}.t1-r:last-child{margin:0}.t1-r p{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px;font:500 15px/1.4 var(--body);color:#4f5b55}.t1-r b{font-weight:700;font-size:17px;color:#12211a;white-space:nowrap;font-variant-numeric:tabular-nums}.t1-r.g span{color:#86601a;font-weight:600}
+.t1-r i{display:block;height:16px;margin-top:6px;border-radius:9px;overflow:hidden;background:#e8ede8}.t1-r u{display:block;height:100%;border-radius:9px;background:#a6b2a9;text-decoration:none}.t1-r.g u{background:linear-gradient(180deg,#ecca86,#c1903d)}.t1-r.o u{background:linear-gradient(180deg,#38a06b,#1f7a4d)}
+.t1-x{margin:14px 0 0!important;font-size:13px;line-height:1.5;color:#4f5b55}.t1-x+.t1-x{margin-top:8px!important}
+.nums>div{padding:18px;border-color:#dde4dd;border-radius:18px}.nums .num{font:800 clamp(28px,8vw,40px)/1.1 var(--disp);letter-spacing:-.035em;color:#12211a}
+.list,.road,.fold summary,.msec summary,.ckl{border-radius:16px;border-color:#dde4dd}
