@@ -42,7 +42,8 @@
   "MB. Try a photo of each page instead.": "a piece of a text with a value in it; the whole text is checked in sentences",
   "your file": "inside the Received: ... sentence",
   "done.": "a piece of a text with a value in it; the whole text is checked in sentences",
-  "of 3 done.": "a piece of a text with a value in it; the whole text is checked in sentences"
+  "of 3 done.": "a piece of a text with a value in it; the whole text is checked in sentences",
+  ":chat": "the end of an address, never drawn"
  },
  "sentences": [
   "Digit 1",

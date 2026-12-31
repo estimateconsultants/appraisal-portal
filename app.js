@@ -197,7 +197,7 @@ try { raw({ action: 'p2_ping' }).catch(() => {}); } catch (e) {}
 function busy(btn, on) { if (!btn) return; if (on) { btn.dataset.t = btn.innerHTML; btn.innerHTML = '<span class="sp"></span>'; btn.classList.add('busy'); } else { btn.innerHTML = btn.dataset.t || btn.innerHTML; btn.classList.remove('busy'); } }
 function toast(t, ms) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, ms || 4000); }
 function prog(p) { const i = document.querySelector('#prog i'); if (i) i.style.width = (p || 0) + '%'; }
-function view(html, wide, p) { app.className = wide ? 'wide' : ''; prog(p); app.innerHTML = html; window.scrollTo(0, 0); const f = app.querySelector('[autofocus]'); if (f) setTimeout(() => f.focus(), 60); }
+function view(html, wide, p) { CHAT = null; tabs(''); app.className = wide ? 'wide' : ''; prog(p); app.innerHTML = html; window.scrollTo(0, 0); const f = app.querySelector('[autofocus]'); if (f) setTimeout(() => f.focus(), 60); }
 // State of the accident (DV claims ask for it; otherwise the insured state).
 function accState() { const s = S.setup || {}, c = s.acc; return c && STATES[c] ? Object.assign({ code: c }, STATES[c]) : zipState(s.zip); }
 // ZIP to state: the exact 5-digit lookup when we have it (a few 3-digit areas cross state lines), else the 3-digit table.
@@ -776,13 +776,133 @@ function fmtPhone(p) { const d = String(p || '').replace(/\D/g, '').replace(/^1(
 function titleCase(t) { return String(t || '').toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\bBmw\b/, 'BMW').replace(/\bGmc\b/, 'GMC'); }
 
 // ---------- home and claim ----------
-function home() {
-  view(`<div class="top-gap"><h1 class="h">Your claims</h1>
-  ${S.files.length ? `<div class="list mt">${S.files.map((f) => `<a class="li" href="#${esc(f.fileId)}" data-f="${esc(f.fileId)}"><span class="bd"><span class="nm" style="font-weight:600">${esc(f.vehicle || 'Vehicle')}</span><span class="d">${esc(shortType(f.type))}, file ${esc(f.fileId)}</span><span class="stl ${claimState(f)}"><i aria-hidden="true"></i>${esc(STATE_TX[claimState(f)])}</span></span>${CHEV}</a>`).join('')}</div>` : '<p class="lead">You don’t have a claim with us yet.</p>'}
-  <div class="mt"><button class="btn red" type="button" id="nw">Start a new claim ${ARROW}</button></div></div>`);
-  app.querySelectorAll('[data-f]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); claim(a.dataset.f); }; });
-  $('nw').onclick = () => startSetup('');
+// ---------- the phone app's shape (Kevin, Dec 31 2026, 10:53 AM: "The portal should look and operate much more like the app") ----------
+const IC = { home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', car: 'M4 15v3M20 15v3M3 15h18v-3l-2-1-2-5H7l-2 5-2 1zM7 13h1M16 13h1', gauge: 'M4 17a9 9 0 1 1 16 0M12 14l4-5M12 14h.01', msg: 'M4 5h16v11H9l-5 4z', map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14', plus: 'M12 5v14M5 12h14', send: 'M12 19V6M6 11l6-6 6 6', doc: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6' };
+const ic = (n, z) => `<svg class="ic" width="${z || 22}" height="${z || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+const CARLINE = '<svg viewBox="0 0 64 40" fill="none" stroke="#b9c9be" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 27v-6l7-2 7-8h20l8 8 11 2 2 6h-6M5 27h7m10 0h25"/><circle cx="17" cy="28" r="5"/><circle cx="52" cy="28" r="5"/></svg>';
+const SITE = 'https://www.estimateconsultants.com';
+let HERE = '';   // which of the four tabs is open
+/** The four tabs, as in the app. Only for someone signed in; never over the set-up screens. */
+function tabs(on) {
+  HERE = on || ''; let b = $('tabs');
+  if (!on || !S.token || VIEW) { if (b) b.remove(); document.body.classList.remove('hastabs'); return; }
+  if (!b) { b = document.createElement('nav'); b.id = 'tabs'; b.setAttribute('aria-label', 'Main'); document.body.appendChild(b); }
+  document.body.classList.add('hastabs'); const dot = S.files.some((f) => f.unread > 0);
+  b.innerHTML = [['home', 'home', 'Home'], ['claims', 'car', 'Claims'], ['values', 'gauge', 'Values'], ['guides', 'map', 'Guides']].map(([k, i, t]) => `<button type="button" data-tab="${k}"${k === on ? ' aria-current="page"' : ''}><span>${ic(i, 23)}${k === 'claims' && dot ? '<i class="dot"></i>' : ''}</span>${esc(window.EC_T ? window.EC_T(t) : t)}</button>`).join('');
+  b.querySelectorAll('[data-tab]').forEach((x) => { x.onclick = () => ({ home, claims, values, guides: () => { location.href = SITE + '/car-claim-rules-by-state-map.html'; } })[x.dataset.tab](); });
 }
+const at = (h) => history.replaceState(null, '', h ? '#' + h : location.pathname);
+/** One mark per step: filled when the office says it is done, light for the one the claim is on. */
+function marks(f) {
+  const st = f.steps || [], cur = st.findIndex((x) => !x.done); if (!st.length) return '';
+  return `<span class="marks" aria-hidden="true">${st.map((x, i) => `<i class="${x.done ? 'on' : i === cur ? 'now' : ''}"></i>`).join('')}</span>`;
+}
+const stepOf = (f) => { const st = f.steps || [], cur = st.findIndex((x) => !x.done); return !st.length ? '' : 'Step ' + (cur < 0 ? st.length : cur + 1) + ' of ' + st.length; };
+const pic = (f, cls) => `<span class="${cls}">${/^(data:image\/|https:\/\/)/.test(f.photo || '') ? `<img src="${esc(f.photo)}" alt="">` : CARLINE}</span>`;
+const DAY = (d) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(d || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+const LOC = () => ((window.EC_LANG || 'en') === 'es' ? 'es-US' : 'en-US');
+function dayBox(d) { const x = DAY(d.day); return x ? `<span class="dayb"><small>${esc(x.toLocaleDateString(LOC(), { month: 'short' }))}</small>${x.getDate()}</span>` : ''; }
+const dayTx = (d) => { const x = DAY(d.day); return x ? x.toLocaleDateString(LOC(), { weekday: 'short', month: 'short', day: 'numeric' }) : ''; };
+const coming = (f) => { const now = new Date(); now.setHours(0, 0, 0, 0); return (f.dates || []).filter((d) => DAY(d.day) && DAY(d.day) >= now).sort((a, b) => (a.day < b.day ? -1 : 1)); };
+const claimRow = (f) => { const st = claimState(f); return `<a class="li" href="#${esc(f.fileId)}" data-f="${esc(f.fileId)}">${pic(f, 'th')}<span class="bd"><span class="nm" style="font-weight:600">${esc(f.vehicle || 'Vehicle')}</span>${marks(f)}<span class="d${st === 'need' || st === 'pay' ? ' go' : ''}">${esc(st === 'need' || st === 'pay' ? nextAction(f).t : STATE_TX[st])}</span></span>${f.unread ? `<b class="cntb">${f.unread}</b>` : ''}${CHEV}</a>`; };
+const ORDER = { pay: 0, need: 1, insurer: 2, working: 3, done: 4 };
+function wireRows() {
+  app.querySelectorAll('[data-f]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); claim(a.dataset.f); }; });
+  app.querySelectorAll('[data-new]').forEach((b) => { b.onclick = () => startSetup(''); }); app.querySelectorAll('[data-values]').forEach((b) => { b.onclick = values; });
+}
+function home() {
+  if (!S.files.length) { claims(); runsBox(3); return; }
+  const list = S.files.slice().sort((a, b) => ORDER[claimState(a)] - ORDER[claimState(b)]), f = list[0], rest = list.slice(1), st = claimState(f), act = st === 'need' || st === 'pay', na = nextAction(f);
+  const days = S.files.flatMap((x) => coming(x).map((d) => ({ d, x }))).sort((a, b) => (a.d.day < b.d.day ? -1 : 1)).slice(0, 6);
+  at('');
+  view(`<div class="top-gap"><h1 class="h">${act ? 'Your next step' : 'Nothing needed from you'}</h1>
+  <a class="bigc" href="#${esc(f.fileId)}" data-f="${esc(f.fileId)}">${pic(f, 'bigp')}<span class="bin"><b class="nm2">${esc(f.vehicle || 'Vehicle')}</b><span class="d">${esc(shortType(f.type))}</span>${marks(f)}<span class="d stp">${stepOf(f)}</span><b class="hd">${esc(na.t)}</b>${act ? `<span class="btn red">${st === 'pay' ? 'See and pay' : 'Go to this step'} ${ARROW}</span>` : ''}</span></a>
+  ${rest.length ? `<h2 class="h2 gap">My vehicles</h2><div class="list">${rest.map(claimRow).join('')}</div>` : ''}
+  ${days.length ? `<h2 class="h2 gap">Coming up</h2><div class="list">${days.map(({ d, x }) => `<a class="li" href="#${esc(x.fileId)}" data-f="${esc(x.fileId)}">${dayBox(d)}<span class="bd"><span class="nm" style="font-weight:600">${esc(d.label)}</span><span class="d">${esc(x.vehicle || '')}</span></span>${CHEV}</a>`).join('')}</div>` : ''}
+  <div id="runs"></div>
+  <div class="stack mt"><button class="btn ghost" type="button" data-values="1">Check another vehicle’s value</button><button class="btn ghost" type="button" data-new="1">Start a new claim</button></div></div>`);
+  tabs('home'); wireRows(); runsBox(3);
+}
+function claims() {
+  at('claims');
+  view(`<div class="top-gap"><h1 class="h">Your claims</h1>
+  ${S.files.length ? `<div class="list mt">${S.files.map(claimRow).join('')}</div>` : '<p class="lead">You don’t have a claim with us yet.</p>'}
+  <div id="runs"></div><div class="mt"><button class="btn red" type="button" data-new="1">Start a new claim ${ARROW}</button></div></div>`);
+  tabs('claims'); wireRows();
+}
+// Their values, wherever they were run: the website, the app or here (office p2_runs, the email they signed in with).
+let RUNS = null;
+const runLink = (x) => { let l = String(x.link || ''); if (!l.startsWith(SITE + '/')) return ''; if ((window.EC_LANG || 'en') === 'es' && x.kind === 'tl') l = l.replace('/total-loss-valuation-report.html', '/es/informe-valoracion-perdida-total.html'); return l; };
+function runRow(x) {
+  const v = money(x.value), d = new Date(x.at), when = isNaN(d) ? '' : d.toLocaleDateString(LOC(), { month: 'short', day: 'numeric', year: 'numeric' }), go = x.fileId && S.files.some((f) => f.fileId === x.fileId) ? '#' + x.fileId : runLink(x);
+  const inn = `<span class="icb">${ic('gauge')}</span><span class="bd"><span class="nm" style="font-weight:600">${esc(x.car)}</span><span class="d amt">${v}</span><span class="d">${x.kind === 'dv' ? 'Diminished value' : 'MarketTrue Market Value'}</span><span class="d">${esc(when)}</span></span>`;
+  return go ? `<a class="li" href="${esc(go)}"${go[0] === '#' ? ` data-f="${esc(x.fileId)}"` : ''}>${inn}${CHEV}</a>` : `<div class="li" style="cursor:default">${inn}</div>`;
+}
+async function runsBox(max) {
+  const put = () => { const b = $('runs'); if (!b || !RUNS || !RUNS.length) return; b.innerHTML = `<h2 class="h2 gap">My values</h2><div class="list">${RUNS.slice(0, max).map(runRow).join('')}</div>`; b.querySelectorAll('[data-f]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); claim(a.dataset.f); }; }); };
+  put(); if (SRV !== 'office' || VIEW || !S.token) return;
+  try { const j = await call('p2_runs'); if (j && j.ok) { RUNS = j.runs || []; put(); } } catch (e) {}
+}
+function values() {
+  at('values');
+  const es = (window.EC_LANG || 'en') === 'es', row = (h, i, t, d) => `<a class="li" href="${SITE}${h}"><span class="icb">${ic(i)}</span><span class="bd"><span class="nm" style="font-weight:600">${t}</span><span class="d">${d}</span></span>${CHEV}</a>`;
+  view(`<div class="top-gap"><h1 class="h">See your appraised value</h1><p class="lead">Your value shows here as soon as it is ready.</p>
+  <div class="list mt">${row(es ? '/es/valor-disminuido.html' : '/diminished-value-calculator.html', 'car', 'It was repaired', 'Diminished value')}${row(es ? '/es/informe-valoracion-perdida-total.html' : '/total-loss-valuation-report.html', 'gauge', 'It was totaled', 'Total loss')}${row('/motorcycle-appraisal.html', 'gauge', 'Motorcycle', 'Total loss or diminished value')}</div>
+  <div id="runs"></div></div>`);
+  tabs('values'); runsBox(30);
+}
+// ---------- messages: the same conversation as the app and our office ----------
+const clock = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString(LOC(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+let CHAT = null;
+function chat(id) {
+  const f = S.files.find((x) => x.fileId === id); if (!f || !f.chat || VIEW) return claim(id);
+  history.replaceState(null, '', '#' + id + ':chat');
+  const c = { id, list: null, out: [] };
+  view(`<div class="chatp"><div class="backrow"><a href="#${esc(id)}" id="cb" class="back">${BACK}${esc(f.vehicle || 'Vehicle')}</a></div><div class="thread" id="th" role="log"><p class="meta">Loading</p></div><p class="meta ctr">Our answer shows here and in your email.</p>
+  <form class="compose" id="cf"><label class="cadd" for="cfile" title="Add photos or files">${ic('plus', 24)}<span class="sr">Add photos or files</span></label><input type="file" id="cfile" accept="image/*,application/pdf" multiple hidden><label class="sr" for="ct">Write a message</label><textarea id="ct" rows="1" maxlength="2000" placeholder="Write a message"></textarea><button type="submit" aria-label="Send">${ic('send')}</button></form></div>`);
+  CHAT = c; $('cb').onclick = (e) => { e.preventDefault(); claim(id); };
+  const draw = () => {
+    const th = $('th'); if (!th || CHAT !== c || !c.list) return;
+    const all = c.list.map((m) => ({ m, me: m.side === 'you' })).concat(c.out.map((m) => ({ m, me: true })));
+    const html = all.map(({ m, me }) => `<div class="msg${me ? ' mine' : ''}">${m.text ? `<p${m.kind === 'message' || me ? ' data-no-tr="1" translate="no"' : ''}>${esc(m.text).replace(/\n/g, '<br>')}</p>` : ''}${m.file && m.file.k ? `<button type="button" class="mf" data-k="${esc(m.file.k)}">${ic('doc', 18)}${esc(m.file.name)}</button>` : ''}${m.state === 'failed' ? `<button type="button" class="link" data-re="${esc(m.id)}">Not sent. Tap to try again.</button>` : `<small>${m.state ? 'Sending' : (me ? '' : 'Estimate Consultants, ') + esc(clock(m.at))}</small>`}</div>`).join('') || '<p class="meta">No messages yet. Write to us any time.</p>';
+    if (c.html === html) return; c.html = html; const low = !c.once || innerHeight + scrollY > document.body.scrollHeight - 160; th.innerHTML = html; if (low) window.scrollTo(0, document.body.scrollHeight); c.once = 1;
+    th.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => viewFile(b, 'p2_upload_get', { fileId: id, k: b.dataset.k }); });
+    th.querySelectorAll('[data-re]').forEach((b) => { b.onclick = () => go(c.out.find((x) => x.id === b.dataset.re)); });
+  };
+  const read = async () => {
+    try { const j = await call('p2_messages', { fileId: id }); if (CHAT !== c || !j) return; if (!j.ok) { if (!c.list) $('th').innerHTML = '<p class="meta">Your messages could not be loaded. Please try again.</p>'; return; }
+      c.list = j.messages || []; draw(); if (j.unread) { f.unread = 0; snap.save(); call('p2_message_read', { fileId: id }).catch(() => {}); } }
+    catch (e) { if (!c.list && CHAT === c && $('th')) $('th').innerHTML = '<p class="meta">Your messages could not be loaded. Please try again.</p>'; }
+  };
+  const go = async (o) => {
+    o.state = 'sending'; if (!c.out.includes(o)) c.out.push(o); draw();
+    try { const j = await call('p2_message_send', { fileId: id, text: o.text, changeId: o.id }); if (!j || !j.ok) throw new Error((j && j.message) || ''); c.out = c.out.filter((x) => x !== o); if (!c.list.some((x) => x.id === j.message.id)) c.list = c.list.concat(j.message); draw(); }
+    catch (e) { o.state = 'failed'; draw(); if (e.message && e.message !== 'preview') toast(e.message); }
+  };
+  const ct = $('ct'), size = () => { ct.style.height = 'auto'; ct.style.height = Math.min(130, ct.scrollHeight) + 'px'; }; ct.oninput = size;
+  $('cf').onsubmit = (e) => { e.preventDefault(); const text = ct.value.trim(); if (!text) return ct.focus(); if (!c.list) return; ct.value = ''; size(); go({ id: newId(), side: 'you', text, at: new Date().toISOString() }); };
+  ct.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches) { e.preventDefault(); $('cf').requestSubmit(); } };
+  $('cfile').onchange = () => { const l = [...$('cfile').files]; $('cfile').value = ''; if (l.length) uploadAll(f, 'other', l); };
+  c.read = read; read();
+}
+// What the office changes shows by itself: the messages every 8 seconds, a claim or the lists every 20, only while the page is in view and
+// nobody is typing, choosing a file or reading a pop-up.
+async function live() {
+  if (document.hidden || !S.token || VIEW || SRV !== 'office') return;
+  if (CHAT && $('th')) return CHAT.read();
+  if (Date.now() - (live.t || 0) < 19000 || !(HERE || $('hero') && $('naT'))) return; live.t = Date.now();
+  const idle = () => { const a = document.activeElement; return !document.querySelector('.sheet,.busy') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && ![...app.querySelectorAll('input:not([type=file]):not([type=checkbox]),textarea')].some((x) => x.value !== x.defaultValue); };
+  if (!idle()) return;
+  const tab = HERE, open = tab ? '' : (location.hash || '').slice(1).split(':')[0], was = JSON.stringify(S.files);
+  let j; try { j = await call('p2_me'); } catch (e) { return; }
+  if (!j || !j.ok || !Array.isArray(j.files) || JSON.stringify(j.files) === was || HERE !== tab || !idle() || CHAT) return;
+  S.files = j.files; S.account = j.account || S.account; snap.save();
+  const y = scrollY, folds = [...app.querySelectorAll('details[id][open]')].map((d) => d.id);
+  if (open) { if (!S.files.some((f) => f.fileId === open)) return; at(open); claim(open); } else ({ home, claims, values })[tab]();
+  folds.forEach((k) => { const d = $(k); if (d) d.open = true; }); window.scrollTo(0, y);
+}
+setInterval(live, 8000); document.addEventListener('visibilitychange', () => { if (!document.hidden) { live.t = 0; live(); } });
 function shortType(t) { t = String(t || ''); return /diminished/i.test(t) ? 'Diminished value' : /total loss/i.test(t) ? 'Total loss' : /estate|probate/i.test(t) ? 'Appraisal' : /bank/i.test(t) ? 'Bank & collateral' : /irs/i.test(t) ? 'IRS donation' : 'Appraisal'; }
 function nowStep(f) { const s = (f.steps || []).find((x) => !x.done); return s ? (s.note || s.name) : 'In progress'; }
 // Newest-first client updates; anything newer than the last visit is marked New.
@@ -912,27 +1032,10 @@ function dvoBlock(o) {
 }
 // ---------- Progress: a car on a night road. Steps done are behind it; its headlights light up the step it's on now. ----------
 const CAR_PATH = 'M2 15.5c0-2.2 1.2-3.6 3.6-4.2l7.6-1.9 6.4-5.6c1-.9 2.3-1.3 3.6-1.3h12.6c1.5 0 2.9.6 3.9 1.7l4.6 5.1 6.3 1.2c2.2.4 3.4 1.9 3.4 4.1v3.2c0 .8-.6 1.4-1.4 1.4H3.4c-.8 0-1.4-.6-1.4-1.4z';
-function roadHtml(f) {
-  const steps = f.steps || []; if (steps.length < 2) return '';
-  const n = steps.length, cur = steps.findIndex((x) => !x.done), all = cur < 0, at = all ? n - 1 : cur;
-  const X0 = 74, X1 = 384, xs = steps.map((_, i) => X0 + i * (X1 - X0) / (n - 1));
-  const front = all ? 396 : Math.max(60, xs[at] - 16), left = front - 58, beamTo = all ? 0 : xs[at] + 26;
-  const pins = steps.map((x, i) => { const st = x.done ? 'done' : i === cur ? 'lit' : 'ahead';
-    return `<g class="pin ${st}" transform="translate(${xs[i].toFixed(1)} 0)"><line x1="0" y1="34" x2="0" y2="56"/><circle cx="0" cy="26" r="9"/>${x.done ? '<path d="M-4 26l3 3 5-6" class="tick"/>' : `<text x="0" y="29.5">${i + 1}</text>`}</g>`; }).join('');
-  const label = all ? 'All done' : esc(steps[at].name), sub = all ? 'Every step is finished.' : 'Step ' + (at + 1) + ' of ' + n + (steps[at].note ? ': ' + esc(steps[at].note) : '') + (steps[at].date ? ', ' + esc(steps[at].date) : '');
-  return `<section class="road" id="road" aria-label="Progress: ${all ? 'all steps done' : 'step ' + (at + 1) + ' of ' + n + ', ' + label}">
-  <svg class="roadsvg" viewBox="0 0 400 104" role="img" aria-hidden="true"><defs>
-    <linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="#f6c945" stop-opacity=".55"/><stop offset=".55" stop-color="#f6c945" stop-opacity=".18"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></linearGradient>
-    <radialGradient id="glow"><stop offset="0" stop-color="#fff3c9" stop-opacity=".7"/><stop offset="1" stop-color="#fff3c9" stop-opacity="0"/></radialGradient></defs>
-    <rect x="0" y="58" width="400" height="30" rx="3" class="asph"/>
-    <line x1="0" y1="73" x2="400" y2="73" class="lane"/>
-    <line x1="0" y1="${all ? 73 : 73}" x2="${left + 4}" y2="73" class="trail"/>
-    ${pins}
-    ${all ? '' : `<g class="beamg"><polygon points="${front - 2},64 ${beamTo},50 ${beamTo},88 ${front - 2},69" fill="url(#beam)"/><circle cx="${xs[at].toFixed(1)}" cy="26" r="19" fill="url(#glow)"/></g>`}
-    <g class="car" style="--dx:${-Math.min(left + 70, 220)}px" transform="translate(${left.toFixed(1)} 50)"><path d="${CAR_PATH}" class="body"/><path d="M21.5 5.2l-5 4.6h12.4V4.4h-5.1c-.9 0-1.7.3-2.3.8zM31.4 4.4v5.4h12.9l-3.7-4.2c-.6-.8-1.6-1.2-2.6-1.2z" class="glass"/><circle cx="14" cy="20" r="4.6" class="tire"/><circle cx="45" cy="20" r="4.6" class="tire"/><rect x="53.6" y="11.8" width="3.4" height="2.6" rx="1" class="lamp"/><rect x="1.4" y="12.2" width="2.2" height="2.4" rx=".8" class="tail"/></g>
-  </svg>
-  <div class="roadtx"><p class="meta">${all ? 'Your claim' : 'Where your claim is'}</p><p class="roadnow">${label}</p><p class="meta">${sub}</p></div>
-  <details class="fold roadall"><summary>All steps</summary><ol class="tl mt-s">${steps.map((x, i) => `<li class="${x.done ? 'done' : i === cur ? 'now' : 'next'}"><span class="dot">${x.done ? CHECK : ''}</span><div><div class="nm">${esc(x.name)}</div>${x.date || x.note ? `<div class="sub">${esc([x.note, x.date].filter(Boolean).join(', '))}</div>` : ''}</div></li>`).join('')}</ol></details></section>`;
+/** Under the next step: the days to expect, and every step one tap away (as in the app). */
+function stepsFoot(f) {
+  const steps = f.steps || [], cur = steps.findIndex((x) => !x.done), days = coming(f);
+  return `${days.length || f.dateNote ? `<div class="days">${days.map((d) => `<p><span>${esc(d.label)}</span><b>${esc(dayTx(d))}</b></p>`).join('')}${f.dateNote ? `<p class="meta">${esc(f.dateNote)}</p>` : ''}</div>` : ''}${steps.length > 1 ? `<details class="fold roadall"><summary>All steps</summary><ol class="tl mt-s">${steps.map((x, i) => `<li class="${x.done ? 'done' : i === cur ? 'now' : 'next'}"><span class="dot">${x.done ? CHECK : ''}</span><div><div class="nm">${esc(x.name)}</div>${x.date || x.note ? `<div class="sub">${esc([x.note, x.date].filter(Boolean).join(', '))}</div>` : ''}</div></li>`).join('')}</ol></details>` : ''}`;
 }
 
 // ---------- Example pictures for what we ask for: drawn here, marked EXAMPLE, with the parts we read outlined ----------
@@ -1039,7 +1142,7 @@ function claim(id) {
     : (na.dvoPay || na.dvoDocs || (na.dvoMore || []).length) ? `<div class="mt-s">${na.dvoDocs ? `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` : ''}${na.dvoPay ? `<button class="btn red" type="button" id="dvoPay" data-key="${esc(na.dvoPay)}">Pay now ${ARROW}</button>` : ''}${(na.dvoMore || []).length && !(na.dvoPaid > 0) ? '<p class="meta mt-s">Or choose this instead:</p>' : ''}${(na.dvoMore || []).map((x) => { const more = x.certified && na.dvoPaid > 0 ? Math.max(0, Number(x.cents) - na.dvoPaid) : 0;
         return `<div class="dvo mt-s"><p>${esc(x.text || '')}</p><button class="upbtn" type="button" data-dvo="${esc(x.key)}">${more ? 'Move up to the Certified Appraisal: ' + money(more / 100) + ' more' : esc(x.button || 'Choose this')}</button></div>`; }).join('')}</div>`
     : na.shots ? `<div class="mt-s"><button class="btn red" type="button" data-shots="${esc(na.shots)}">${(needs.find((x) => x.id === na.shots) || {}).files && needs.find((x) => x.id === na.shots).files.length ? 'Continue the photos' : 'Start the photos'} ${ARROW}</button></div>` : na.btn ? '<div class="mt-s">' + na.btn + '</div>' : '';
-  const card = `<section class="nextcard st-${na.state}" aria-labelledby="naT"><p class="stline"><i aria-hidden="true"></i>${esc(STATE_TX[na.state])}</p>${SENT[f.fileId] && na.state === 'need' ? `<p class="gotit">${TICK}Received: ${esc(SENT[f.fileId])}</p>` : ''}<h2 class="h2" id="naT">${esc(na.t)}</h2><p class="upd">${na.d}</p>${naBtn}</section>`;
+  const card = `<section class="nextcard st-${na.state}" aria-labelledby="naT">${marks(f)}<p class="stline">${stepOf(f)}</p>${SENT[f.fileId] && na.state === 'need' ? `<p class="gotit">${TICK}Received: ${esc(SENT[f.fileId])}</p>` : ''}<h2 class="h2" id="naT">${esc(na.t)}</h2><p class="upd">${na.d}</p>${naBtn}${stepsFoot(f)}</section>`;
   // Everything else still needed (the first one is in the card), then the rest of the page folded away.
   // (the vehicle photos count as sent once one is in, but the guide stays here until every photo is)
   const shotsLeft = (x) => isShotNeed(x) && !x.done && x.photosDone !== true && shotsFor(f, x).some((k) => !shotDone(x, k));
@@ -1077,7 +1180,8 @@ function claim(id) {
   const valueMore = !!valueHtml && f.offer == null && !f.estimate && !f.value && !(SELF(f) && !(f.docs || []).length);
   const showDocs = !!docRows, showPay = false;   // payments: the card has the one to pay now; the list is under Payments
   const fold = (id, title, inner, badge, open) => `<details class="fold msec" id="${id}"${open ? ' open' : ''}><summary>${esc(title)}${badge ? ' <b class="cntb">' + esc(badge) + '</b>' : ''}</summary><div class="foldin">${inner}</div></details>`;
-  view(`<div><div class="backrow"><a href="#" id="hm" class="back">${BACK}Your claims</a></div>
+  const chatOn = !!f.chat && !VIEW;
+  view(`<div class="cpage"><div class="backrow"><a href="#" id="hm" class="back">${BACK}Your claims</a>${chatOn ? `<button type="button" class="msgb" data-chat="1" aria-label="${f.unread ? 'Messages, new' : 'Messages'}">${ic('msg', 23)}${f.unread ? `<b>${f.unread}</b>` : ''}</button>` : ''}</div>
   ${heroHtml(f)}
   ${f.firm ? `<p class="upd firmline" style="margin:12px 0 0">${esc(f.firm)}’s 15% discount is on this file.</p>` : ''}
   ${card}
@@ -1087,16 +1191,16 @@ function claim(id) {
   ${showPay ? `<section class="sec" id="pay"><h2 class="h2">Payments</h2>${payHtml}</section>` : ''}
   ${valueMore ? '' : valueHtml}
   ${newUps ? `<section class="sec" id="ups"><h2 class="h2">Updates</h2>${upsHtml}</section>` : ''}
-  ${roadHtml(f)}
-  <section class="sec more" aria-label="More">
+  <section class="sec more" aria-label="More"><h2 class="h2">This claim</h2><div class="rows">
+  ${chatOn ? `<button type="button" class="mrow" data-chat="1">Messages with us${f.unread ? ` <b class="cntb">${f.unread}</b>` : ''}</button>` : ''}
   ${newUps ? '' : fold('ups', 'Updates', upsHtml, ups.length ? String(ups.length) : '')}
   ${fold('files', 'Your files', filesHtml)}
   ${showDocs ? '' : fold('docs', 'Documents', '<p class="meta" style="margin:0">Your finished appraisal and other documents will be here. We’ll email you when one is ready.</p>')}
   ${letters ? fold('letters', 'Letters and forms', letters, '', na.state === 'done') : ''}
   ${valueMore ? fold('value', 'About diminished value', valueHtml) : ''}
   ${invs.length && !showPay ? fold('pay', 'Payments', payHtml) : ''}
-  ${fold('help', 'Need a hand?', `${(f.issues || []).map((x) => `<p class="meta ok" style="margin:0 0 8px">We got your note from ${esc(x.at)}. We’ll email you as soon as it’s sorted out.</p>`).join('')}<p class="meta" style="margin:0 0 10px">A question, or something on this page that doesn’t look right? Send us a note and we’ll email you as soon as it’s sorted out.</p><button class="btn ghost sm" type="button" id="iss">Send us a note</button>`)}
-  </section>
+  ${chatOn ? '' : fold('help', 'Need a hand?', `${(f.issues || []).map((x) => `<p class="meta ok" style="margin:0 0 8px">We got your note from ${esc(x.at)}. We’ll email you as soon as it’s sorted out.</p>`).join('')}<p class="meta" style="margin:0 0 10px">A question, or something on this page that doesn’t look right? Send us a note and we’ll email you as soon as it’s sorted out.</p><button class="btn ghost sm" type="button" id="iss">Send us a note</button>`)}
+  </div></section>
   <p class="small muted mt">Questions? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a>.</p></div>`);
   markSeen(f); homePrompt(f);
   // A link to a part of the page opens it first when it is folded away.
@@ -1104,7 +1208,8 @@ function claim(id) {
     el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800); };
   app.querySelectorAll('[data-jump]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); jump(a.dataset.jump); }; });
   if (hashItem) setTimeout(() => jump(hashItem.replace(/^(?!u_|n_|d_)(u\w+)$/, 'u_$1')), 300);
-  $('iss').onclick = () => reportIssue(f, id);
+  if ($('iss')) $('iss').onclick = () => reportIssue(f, id);
+  app.querySelectorAll('[data-chat]').forEach((b) => { b.onclick = () => chat(id); });
   // Drop files on an item (a computer): sent under that item, with the same checks as choosing them.
   app.querySelectorAll('[data-drop]').forEach((r) => {
     r.addEventListener('dragover', (e) => { if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); r.classList.add('drop'); });
@@ -1116,7 +1221,7 @@ function claim(id) {
   app.querySelectorAll('[data-shots]').forEach((b) => { b.onclick = () => photoTool(f, id, b.dataset.shots); });
   app.querySelectorAll('[data-letter]').forEach((b) => { b.onclick = () => (b.dataset.letter === 'guide' ? openGuide(f, id, b) : openLetter(f, id, b.dataset.letter)); });
   app.querySelectorAll('[data-saved]').forEach((b) => { b.onclick = () => getLetter(f, b, b.dataset.saved); });
-  $('hm').onclick = (e) => { e.preventDefault(); history.replaceState(null, '', location.pathname); home(); };
+  $('hm').onclick = (e) => { e.preventDefault(); claims(); };
   PASTE.f = f; PASTE.need = '';
   app.querySelectorAll('input[type=file][data-need]').forEach((inp) => { inp.onchange = () => { const list = [...inp.files]; inp.value = ''; if (list.length) uploadAll(f, inp.dataset.need, list); }; });
   app.querySelectorAll('.upbtn').forEach((l) => { if (l.tagName !== 'LABEL') return; l.tabIndex = 0; l.setAttribute('role', 'button'); l.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(l.htmlFor).click(); } }; });
@@ -1256,6 +1361,7 @@ async function commonsCar(year, make, model) {
   return { src: ii.thumburl, page: ii.descriptionurl || ('https://commons.wikimedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_'))) };
 }
 async function carPhoto(f, fallback) {
+  if (/^(data:image\/|https:\/\/)/.test(f.photo || '')) { const ph = $('ph'); if (ph) { ph.style.backgroundImage = 'url("' + f.photo.replace(/"/g, '') + '")'; ph.classList.add('on'); $('hero').classList.add('hasph'); } return; }   // (the office's photo of this vehicle)
   const w = String(f.vehicle || '').split(/\s+/), year = parseInt(w[0], 10); if (!(year > 1900)) return;
   const two = TWO_WORD_MAKES.test((w[1] + ' ' + (w[2] || '')).replace(/-/g, ' ')), make = two ? w[1] + ' ' + w[2] : w[1], rest = w.slice(two ? 3 : 2);
   if (!make || !rest.length) return;
@@ -1782,7 +1888,7 @@ $('meBtn').onclick = () => {
   <dl class="list sum mt"><div><dt>Email</dt><dd>${esc(a.email)}</dd></div>${a.phone ? `<div><dt>Phone</dt><dd>${esc(fmtPhone(a.phone))}</dd></div>` : ''}</dl>
   <div class="stack mt"><button class="btn ghost" id="cl" type="button">Your claims</button><button class="btn ghost" id="so" type="button">Sign out</button></div>
   <p class="small muted mt">Questions? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a>.</p></div>`);
-  $('cl').onclick = home; $('so').onclick = () => { store.del('ec_tok'); store.del('ec_snap'); S = { token: null, files: [], email: a.email }; signIn(); };
+  $('cl').onclick = claims; $('so').onclick = () => { store.del('ec_tok'); store.del('ec_snap'); S = { token: null, files: [], email: a.email }; signIn(); };
 };
 
 // Back from paying: confirm it, then show the claim with the receipt and the next step, documents unlocked.
@@ -1800,7 +1906,8 @@ async function paidBack(fileId, invId, sid) {
 function openFromHash() {
   const h = (location.hash || '').slice(1).split(':')[0];
   if (h && S.files.some((f) => f.fileId === h)) {   // a link to a claim opens it, even before the profile is filled in (a client back from paying sees the documents first)
-     $('meBtn').hidden = false; const a = S.account || {}; $('meBtn').textContent = (a.name || a.email || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase(); return claim(h); }
+     $('meBtn').hidden = false; const a = S.account || {}; $('meBtn').textContent = (a.name || a.email || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase(); return (location.hash || '').endsWith(':chat') ? chat(h) : claim(h); }
+  const go = { claims, values }[h]; if (go && S.files.length && (S.account || {}).name) { afterSignIn(); if (HERE) go(); return; }
   afterSignIn();
 }
 // ---------- start ----------
@@ -1889,7 +1996,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '122';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '123';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
