@@ -208,6 +208,8 @@
     "Final repair estimate": "Estimado final de la reparación",
     "Upload the insurer’s valuation report": "Suba el informe de valoración de la aseguradora",
     "We have what we need and we’re reviewing it": "Tenemos lo que necesitamos y lo estamos revisando",
+    "Your value is ready.": "Su valor está listo.",
+    "Choose your appraisal at the top of this page when you’re ready to go ahead.": "Elija su avalúo en la parte superior de esta página cuando quiera seguir adelante.",
     "Your valuation will be here within 2 business days.": "Su valoración estará aquí en un plazo de 2 días hábiles.",
     "From there you decide whether to go ahead, and you pay only if you do.": "A partir de ahí usted decide si continúa, y paga solo si lo hace.",
     "We’re preparing your report": "Estamos preparando su informe",
