@@ -351,7 +351,7 @@ button.shot{font:inherit;color:inherit;text-align:left;padding:0 0 12px}
 .dvos{display:grid;gap:12px}.dvo{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px}.dvo p{margin:0}
 
 /* Continue with Google on the sign-in screen: Google's own button, then "or", then the email form */
-.gg{max-width:400px}.ggb{min-height:44px;color-scheme:light}
+.signin{max-width:540px}.ggb{height:40px;margin-bottom:36px;transform:scale(1.35);transform-origin:0 0;color-scheme:light}
 .or{display:flex;align-items:center;gap:14px;margin:22px 0 0;color:var(--muted);font-size:14px}.or:before,.or:after{content:"";flex:1;height:1px;background:currentColor;opacity:.35}
 .gg+form.mt{margin-top:18px}
 

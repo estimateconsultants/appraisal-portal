@@ -210,7 +210,7 @@ async function zipExact(z) { if (!/^\d{5}$/.test(z) || ZIPX[z]) return; try { co
 // ---------- sign in ----------
 function signIn(msg) {
   $('meBtn').hidden = true;
-  view(`<div class="top-gap" style="padding-top:56px"><h1 class="h">${Q.get('vin') || Q.get('start') || Q.get('vehicle') ? 'Create your free account' : 'Your claim account'}</h1>
+  view(`<div class="top-gap signin" style="padding-top:56px"><h1 class="h">${Q.get('vin') || Q.get('start') || Q.get('vehicle') ? 'Create your free account' : 'Your claim account'}</h1>
   <p class="lead">Enter your email. We’ll send you a 6-digit code to sign in, so there’s no password. New here? This creates your free account.</p>
   <div id="gg" class="gg mt" hidden><div id="ggb" class="ggb"></div><p class="or"><span>or</span></p></div>
   <form id="f" class="mt" novalidate><label class="f" for="em">Email</label>
@@ -254,7 +254,9 @@ async function googleOffer() {
     const box = $('gg'), slot = $('ggb'), g = window.google && window.google.accounts && window.google.accounts.id; if (!box || !slot || !g) return;
     g.initialize({ client_id: id, callback: googleDone, ux_mode: 'popup', auto_select: false });
     box.hidden = false;
-    g.renderButton(slot, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', logo_alignment: 'center', width: Math.max(200, Math.min(400, Math.round(slot.getBoundingClientRect().width))), locale: window.EC_LANG === 'es' ? 'es' : 'en' });
+    // Google draws its button 40 pixels tall and at most 400 wide: drawn larger so it is the size of Continue (Kevin, Jan 1 2027).
+    const w = Math.max(200, Math.min(400, Math.floor(box.clientWidth / 1.35))); slot.style.width = w + 'px';
+    g.renderButton(slot, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', logo_alignment: 'center', width: w, locale: window.EC_LANG === 'es' ? 'es' : 'en' });
   } catch (e) {}
 }
 async function googleDone(resp) {
@@ -1999,7 +2001,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '126';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '127';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
