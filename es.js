@@ -626,6 +626,7 @@
     "Please check the phone number.": "Revise el número de teléfono.",
     "Payment received. Thank you. We emailed you a code to open your claim page.": "Pago recibido. Gracias. Le enviamos por correo un código para abrir su página de reclamo.",
     "Our value is what we appraise your car to be worth. It is not likely to be the amount you receive.": "Nuestro valor es lo que vale su auto según nuestro avalúo. Es poco probable que esa sea la cantidad que reciba.",
+    "Diminished value is claimed from the other driver’s insurer once they are found at fault.": "El valor disminuido se reclama a la aseguradora del otro conductor una vez que se determine que tuvo la culpa.",
     "The amounts in bold are before sales tax, title and tag fees and your deductible.": "Las cantidades en negrita son antes del impuesto de venta, los cargos de título y placas y su deducible.",
     "These cases usually settle roughly halfway between the insurer’s value and our value.": "Estos casos suelen cerrarse más o menos a mitad de camino entre el valor de la aseguradora y el nuestro.",
     "Our estimate, not a promise.": "Es nuestro estimado, no una promesa.",

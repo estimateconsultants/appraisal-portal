@@ -100,8 +100,7 @@ try { if (PFIRM) localStorage.setItem('ec_pfirm', PFIRM); else PFIRM = (localSto
 // Clients whose file lives in the office app are served by it, through this site's own /api/p2 (vercel.json rewrites it
 // to the office app, so there is no cross-site request). Everyone else is served by the Apps Script exactly as before.
 // The first question of a session (an email, a claim link, a sign-in link) asks the office app "p2_where"; "here" puts
-// the whole session there (remembered next to the token); "not_here", an error or no answer in 6 seconds: the Apps
-// Script. A session never mixes the two. The staff preview, invites and back-from-paying links stay on the Apps Script.
+// the whole session there (remembered next to the token); "not_here": the Apps Script; no answer: asked again, never guessed. A session never mixes the two. The staff preview, invites and back-from-paying links stay on the Apps Script.
 const OFFICE = '/api/p2';
 const PART = 4194304; // a big upload or download goes in parts of 3 MB (4 MB of base64), the office app's size per request
 let SRV = (() => { try { return S.token && store.get('ec_srv') === 'office' ? 'office' : 'gas'; } catch (e) { return 'gas'; } })();
@@ -116,15 +115,15 @@ async function post(srv, payload) {
 async function pick(q) {
   const key = JSON.stringify(q);
   if (PICKED[key]) return (SRV = PICKED[key]);
-  let srv = 'gas';
-  try {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+  // (Dec 31 2026: a slow answer used to send a new client to the old app, where nobody would have seen them. Asked up to three times, then they are told to try again.)
+  for (let n = 0; n < 3; n++) try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000 + n * 4000);
     const r = await fetch(OFFICE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action: 'p2_where' }, q)), credentials: 'omit', signal: ctl.signal });
     clearTimeout(t);
     const j = r.ok ? await r.json() : null;
-    if (j && j.ok && j.where === 'here') srv = 'office';
+    if (j && j.ok && j.where) return (SRV = PICKED[key] = j.where === 'here' ? 'office' : 'gas');
   } catch (e) {}
-  return (SRV = PICKED[key] = srv);
+  throw new Error('office not answering');
 }
 // Big files to and from the office app, in parts (the page sees one request and one answer, as before).
 async function officeSend(payload) {
@@ -155,7 +154,7 @@ let BOOT = null;
 function bootServer() {
   if (!BOOT) {
     const k = Q.get('k'), lk = Q.get('login');
-    BOOT = S.token ? Promise.resolve(SRV) : k && /^[A-Za-z0-9_.-]{20,600}$/.test(k) ? Promise.resolve(keyServer(k)) : lk && /^[a-f0-9]{32,64}$/.test(lk) ? pick({ link: lk }) : Promise.resolve('gas');
+    BOOT = S.token ? Promise.resolve(SRV) : k && /^[A-Za-z0-9_.-]{20,600}$/.test(k) ? Promise.resolve(keyServer(k)) : lk && /^[a-f0-9]{32,64}$/.test(lk) ? pick({ link: lk }).catch(() => 'office') : Promise.resolve('gas');
   }
   return BOOT;
 }
@@ -521,7 +520,7 @@ function stopFor(id, v) {
   const s = S.setup, st = zipState(s.zip);
   if (id === 'zip') { if (st.noCert) return 'noCert'; if (DVT[s.type] && st.noDV) return 'noDV'; }
   if (id === 'acc') { const a = accState(); if (a.noDV) return 'noDV'; if (s.type === 'ncdv' && a.code !== 'NC') return 'ncOnly'; }
-  if (id === 'fault' && (v === 'me' || v === 'open' || v === 'partly')) return v;
+  if (id === 'fault' && (v === 'me' || (v === 'open' && (accState() || {}).code === 'NC') || v === 'partly')) return v;   // (not decided yet: they go on, as on the website; North Carolina needs the other insurer's offer first)
   if (id === 'date') { const y = (Date.now() - Date.parse(v + 'T12:00:00')) / 31557600000; if (y > accState().dl) return 'late'; }
   if (id === 'age' && v === 'n') return 'age';
   if (id === 'miles' && v === 'n') return 'miles';
@@ -698,6 +697,7 @@ function renderSetup() {
     ${priceHtml(t, !!s.vr)}
     <div class="mt"><label class="f" for="fnd">How did you find us?</label><select class="in" id="fnd">${FOUND.map((o) => `<option value="${o[0]}"${o[0] === (s.found || '') ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>
     ${DVT[s.type] ? '<p class="note mt-s">Insurers often offer much less than the full diminished value at first. We’ll give you our honest estimate of where it may settle once we’ve done the appraisal.</p>' : ''}
+    ${DVT[s.type] && s.a.fault === 'open' ? '<p class="note mt-s">Diminished value is claimed from the other driver’s insurer once they are found at fault.</p>' : ''}
     ${DVT[s.type] && st && st.code === 'MD' && /unins|under/.test(s.a.fault || '') ? '<p class="note mt-s">Maryland: the state insurance department says uninsured and underinsured motorist coverage must pay diminished value, and insurers can’t exclude it (Bulletin 24-8, April 2024).</p>' : ''}
     ${accState() && accState().ncAppraisal && DVT[s.type] ? '<details class="more1"><summary>North Carolina appraisal: how it works</summary><p class="note mt-s">North Carolina: if the other driver’s fault isn’t in dispute and their insurer’s number is more than $2,000 from ours (or 25% of the car’s value, if that’s less), state law lets either side demand an appraisal. Each side names a licensed appraiser; if they can’t agree, an umpire decides between the two numbers, and either side can reject that decision within 15 days. We’ll show you this option if the offer comes in that far apart.</p></details>' : ''}
     ${DVT[s.type] && RULES_CHECKED ? `<p class="meta mt-s">State rules last checked ${esc(new Date(RULES_CHECKED + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }))}. General information, not legal advice.</p>` : ''}
@@ -1999,7 +1999,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '125';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '126';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
