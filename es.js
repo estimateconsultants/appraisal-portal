@@ -625,7 +625,8 @@
     "Sign in": "Iniciar sesión",
     "Please check the phone number.": "Revise el número de teléfono.",
     "Payment received. Thank you. We emailed you a code to open your claim page.": "Pago recibido. Gracias. Le enviamos por correo un código para abrir su página de reclamo.",
-    "Our value is what we appraise your car to be worth. It is not the amount you will receive.": "Nuestro valor es lo que vale su auto según nuestro avalúo. No es la cantidad que recibirá.",
+    "Our value is what we appraise your car to be worth. It is not likely to be the amount you receive.": "Nuestro valor es lo que vale su auto según nuestro avalúo. Es poco probable que esa sea la cantidad que reciba.",
+    "The amounts in bold are before sales tax, title and tag fees and your deductible.": "Las cantidades en negrita son antes del impuesto de venta, los cargos de título y placas y su deducible.",
     "These cases usually settle roughly halfway between the insurer’s value and our value.": "Estos casos suelen cerrarse más o menos a mitad de camino entre el valor de la aseguradora y el nuestro.",
     "Our estimate, not a promise.": "Es nuestro estimado, no una promesa.",
     "Anything you’d like us to know? (optional)": "¿Algo que quiera decirnos? (opcional)",
@@ -644,6 +645,10 @@
   };
   // Pieces inside longer text (sentences joined together, or with names and numbers)
   const R = [
+    [/^Estimated (\$[\d,]+) to (\$[\d,]+) after tax, tag, title and deductible$/, 'Estimado $1 a $2 con impuesto, placas y título, menos su deducible'],
+    [/^Estimated (\$[\d,]+) after tax, tag, title and deductible$/, 'Estimado $1 con impuesto, placas y título, menos su deducible'],
+    [/^Estimated (\$[\d,]+) to (\$[\d,]+) after tax, tag and title$/, 'Estimado $1 a $2 con impuesto, placas y título'],
+    [/^Estimated (\$[\d,]+) after tax, tag and title$/, 'Estimado $1 con impuesto, placas y título'],
     [/^Your appraisal is certified\. Ready for you to sign\. Then the (\$[\d,.]+) fee\.$/, 'Su avalúo está certificado. Listo para que lo firme. Después, la tarifa de $1.'],
     [/^Diminished Value Appraisal, (\$[\d,.]+): available as soon as you order, with every vehicle it was measured from and the math, a demand letter to fill in and the claim guide for your state\. Money-back guarantee: if you follow the claim guide and the insurer denies your claim or pays less than (\$[\d,.]+), we refund the fee\. No small claims or arbitration required\. Terms: (https:\/\/\S+) Prepared with our MarketTrue appraisal tools\.$/, 'Avalúo de Valor Disminuido, $1: disponible en cuanto lo pida, con cada vehículo usado para medirlo y los cálculos, una carta de reclamación para llenar y la guía del reclamo para su estado. Garantía de devolución: si sigue la guía de reclamos y la aseguradora niega su reclamo o paga menos de $2, le devolvemos la tarifa. No se requieren reclamos menores ni arbitraje. Términos: $3 Preparado con nuestras herramientas de avalúo MarketTrue.'],
     [/^Diminished Value Appraisal, (\$[\d,.]+): available as soon as you order, with every vehicle it was measured from and the math, a demand letter to fill in and the claim guide for your state\. Prepared with our MarketTrue appraisal tools\.$/, 'Avalúo de Valor Disminuido, $1: disponible en cuanto lo pida, con cada vehículo usado para medirlo y los cálculos, una carta de reclamación para llenar y la guía del reclamo para su estado. Preparado con nuestras herramientas de avalúo MarketTrue.'],
