@@ -100,8 +100,7 @@ try { if (PFIRM) localStorage.setItem('ec_pfirm', PFIRM); else PFIRM = (localSto
 // Clients whose file lives in the office app are served by it, through this site's own /api/p2 (vercel.json rewrites it
 // to the office app, so there is no cross-site request). Everyone else is served by the Apps Script exactly as before.
 // The first question of a session (an email, a claim link, a sign-in link) asks the office app "p2_where"; "here" puts
-// the whole session there (remembered next to the token); "not_here", an error or no answer in 6 seconds: the Apps
-// Script. A session never mixes the two. The staff preview, invites and back-from-paying links stay on the Apps Script.
+// the whole session there (remembered next to the token); "not_here": the Apps Script; no answer: asked again, never guessed. A session never mixes the two. The staff preview, invites and back-from-paying links stay on the Apps Script.
 const OFFICE = '/api/p2';
 const PART = 4194304; // a big upload or download goes in parts of 3 MB (4 MB of base64), the office app's size per request
 let SRV = (() => { try { return S.token && store.get('ec_srv') === 'office' ? 'office' : 'gas'; } catch (e) { return 'gas'; } })();
@@ -116,15 +115,15 @@ async function post(srv, payload) {
 async function pick(q) {
   const key = JSON.stringify(q);
   if (PICKED[key]) return (SRV = PICKED[key]);
-  let srv = 'gas';
-  try {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+  // (Dec 31 2026: a slow answer used to send a new client to the old app, where nobody would have seen them. Asked up to three times, then they are told to try again.)
+  for (let n = 0; n < 3; n++) try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000 + n * 4000);
     const r = await fetch(OFFICE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action: 'p2_where' }, q)), credentials: 'omit', signal: ctl.signal });
     clearTimeout(t);
     const j = r.ok ? await r.json() : null;
-    if (j && j.ok && j.where === 'here') srv = 'office';
+    if (j && j.ok && j.where) return (SRV = PICKED[key] = j.where === 'here' ? 'office' : 'gas');
   } catch (e) {}
-  return (SRV = PICKED[key] = srv);
+  throw new Error('office not answering');
 }
 // Big files to and from the office app, in parts (the page sees one request and one answer, as before).
 async function officeSend(payload) {
@@ -155,7 +154,7 @@ let BOOT = null;
 function bootServer() {
   if (!BOOT) {
     const k = Q.get('k'), lk = Q.get('login');
-    BOOT = S.token ? Promise.resolve(SRV) : k && /^[A-Za-z0-9_.-]{20,600}$/.test(k) ? Promise.resolve(keyServer(k)) : lk && /^[a-f0-9]{32,64}$/.test(lk) ? pick({ link: lk }) : Promise.resolve('gas');
+    BOOT = S.token ? Promise.resolve(SRV) : k && /^[A-Za-z0-9_.-]{20,600}$/.test(k) ? Promise.resolve(keyServer(k)) : lk && /^[a-f0-9]{32,64}$/.test(lk) ? pick({ link: lk }).catch(() => 'office') : Promise.resolve('gas');
   }
   return BOOT;
 }
@@ -211,7 +210,7 @@ async function zipExact(z) { if (!/^\d{5}$/.test(z) || ZIPX[z]) return; try { co
 // ---------- sign in ----------
 function signIn(msg) {
   $('meBtn').hidden = true; APT = '';
-  view(`<div class="top-gap" style="padding-top:56px"><h1 class="h">${Q.get('vin') || Q.get('start') || Q.get('vehicle') ? 'Create your free account' : 'Your claim account'}</h1>
+  view(`<div class="top-gap signin" style="padding-top:56px"><h1 class="h">${Q.get('vin') || Q.get('start') || Q.get('vehicle') ? 'Create your free account' : 'Your claim account'}</h1>
   <p class="lead">Enter your email. We’ll send you a 6-digit code to sign in, so there’s no password. New here? This creates your free account.</p>
   <div id="gg" class="gg mt" hidden><div id="ggb" class="ggb"></div><div id="apb" class="apb" hidden></div><p class="or"><span>or</span></p></div>
   <form id="f" class="mt" novalidate><label class="f" for="em">Email</label>
@@ -257,7 +256,9 @@ async function googleOffer() {
     const box = $('gg'), slot = $('ggb'), g = window.google && window.google.accounts && window.google.accounts.id; if (!box || !slot || !g) return;
     g.initialize({ client_id: id, callback: googleDone, ux_mode: 'popup', auto_select: false });
     box.hidden = false;
-    g.renderButton(slot, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', logo_alignment: 'center', width: Math.max(200, Math.min(400, Math.round(slot.getBoundingClientRect().width))), locale: window.EC_LANG === 'es' ? 'es' : 'en' });
+    // Google draws its button 40 pixels tall and at most 400 wide: drawn larger so it is the size of Continue (Kevin, Jan 1 2027).
+    const w = Math.max(200, Math.min(400, Math.floor(box.clientWidth / 1.35))); slot.style.width = w + 'px';
+    g.renderButton(slot, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', logo_alignment: 'center', width: w, locale: window.EC_LANG === 'es' ? 'es' : 'en' });
   } catch (e) {}
 }
 async function googleDone(resp) {
@@ -482,15 +483,17 @@ const MT_MARK = '<span class="mtm"><svg viewBox="0 0 64 64" aria-hidden="true"><
 const SETTLE_BASIS = 'This estimate is based on our past appraisal clause cases and the insurer’s offer. If that offer changes, the estimate will too. The final settlement may be higher or lower.';
 // where the range sits between the insurer's figure and ours, as a bar
 function settleBar(lo, hi, from, to) { if (!(to > from) || !(lo >= from) || !(hi <= to)) return ''; const p = (v) => Math.round((v - from) / (to - from) * 1000) / 10; return `<div class="exp-bar" aria-hidden="true"><i style="left:${p(lo)}%;width:${Math.max(2, Math.round((p(hi) - p(lo)) * 10) / 10)}%"></i></div><div class="exp-ends" aria-hidden="true"><span>${money(from)}</span><span>${money(to)}</span></div>`; }
-const NOT_PAID = 'Our value is what we appraise your car to be worth. It is not the amount you will receive.';   // (Kevin, Dec 26 2026, 9:31 AM)
+const NOT_PAID = 'Our value is what we appraise your car to be worth. It is not likely to be the amount you receive.';   // (Kevin, Dec 31 2026, 6:56 PM)
 // The settlement card in the look of the website's result and its phone (Kevin, Dec 30 2026, 11:33 and 11:35 PM: "The customer portal and partner portal should draw inspiration from that too", "I don't want to lose the
 // estimated settlement chart"): the estimated settlement big, then three bars on one scale: the insurer's value, the settlement in gold, ours.
-function barRow(k, label, amount, share) { return `<div class="t1-r ${k}"><p><span>${label}</span><b>${amount}</b></p><i aria-hidden="true"><u style="width:${Math.max(2, Math.min(100, Math.round(share * 1000) / 10))}%"></u></i></div>`; }
-function settleBars(offer, value, lo, hi, note) {
+// after: what the value comes to with tax, tag and title, less the deductible, from the office (Kevin, Dec 31 2026, 6:56 PM: "so people understand the full number")
+function barRow(k, label, amount, share, after) { return `<div class="t1-r ${k}"><p><span>${label}</span><b>${amount}</b></p><i aria-hidden="true"><u style="width:${Math.max(2, Math.min(100, Math.round(share * 1000) / 10))}%"></u></i>${after ? `<small class="t1-af">${esc(after)}</small>` : ''}</div>`; }
+function settleBars(offer, value, lo, hi, note, after) {
+  const af = after || {};
   const top = Math.max(offer, value, hi), rng = `${money(lo)} to ${money(hi)}`;
   return `<div class="t1"><p class="t1-t">Estimated appraisal clause settlement</p><p class="t1-n">${rng}</p><p class="t1-m">These cases usually settle roughly halfway between the insurer’s value and our value.</p>
-  <div class="t1-bars">${barRow('i', 'The insurer’s value', money(offer), offer / top)}${barRow('g', 'Estimated settlement', rng, (lo + hi) / 2 / top)}${barRow('o', 'Our MarketTrue Market Value', money(value), value / top)}</div>
-  <p class="t1-x">${note || 'Before sales tax, title and tag fees, and before your deductible'}</p><p class="t1-x"><b>${NOT_PAID}</b> ${SETTLE_BASIS}</p></div>`;
+  <div class="t1-bars">${barRow('i', 'The insurer’s value', money(offer), offer / top, af.theirs)}${barRow('g', 'Estimated settlement', rng, (lo + hi) / 2 / top, af.settle)}${barRow('o', 'Our MarketTrue Market Value', money(value), value / top, af.ours)}</div>
+  <p class="t1-x">${note || (after ? 'The amounts in bold are before sales tax, title and tag fees and your deductible.' : 'Before sales tax, title and tag fees, and before your deductible')}</p><p class="t1-x"><b>${NOT_PAID}</b> ${SETTLE_BASIS}</p></div>`;
 }
 function settleCard(offer, value) { const rg = settleRange(offer, value); return rg ? settleBars(offer, value, rg.low, rg.high) : ''; }
 function expectHtml(x) {
@@ -600,7 +603,7 @@ function stopFor(id, v) {
   const s = S.setup, st = zipState(s.zip);
   if (id === 'zip') { if (st.noCert) return 'noCert'; if (DVT[s.type] && st.noDV) return 'noDV'; }
   if (id === 'acc') { const a = accState(); if (a.noDV) return 'noDV'; if (s.type === 'ncdv' && a.code !== 'NC') return 'ncOnly'; }
-  if (id === 'fault' && (v === 'me' || v === 'open' || v === 'partly')) return v;
+  if (id === 'fault' && (v === 'me' || (v === 'open' && (accState() || {}).code === 'NC') || v === 'partly')) return v;   // (not decided yet: they go on, as on the website; North Carolina needs the other insurer's offer first)
   if (id === 'date') { const y = (Date.now() - Date.parse(v + 'T12:00:00')) / 31557600000; if (y > accState().dl) return 'late'; }
   if (id === 'age' && v === 'n') return 'age';
   if (id === 'miles' && v === 'n') return 'miles';
@@ -768,7 +771,7 @@ function renderSetup() {
       : !ckList ? '' : `<section class="ckl mt"><h2 class="h2">Quick check</h2><p class="meta">Tick each one that’s true for you.</p>
       <div class="ckl-list">${ckList.items.map((x) => `<label class="ckl-i"><input type="checkbox" data-ck="${esc(x.id)}"${ck.ticked.indexOf(x.id) >= 0 ? ' checked' : ''}><span>${esc(x.text)}</span></label>`).join('')}</div>
       ${ckList.note ? `<p class="meta mt-s">${esc(ckList.note)}</p>` : ''}<p class="meta mt-s">Not sure about one of these? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a></p></section>`;
-    const name = t === 'ncdv' ? 'North Carolina diminished value appraisal' : t === 'dvself' ? 'Diminished value, self-service' : (L.type || '') + ' appraisal';
+    const name = t === 'ncdv' ? 'North Carolina diminished value appraisal' : t === 'dvself' ? 'Diminished value appraisal' : (L.type || '') + ' appraisal';
     wrap(`<h1 class="h">Check your details</h1><p class="lead">${CLAIM_T(s.type) ? '<span class="ok">Your claim qualifies</span> for ' + esc(aName(name)) + '.' : 'You’re set for ' + esc(aName(name)) + '.'}</p>
     <dl class="list sum mt">${rows.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>
     ${ACV_T[s.type] && s.expect && s.expect.value ? '<h2 class="h2 mt">Our MarketTrue Market Value</h2>' + acvHtml(s.expect) : ''}
@@ -777,12 +780,13 @@ function renderSetup() {
     ${priceHtml(t, !!s.vr)}
     <div class="mt"><label class="f" for="fnd">How did you find us?</label><select class="in" id="fnd">${FOUND.map((o) => `<option value="${o[0]}"${o[0] === (s.found || '') ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>
     ${DVT[s.type] ? '<p class="note mt-s">Insurers often offer much less than the full diminished value at first. We’ll give you our honest estimate of where it may settle once we’ve done the appraisal.</p>' : ''}
+    ${DVT[s.type] && s.a.fault === 'open' ? '<p class="note mt-s">Diminished value is claimed from the other driver’s insurer once they are found at fault.</p>' : ''}
     ${DVT[s.type] && st && st.code === 'MD' && /unins|under/.test(s.a.fault || '') ? '<p class="note mt-s">Maryland: the state insurance department says uninsured and underinsured motorist coverage must pay diminished value, and insurers can’t exclude it (Bulletin 24-8, April 2024).</p>' : ''}
     ${accState() && accState().ncAppraisal && DVT[s.type] ? '<details class="more1"><summary>North Carolina appraisal: how it works</summary><p class="note mt-s">North Carolina: if the other driver’s fault isn’t in dispute and their insurer’s number is more than $2,000 from ours (or 25% of the car’s value, if that’s less), state law lets either side demand an appraisal. Each side names a licensed appraiser; if they can’t agree, an umpire decides between the two numbers, and either side can reject that decision within 15 days. We’ll show you this option if the offer comes in that far apart.</p></details>' : ''}
     ${DVT[s.type] && RULES_CHECKED ? `<p class="meta mt-s">State rules last checked ${esc(new Date(RULES_CHECKED + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }))}. General information, not legal advice.</p>` : ''}
     ${askMe ? `<section class="mt"><h2 class="h2">Your name and phone</h2><p class="meta">These go on your claim file.</p>
     <div class="stack mt-s"><div><label class="f" for="nm">Full name</label><input class="in" id="nm" autocomplete="name" value="${esc(a.name || (S.inv && S.inv.name) || S.gname || '')}"></div>
-    <div><label class="f" for="ph">Phone</label><input class="in" id="ph" type="tel" autocomplete="tel" inputmode="tel" value="${esc(a.phone || (S.inv && S.inv.phone) || S.gphone || '')}"></div></div></section>` : ''}
+    <div><label class="f" for="phn">Phone</label><input class="in" id="phn" type="tel" autocomplete="tel" inputmode="tel" value="${esc(a.phone || (S.inv && S.inv.phone) || S.gphone || '')}"></div></div></section>` : ''}
     ${ckHtml}
     <div class="stack mt"><button class="btn red" type="button" id="ok"${ckAll() ? '' : ' disabled'}>${CLAIM_T(s.type) ? 'Set up my claim' : 'Set up my appraisal'} ${ARROW}</button><button class="btn ghost" type="button" id="ch">Change something</button></div><p class="err" id="er"></p>`);
     $('fnd').onchange = () => { s.found = $('fnd').value; setupSave.put(); };
@@ -794,7 +798,7 @@ function renderSetup() {
       if (askMe) {   // the name and phone first (the claim is filed under them), saved before the progress screen
         if (!ckAll()) return;
         busy(b, true); $('er').textContent = '';
-        let pj = null; try { pj = await call('p2_profile', { name: $('nm').value, phone: $('ph').value, first: FIRST, run: RUN }); } catch (e) {}
+        let pj = null; try { pj = await call('p2_profile', { name: $('nm').value, phone: $('phn').value, first: FIRST, run: RUN }); } catch (e) {}
         busy(b, false);
         if (!pj || !pj.ok) { $('er').textContent = (pj && pj.message) || 'Couldn’t save your name and phone. Try again.'; $('nm').focus(); return; }
         S.account = pj.account; snap.save();
@@ -1084,10 +1088,11 @@ function proceedFigs(g) {
   if (!g || !g.settle) return '';
   const top = Math.max(g.settle.high, g.ours, g.insurer || 0) || 1, pc = (v) => Math.max(0, Math.min(100, Math.round(v / top * 1000) / 10));
   const bar = (from, to, cls) => `<span class="prbar" aria-hidden="true"><i class="${cls}" style="margin-left:${from}%;width:${Math.max(2, Math.round((to - from) * 10) / 10)}%"></i></span>`;
+  const sub = (t) => (t ? `<small class="t1-af">${esc(t)}</small>` : '');
   const settle = `${money(g.settle.low)} to ${money(g.settle.high)}`;
-  return `<div class="prfig"><div class="prrow"><span class="prl">Estimated appraisal clause settlement</span><b class="pra">${settle}</b>${bar(pc(g.settle.low), pc(g.settle.high), 'set')}</div>`
-    + (g.insurer ? `<div class="prrow"><span class="prl">${g.dv ? 'Insurer’s diminished value offer' : 'Insurer’s value'}</span><b class="pra">${money(g.insurer)}</b>${bar(0, pc(g.insurer), 'ins')}</div>` : '')
-    + `<div class="prrow"><span class="prl">${g.dv ? 'Our diminished value' : MT_GAUGE + 'Our MarketTrue Market Value'}</span><b class="pra">${money(g.ours)}</b>${bar(0, pc(g.ours), 'our')}</div>`
+  return `<div class="prfig"><div class="prrow"><span class="prl">Estimated appraisal clause settlement</span><b class="pra">${settle}</b>${bar(pc(g.settle.low), pc(g.settle.high), 'set')}${sub(g.after && g.after.settle)}</div>`
+    + (g.insurer ? `<div class="prrow"><span class="prl">${g.dv ? 'Insurer’s diminished value offer' : 'Insurer’s value'}</span><b class="pra">${money(g.insurer)}</b>${bar(0, pc(g.insurer), 'ins')}${sub(g.after && g.after.theirs)}</div>` : '')
+    + `<div class="prrow"><span class="prl">${g.dv ? 'Our diminished value' : MT_GAUGE + 'Our MarketTrue Market Value'}</span><b class="pra">${money(g.ours)}</b>${bar(0, pc(g.ours), 'our')}${sub(g.after && g.after.ours)}</div>`
     + `<p class="meta">${g.dv ? 'Diminished value is the value your vehicle lost because of the accident.' : 'Values are before sales tax, title/tag fees and deductible.'}</p><p class="meta">${SETTLE_BASIS}</p></div>`;
 }
 // The card's body for Approve and proceed: the figures, any fee still to come (from the claim's own payment points), and
@@ -1245,7 +1250,7 @@ function claim(id) {
   if (!(f.fileId in EXPV)) EXPV[f.fileId] = (() => { try { const k = 'ec_exp_' + f.fileId, v = localStorage.getItem(k); localStorage.setItem(k, '1'); return !!v; } catch (e) { return false; } })();
   const expSeen = EXPV[f.fileId];   // decided once per page load, so a redraw after an upload doesn't fold it
   const valueHtml = (showOffer && (f.estimate || f.offer != null || f.kind === 'dv')) || (f.acvLive && f.value) ? `<section class="sec" id="value">
-  ${f.estimate || f.offer != null || f.value ? f.kind === 'tl' && f.estimate && f.estimate.high && f.offer != null && f.value > f.offer ? settleBars(f.offer, f.value, f.estimate.low, f.estimate.high) : `<h2 class="h2">The numbers</h2><div class="nums">${f.offer != null ? `<div><p class="meta">${f.kind === 'dv' ? 'The insurer’s diminished value offer' : 'The insurer’s offer'}</p><p class="num">${money(f.offer)}</p><p class="meta">${offerNote}</p></div>` : ''}${f.value ? `<div><p class="meta">Our valuation</p><p class="num">${money(f.value)}</p><p class="meta">Before tax and fees</p>${f.kind === 'tl' ? `<p class="meta">${NOT_PAID}</p>` : ''}</div>` : ''}${f.estimate ? `<div class="wide"><p class="meta">${estLabel}</p><p class="num">${estTxt}</p>${(f.kind === 'tl' || f.nc) && f.estimate.high && f.offer != null && f.value ? settleBar(f.estimate.low, f.estimate.high, f.offer, f.value) : ''}${f.kind === 'tl' ? '<p class="meta">Before tax and fees.</p>' : ''}${f.kind === 'tl' || f.nc ? `<p class="meta">${SETTLE_BASIS}</p>` : '<p class="meta">Our estimate, not a promise.</p>'}</div>` : ''}</div>` : ''}
+  ${f.estimate || f.offer != null || f.value ? f.kind === 'tl' && f.estimate && f.estimate.high && f.offer != null && f.value > f.offer ? settleBars(f.offer, f.value, f.estimate.low, f.estimate.high, '', f.after) : `<h2 class="h2">The numbers</h2><div class="nums">${f.offer != null ? `<div><p class="meta">${f.kind === 'dv' ? 'The insurer’s diminished value offer' : 'The insurer’s offer'}</p><p class="num">${money(f.offer)}</p><p class="meta">${offerNote}</p></div>` : ''}${f.value ? `<div><p class="meta">Our valuation</p><p class="num">${money(f.value)}</p><p class="meta">Before tax and fees</p>${f.kind === 'tl' ? `<p class="meta">${NOT_PAID}</p>` : ''}</div>` : ''}${f.estimate ? `<div class="wide"><p class="meta">${estLabel}</p><p class="num">${estTxt}</p>${(f.kind === 'tl' || f.nc) && f.estimate.high && f.offer != null && f.value ? settleBar(f.estimate.low, f.estimate.high, f.offer, f.value) : ''}${f.kind === 'tl' ? '<p class="meta">Before tax and fees.</p>' : ''}${f.kind === 'tl' || f.nc ? `<p class="meta">${SETTLE_BASIS}</p>` : '<p class="meta">Our estimate, not a promise.</p>'}</div>` : ''}</div>` : ''}
   ${SELF(f) && f.offer == null && !(f.docs || []).length && !dvoOpen(f) ? `<details class="fold exp"${expSeen ? '' : ' open'}><summary>What to expect</summary><div class="foldin">${selfExpectHtml(f.acc, true, !!f.one)}</div></details>` : ''}
   ${f.kind === 'dv' ? `<details class="more1"><summary>Why the insurer’s first offer is often low</summary><p class="upd">Insurers often start well below the full diminished value, and some offer very little unless there’s real pressure behind the claim. Our appraisal is built to support the full amount.${f.nc ? ' In North Carolina, if you and the insurer are far enough apart, either side can demand an appraisal.' : ''}</p></details>` : ''}
   ${f.acvLive && f.value ? `<p class="meta" style="margin-top:12px">${esc(f.acvLive.note)}</p>${f.acvLive.cert && f.acvLive.cert.ordered ? '<p class="meta ok" style="margin-top:8px">You ordered the certified appraisal. We’ll email you when it’s ready.</p>' : ''}` : ''}
@@ -2077,7 +2082,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '124';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '128';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
