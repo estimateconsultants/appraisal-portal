@@ -208,11 +208,14 @@ async function zipExact(z) { if (!/^\d{5}$/.test(z) || ZIPX[z]) return; try { co
   const st = j && j.places && j.places[0] && j.places[0]['state abbreviation']; if (st && STATES[st]) ZIPX[z] = st; } catch (e) {} }
 
 // ---------- sign in ----------
+// Google's and Apple's own marks, on two buttons of ours that match (Kevin, Jan 1 2027, 12:36 PM: "the apple and google logos could look better").
+const GMARK = '<svg viewBox="0 0 48 48" width="20" height="20"><path fill="#4285F4" d="M46 24.500c0-1.600-.1-3.200-.4-4.700H24v9h12.400a10.600 10.600 0 0 1-4.600 7v5.800h7.500C43.600 37.600 46 31.600 46 24.500z"/><path fill="#34A853" d="M24 47c6.200 0 11.400-2 15.200-5.500l-7.400-5.800c-2 1.400-4.700 2.200-7.800 2.200-6 0-11-4-12.900-9.500H3.500v6A23 23 0 0 0 24 47z"/><path fill="#FBBC05" d="M11.100 28.400a13.800 13.800 0 0 1 0-8.800v-6H3.500a23 23 0 0 0 0 20.700z"/><path fill="#EA4335" d="M24 10.100c3.400 0 6.400 1.200 8.800 3.400l6.600-6.600A23 23 0 0 0 3.500 13.700l7.600 5.900C13 14.100 18 10.100 24 10.100z"/></svg>';
+const AMARK = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#000" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>';
 function signIn(msg) {
   $('meBtn').hidden = true; APT = '';
   view(`<div class="top-gap signin" style="padding-top:56px"><h1 class="h">${Q.get('vin') || Q.get('start') || Q.get('vehicle') ? 'Create your free account' : 'Your claim account'}</h1>
   <p class="lead">Enter your email. We’ll send you a 6-digit code to sign in, so there’s no password. New here? This creates your free account.</p>
-  <div id="gg" class="gg mt" hidden><div id="ggb" class="ggb"></div><div id="apb" class="apb" hidden></div><p class="or"><span>or</span></p></div>
+  <div id="gg" class="gg mt" hidden><div id="ggw" class="sso" hidden><span class="ssf" aria-hidden="true">${GMARK}Continue with Google</span><div id="ggb" class="ggb"></div></div><button id="apb" class="sso" type="button" hidden><span class="ssf">${AMARK}Continue with Apple</span></button><p class="or"><span>or</span></p></div>
   <form id="f" class="mt" novalidate><label class="f" for="em">Email</label>
   <input class="in" id="em" type="email" autocomplete="email" inputmode="email" autofocus value="${esc(S.email || (S.inv && S.inv.email) || Q.get('email') || '')}">
   <p class="err" id="er">${esc(msg || '')}</p>
@@ -251,13 +254,13 @@ function googleScript() {
 async function googleOffer() {
   if (VIEW || S.token) return;
   try {
-    const id = await googleId(); if (!id) return;
-    await googleScript();
+    const id = await googleId(); if (!id || !$('ggw')) return;
+    $('gg').hidden = false; $('ggw').hidden = false;   // (pale until Google's own button lies over it: it takes the press, unseen)
+    try { await googleScript(); } catch (e) { if ($('ggw')) { $('ggw').hidden = true; if ($('apb').hidden) $('gg').hidden = true; } reportErr('google button: blocked', 'sign-in'); return; }
     const box = $('gg'), slot = $('ggb'), g = window.google && window.google.accounts && window.google.accounts.id; if (!box || !slot || !g) return;
     g.initialize({ client_id: id, callback: googleDone, ux_mode: 'popup', auto_select: false });
-    box.hidden = false;
-    // Google draws its button 40 pixels tall and at most 400 wide: drawn larger so it is the size of Continue (Kevin, Jan 1 2027).
-    const w = Math.max(200, Math.min(400, Math.floor(box.clientWidth / 1.35))); slot.style.width = w + 'px';
+    // Google draws its button 40 pixels tall and at most 400 wide: drawn larger, so it covers ours from edge to edge.
+    const w = Math.max(200, Math.min(400, Math.ceil(box.clientWidth / 1.35))); slot.style.width = w + 'px';
     g.renderButton(slot, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', logo_alignment: 'center', width: w, locale: window.EC_LANG === 'es' ? 'es' : 'en' });
   } catch (e) {}
 }
@@ -281,7 +284,7 @@ async function googleDone(resp) {
   } catch (e) { signIn('Couldn’t sign in with Google. Try again, or enter your email.'); }
 }
 // Continue with Apple (Dec 31 2026), under Google's button. Nothing shows and nothing is loaded from Apple until the office app gives an id for it.
-// Apple's own script draws the button in the element named appleid-signin and opens a pop-up; the office app checks the signed answer. A person who
+// The button is ours, with Apple's mark; Apple's own script opens a pop-up; the office app checks the signed answer. A person who
 // hides their email at Apple goes straight in under Apple's address; only with no address at all is one asked for and proven with the emailed code (APT: Apple's answer, waiting for it).
 let APT = '', APJ = null;
 const APPLE_JS = () => 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/' + (window.EC_LANG === 'es' ? 'es_MX' : 'en_US') + '/appleid.auth.js';
@@ -293,18 +296,11 @@ async function appleOffer(fresh) {
   if (VIEW || S.token) return;
   try {
     const old = await offers(); if (!old.apple) return;
-    if (old.google && $('ggb')) $('ggb').classList.add('on');   // (Google's button keeps its place, so Apple's never moves under a finger)
     const j = fresh || old.apple.used || Date.now() - old.at > 2400000 ? await offers(true) : old, o = j.apple; if (!o || !o.id) return;
     await appleScript();
     const box = $('gg'), slot = $('apb'), a = window.AppleID && window.AppleID.auth; if (!box || !slot || !a) return;
     a.init({ clientId: o.id, scope: 'name email', redirectURI: location.origin + '/signin-apple', state: o.state, nonce: o.nonce, usePopup: true });
-    if (!fresh) {
-      slot.hidden = false; box.hidden = false;   // (on the page before it is drawn: the script may measure its place)
-      slot.innerHTML = '<div id="appleid-signin" data-color="black" data-border="false" data-type="continue" data-border-radius="5" data-width="100%" data-height="100%"></div>';
-      a.renderButton(); if (!slot.querySelector('#appleid-signin > *')) { reportErr('apple button: not drawn', 'sign-in'); slot.hidden = true; box.hidden = !old.google; if ($('ggb')) $('ggb').classList.toggle('on', !!old.google); return; }
-      // one way in: our own handler opens the pop-up, whatever Apple's script listens to
-      const go = (e) => { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); appleGo(); };
-      slot.addEventListener('click', go, true); slot.addEventListener('keydown', go, true);
+    if (!fresh) { slot.hidden = false; box.hidden = false; slot.onclick = appleGo;
     }
     slot.ec = o;
     clearTimeout(appleOffer.t); appleOffer.t = setTimeout(() => { if (document.body.contains(slot) && !slot.busy) appleOffer(true); }, 2400000);   // (an offer is good for an hour)
@@ -2115,7 +2111,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '129';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '130';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();

@@ -6,7 +6,7 @@ const js = at('app.js'), fn = (n) => { const i = js.indexOf(`async function ${n}
 test('Apple\'s script is loaded only after the office app offered an id', () => {
   assert.equal(at('index.html').includes('appleid'), false, 'not in the page itself');
   const f = fn('appleOffer'); assert.ok(f.indexOf('if (!old.apple) return;') > 0 && f.indexOf('if (!old.apple) return;') < f.indexOf('appleScript()'));
-  assert.equal(js.split('appleScript()').length, 3, 'one place calls it'); assert.match(js, /id="apb" class="apb" hidden/);
+  assert.equal(js.split('appleScript()').length, 3, 'one place calls it'); assert.match(js, /id="apb" class="sso" type="button" hidden/);
 });
 test('the answer must carry the state this page sent; a hidden email goes on to the emailed code with no one-tap link', () => {
   assert.match(fn('appleGo'), /x\.state !== o\.state\) return signIn/); assert.match(js, /p2_code_request', \{ email: em, lang: window\.EC_LANG \|\| 'en', linkOk: false \}/);
@@ -15,10 +15,10 @@ test('the service worker leaves Apple\'s script alone, and precaches the numbers
   const sw = at('sw.js'), html = at('index.html'); assert.match(sw, /includes\('appleid\.cdn-apple\.com'\)/);
   for (const f of ['app.js', 'app.css', 'es.js']) assert.equal(new RegExp(`/${f.replace('.', '\\.')}\\?v=(\\d+)`).exec(sw)[1], new RegExp(`"${f.replace('.', '\\.')}\\?v=(\\d+)"`).exec(html)[1], f);
 });
-test('the button is the size Google\'s is drawn at, with the page\'s own numbers everywhere, and Apple\'s code goes along so a deletion can be told', () => {
-  const css = at('app.css'), k = Number(/\.ggb\{height:40px;[^}]*scale\(([\d.]+)\)/.exec(css)[1]), h = Number(/\.apb\{height:(\d+)px/.exec(css)[1]);
-  assert.equal(Math.round(40 * k), h); assert.ok(h >= 30 && h <= 64, 'within Apple\'s own limits'); assert.match(css, /\.ggb:empty:not\(\.on\)\{display:none\}/);
-  assert.match(js, /data-type="continue" data-border-radius="5" data-width="100%" data-height="100%"/); assert.match(js, /text: 'continue_with'/);
+test('both buttons are ours and match, Google\'s own lies unseen over the first, and Apple\'s code goes along so a deletion can be told', () => {
+  const css = at('app.css'), k = Number(/\.ggb\{[^}]*height:40px;[^}]*scale\(([\d.]+)\)/.exec(css)[1]), h = Number(/\.sso\{[^}]*height:(\d+)px/.exec(css)[1]);
+  assert.equal(Math.round(40 * k), h); assert.match(css, /\.ggb\{[^}]*opacity:\.01/); assert.match(js, /\$\{GMARK\}Continue with Google/); assert.match(js, /\$\{AMARK\}Continue with Apple/); assert.equal(js.includes('a.renderButton'), false);
+  assert.match(js, /google button: blocked/);
   assert.match(fn('appleGo'), /code: x\.code, name, remember: true/);
   const v = /const APP_V = '(\d+)'/.exec(js)[1]; assert.equal(JSON.parse(at('version.json')).v, v); for (const f of ['app.js', 'app.css', 'es.js']) assert.ok(at('index.html').includes(`${f}?v=${v}"`), f);
 });
