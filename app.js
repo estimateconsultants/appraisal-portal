@@ -299,12 +299,12 @@ async function appleOffer(fresh) {
     const box = $('gg'), slot = $('apb'), a = window.AppleID && window.AppleID.auth; if (!box || !slot || !a) return;
     a.init({ clientId: o.id, scope: 'name email', redirectURI: location.origin + '/signin-apple', state: o.state, nonce: o.nonce, usePopup: true });
     if (!fresh) {
+      slot.hidden = false; box.hidden = false;   // (on the page before it is drawn: the script may measure its place)
       slot.innerHTML = '<div id="appleid-signin" data-color="black" data-border="false" data-type="continue" data-border-radius="5" data-width="100%" data-height="100%"></div>';
-      a.renderButton(); if (!slot.querySelector('#appleid-signin > *')) { if ($('ggb')) $('ggb').classList.toggle('on', !!old.google); return; }
+      a.renderButton(); if (!slot.querySelector('#appleid-signin > *')) { slot.hidden = true; box.hidden = !old.google; if ($('ggb')) $('ggb').classList.toggle('on', !!old.google); return; }
       // one way in: our own handler opens the pop-up, whatever Apple's script listens to
       const go = (e) => { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); appleGo(); };
       slot.addEventListener('click', go, true); slot.addEventListener('keydown', go, true);
-      slot.hidden = false; box.hidden = false;
     }
     slot.ec = o;
     clearTimeout(appleOffer.t); appleOffer.t = setTimeout(() => { if (document.body.contains(slot) && !slot.busy) appleOffer(true); }, 2400000);   // (an offer is good for an hour)
