@@ -22,6 +22,11 @@
   "This file: please use a photo or a PDF.",
   "Questions? Email customerservice@estimateconsultants.com."
  ],
+ "app-apple.js": [
+  "Sign in with Apple is not available right now. Enter your email and we’ll send you a sign-in code.",
+  "That took too long. Please press the Apple button again.",
+  "Apple could not confirm the sign-in. Try again, or enter your email and we’ll send you a sign-in code."
+ ],
  "portal.js messages": [
   "Please check the ZIP code.",
   "Please choose the state the accident was in.",

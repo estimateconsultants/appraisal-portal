@@ -1,12 +1,12 @@
-const CACHE_NAME = 'ec-appraisal-portal-v75';
+const CACHE_NAME = 'ec-appraisal-portal-v76';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/manifest.json',
   '/logo.png',
-  '/es.js?v=67',
-  '/app.js?v=121',
-  '/app.css?v=121'
+  '/es.js?v=128',
+  '/app.js?v=128',
+  '/app.css?v=128'
 ];
 
 self.addEventListener('install', (event) => {
@@ -34,7 +34,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET' || event.request.url.includes('script.google.com') || event.request.url.includes('accounts.google.com') || event.request.url.includes('/version.json')) {
+  if (event.request.method !== 'GET' || event.request.url.includes('script.google.com') || event.request.url.includes('accounts.google.com') || event.request.url.includes('appleid.cdn-apple.com') || event.request.url.includes('/version.json')) {
     return;
   }
 

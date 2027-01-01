@@ -16,6 +16,9 @@ const add = (where, list) => { out[where] = [...new Set([...(out[where] || []), 
 
 const { MSG, QUESTIONS } = await import(pathToFileURL(lib('portal.js')).href);
 add('portal.js MSG', Object.values(MSG).map((m) => (typeof m === 'function' ? m('estimate.pdf') : m)).concat([MSG.tooBig(''), MSG.fileType(''), QUESTIONS]));
+// Continue with Apple's answers (lib/app-apple.js, the pages' half)
+const apple = await import(pathToFileURL(lib('app-apple.js')).href);
+if (apple.WEB_TEXTS) add('app-apple.js', apple.WEB_TEXTS);
 // message: '...' and message: `...` in the portal's actions
 const lit = [...src.matchAll(/message: '((?:[^'\\]|\\.)*)'/g)].map((m) => m[1].replace(/\\'/g, "'"));
 const tpl = [...src.matchAll(/message: `([^`]*)`/g)].map((m) => m[1].replace(/\$\{[^}]*TYPO[^}]*\}/g, 'gmail.com').replace(/\$\{e\.split\('@'\)\[0\]\}/g, 'pat').replace(/\$\{[^}]*\}/g, 'X'));
