@@ -282,7 +282,7 @@ async function googleDone(resp) {
 }
 // Continue with Apple (Dec 31 2026), under Google's button. Nothing shows and nothing is loaded from Apple until the office app gives an id for it.
 // Apple's own script draws the button in the element named appleid-signin and opens a pop-up; the office app checks the signed answer. A person who
-// hides their email at Apple is asked once for the one their claim is under, and proves it with the emailed code (APT: Apple's answer, waiting for it).
+// hides their email at Apple goes straight in under Apple's address; only with no address at all is one asked for and proven with the emailed code (APT: Apple's answer, waiting for it).
 let APT = '', APJ = null;
 const APPLE_JS = () => 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/' + (window.EC_LANG === 'es' ? 'es_MX' : 'en_US') + '/appleid.auth.js';
 function appleScript() {
@@ -301,15 +301,20 @@ async function appleOffer(fresh) {
     if (!fresh) {
       slot.hidden = false; box.hidden = false;   // (on the page before it is drawn: the script may measure its place)
       slot.innerHTML = '<div id="appleid-signin" data-color="black" data-border="false" data-type="continue" data-border-radius="5" data-width="100%" data-height="100%"></div>';
-      a.renderButton(); if (!slot.querySelector('#appleid-signin > *')) { slot.hidden = true; box.hidden = !old.google; if ($('ggb')) $('ggb').classList.toggle('on', !!old.google); return; }
+      a.renderButton(); if (!slot.querySelector('#appleid-signin > *')) { reportErr('apple button: not drawn', 'sign-in'); slot.hidden = true; box.hidden = !old.google; if ($('ggb')) $('ggb').classList.toggle('on', !!old.google); return; }
       // one way in: our own handler opens the pop-up, whatever Apple's script listens to
       const go = (e) => { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); appleGo(); };
       slot.addEventListener('click', go, true); slot.addEventListener('keydown', go, true);
     }
     slot.ec = o;
     clearTimeout(appleOffer.t); appleOffer.t = setTimeout(() => { if (document.body.contains(slot) && !slot.busy) appleOffer(true); }, 2400000);   // (an offer is good for an hour)
-  } catch (e) {}
+  } catch (e) { reportErr('apple button: ' + ((e && e.message) || e), 'sign-in'); }   // (kept in our log: a phone that blocks Apple's script looks just like the button being off)
 }
+// A sign-in page left open from before the button was turned on asks again when it is looked at.
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || S.token || !$('apb') || !$('apb').hidden) return;
+  const o = await offers(); if (!o.apple && Date.now() - (o.at || 0) > 60000) { GID = null; appleOffer(); }
+});
 async function appleGo() {
   const slot = $('apb'), o = slot && slot.ec; if (!o || slot.busy || S.token) return;
   slot.busy = true; if ($('er')) $('er').textContent = '';
@@ -337,17 +342,44 @@ async function appleGo() {
   } catch (e) { signIn(APPLE_BAD); }
 }
 const APPLE_BAD = 'Couldn’t sign in with Apple. Try again, or enter your email.';
-function appleLink(ticket, msg) {
-  APT = ticket;
-  view(`<div class="swipe top-gap" style="padding-top:56px"><h1 class="h">One more step</h1>
-  <p class="lead">Apple keeps your email private, so we can’t match it to your claim. Enter the email your claim is under and we’ll send a 6-digit code to connect it. You only do this once.</p>
+// The appraisal code (Kevin, Jan 1 2027, 12:14 PM): someone who hides their email at Apple goes straight in; what they ran under another email comes in with the code from
+// our email. Offered only on an account under Apple's own address with no claim yet.
+const hidden = () => !VIEW && SRV === 'office' && !!S.token && !S.files.length && /@privaterelay\.appleid\.com$/i.test((S.account || {}).email || '');
+const codeRow = () => (hidden() ? `<div class="list mt"><button class="li" type="button" data-acode="1"><span class="icb">${ic('gauge')}</span><span class="bd"><span class="nm" style="font-weight:600">Enter your appraisal code</span><span class="d">If you already ran a value with a different email</span></span>${CHEV}</button></div>` : '');
+const wireCode = () => app.querySelectorAll('[data-acode]').forEach((b) => { b.onclick = () => codeEnter(); });
+function codeEnter() {
+  tabs(''); view(`<div class="swipe top-gap"><div class="backrow"><button class="back" type="button" id="bk">${BACK}Back</button></div><h1 class="h">Enter your appraisal code</h1>
+  <p class="lead">It’s in the email we sent with your value.</p>
+  <form id="f" class="mt" novalidate><label class="f" for="ac">Appraisal code</label>
+  <input class="in" id="ac" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABCD-2345" autofocus>
+  <p class="err" id="er"></p>
+  <button class="btn red mt-s" id="go" type="submit">Continue ${ARROW}</button></form>
+  <div class="mt"><button class="link" type="button" id="no">I don’t have a code</button></div></div>`);
+  $('bk').onclick = () => afterSignIn();
+  const ask = async (body, b) => { busy(b, true); $('er').textContent = '';
+    try { const j = await call('p2_apple_connect', body); if (j.ok) return j; $('er').textContent = j.message || 'That didn’t go through. Please try again.'; } catch (e) { if ($('er')) $('er').textContent = 'That didn’t go through. Please try again.'; } finally { busy(b, false); } return null; };
+  $('no').onclick = async () => { const j = await ask({}, $('no')); if (j && j.ticket) appleLink(j.ticket, '', true); };
+  $('f').onsubmit = async (e) => {
+    e.preventDefault(); const c = $('ac').value.replace(/[^a-z0-9]/gi, ''); if (c.length !== 8) { $('er').textContent = 'The code has 8 letters and numbers.'; return; }
+    const j = await ask({ code: c, remember: true, run: RUN }, $('go')); if (!j) return;
+    if (j.token) { S.email = j.email; S.token = j.token; store.set('ec_tok', j.token, true); S.account = j.account; S.files = j.files || []; RUNS = null; S.setup = null; snap.save(); toast('Your appraisal is here.'); return home(); }
+    // that email already has a claim with us: the emailed code opens it
+    APT = j.ticket; APL = true; S.email = j.email;
+    const r = await call('p2_code_request', { email: j.email, lang: window.EC_LANG || 'en', linkOk: false }).catch(() => null);
+    if (r && r.ok) codeStep(); else { APT = ''; $('er').textContent = (r && r.message) || 'Couldn’t send the code. Check your connection and try again.'; }
+  };
+}
+let APL = false;   // (the emailed-code proof asked for from inside the account, not at sign-in)
+function appleLink(ticket, msg, later) {
+  APT = ticket; APL = !!later;
+  view(`<div class="swipe top-gap" style="padding-top:56px"><h1 class="h">${later ? 'Enter the email you used' : 'One more step'}</h1>
+  <p class="lead">${later ? 'We’ll send a 6-digit code there to connect it.' : 'Apple didn’t give us an email for you. Enter your email and we’ll send a 6-digit code to connect it. You only do this once.'}</p>
   <form id="f" class="mt" novalidate><label class="f" for="em">Email</label>
   <input class="in" id="em" type="email" autocomplete="email" inputmode="email" autofocus>
-  <p class="meta mt-s">No claim yet? Enter the email you want us to use.</p>
   <p class="err" id="er">${esc(msg || '')}</p>
   <button class="btn red mt-s" id="go" type="submit">Send my code ${ARROW}</button></form>
-  <div class="mt"><button class="link" type="button" id="bk">Back to sign in</button></div></div>`);
-  $('bk').onclick = () => signIn();
+  <div class="mt"><button class="link" type="button" id="bk">${later ? 'Back' : 'Back to sign in'}</button></div></div>`);
+  $('bk').onclick = () => { APT = ''; if (later && S.token) codeEnter(); else signIn(); };
   $('f').onsubmit = async (e) => {
     e.preventDefault(); const b = $('go'), em = $('em').value.trim().toLowerCase(); $('er').textContent = '';
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $('er').textContent = 'Please check the email address.'; return; }
@@ -383,7 +415,7 @@ function codeStep() {
   const cd = () => { if (!document.body.contains(again)) return clearInterval(tm); left--; again.disabled = left > 0; again.textContent = left > 0 ? 'Send a new code (' + left + 's)' : 'Send a new code'; if (left <= 0) clearInterval(tm); };
   again.disabled = true; again.textContent = 'Send a new code (30s)'; tm = setInterval(cd, 1000);
   again.onclick = async (e) => { e.preventDefault(); if (left > 0) return; left = 31; tm = setInterval(cd, 1000); cd(); const j = await call('p2_code_request', { email: S.email, lang: window.EC_LANG || 'en', linkOk: !APT }).catch(() => null); toast(j && j.ok ? 'New code sent. Check your email.' : (j && j.message) || 'Couldn’t send it. Try again.'); };
-  $('chg').onclick = (e) => { e.preventDefault(); if (APT) appleLink(APT); else signIn(); };
+  $('chg').onclick = (e) => { e.preventDefault(); if (APT) appleLink(APT, '', APL); else signIn(); };
   $('f').onsubmit = async (e) => {
     e.preventDefault(); if (val().length !== 6) { $('er').textContent = 'Enter all 6 digits.'; return; }
     const b = $('go'); busy(b, true); $('er').textContent = '';
@@ -635,8 +667,9 @@ function renderSetup() {
   if (q.id === 'type') {
     const row = (t) => `<button class="li" type="button" data-t="${t[0]}"><span class="bd"><span class="nm">${esc(t[1])}</span><span class="d">${esc(t[2])}</span></span>${CHEV}</button>`;
     wrap(`<h1 class="h">What’s the appraisal for?</h1>
+    ${codeRow()}
     <p class="grp">After an accident</p><div class="list">${TYPES.filter((t) => t[3]).map(row).join('')}</div>
-    <p class="grp">Other appraisals</p><div class="list">${TYPES.filter((t) => !t[3]).map(row).join('')}</div>`);
+    <p class="grp">Other appraisals</p><div class="list">${TYPES.filter((t) => !t[3]).map(row).join('')}</div>`); wireCode();
     app.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { s.type = b.dataset.t; s.labels = { type: b.querySelector('.nm').textContent }; s.i = 1; s.dir = ''; renderSetup(); }; });
   } else if (q.id === 'zip' && s.preZip && !s.zipShown && s.dir !== 'rev') {
     s.zipShown = 1; const st0 = zipState(s.zip); return answer('zip', s.zip, s.zip + ', ' + st0.n);
@@ -912,8 +945,8 @@ function claims() {
   at('claims');
   view(`<div class="top-gap"><h1 class="h">Your claims</h1>
   ${S.files.length ? `<div class="list mt">${S.files.map(claimRow).join('')}</div>` : '<p class="lead">You don’t have a claim with us yet.</p>'}
-  <div id="runs"></div><div class="mt"><button class="btn red" type="button" data-new="1">Start a new claim ${ARROW}</button></div></div>`);
-  tabs('claims'); wireRows();
+  <div id="runs"></div><div class="mt"><button class="btn red" type="button" data-new="1">Start a new claim ${ARROW}</button></div>${codeRow()}</div>`);
+  tabs('claims'); wireRows(); wireCode();
 }
 // Their values, wherever they were run: the website, the app or here (office p2_runs, the email they signed in with).
 let RUNS = null;
@@ -933,8 +966,8 @@ function values() {
   const es = (window.EC_LANG || 'en') === 'es', row = (h, i, t, d) => `<a class="li" href="${SITE}${h}"><span class="icb">${ic(i)}</span><span class="bd"><span class="nm" style="font-weight:600">${t}</span><span class="d">${d}</span></span>${CHEV}</a>`;
   view(`<div class="top-gap"><h1 class="h">See your appraised value</h1><p class="lead">Your value shows here as soon as it is ready.</p>
   <div class="list mt">${row(es ? '/es/valor-disminuido.html' : '/diminished-value-calculator.html', 'car', 'It was repaired', 'Diminished value')}${row(es ? '/es/informe-valoracion-perdida-total.html' : '/total-loss-valuation-report.html', 'gauge', 'It was totaled', 'Total loss')}${row('/motorcycle-appraisal.html', 'gauge', 'Motorcycle', 'Total loss or diminished value')}</div>
-  <div id="runs"></div></div>`);
-  tabs('values'); runsBox(30);
+  <div id="runs"></div>${codeRow()}</div>`);
+  tabs('values'); wireCode(); runsBox(30);
 }
 // ---------- messages: the same conversation as the app and our office ----------
 const clock = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString(LOC(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
@@ -2082,7 +2115,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '128';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '129';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();

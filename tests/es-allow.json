@@ -1,6 +1,7 @@
 {
  "about": "Texts tests/es-strings.js does not check, with the reason; and whole sentences the page puts together from pieces at run time, written out with sample values and checked through es.js.",
  "texts": {
+  "ABCD-2345": "a sample of the appraisal code",
   "What the invoice shows": "the English page only (app.js draws the Spanish heading itself on the Spanish page)",
   "What the estimate shows": "the English page only (app.js draws the Spanish heading itself on the Spanish page)",
   "Lo que muestra la factura": "already Spanish",

@@ -25,7 +25,12 @@
  "app-apple.js": [
   "Sign in with Apple is not available right now. Enter your email and we’ll send you a sign-in code.",
   "That took too long. Please press the Apple button again.",
-  "Apple could not confirm the sign-in. Try again, or enter your email and we’ll send you a sign-in code."
+  "Apple could not confirm the sign-in. Try again, or enter your email and we’ll send you a sign-in code.",
+  "This account is already under your own email.",
+  "You already have a claim in this account, so we can’t connect another email here. Email customerservice@estimateconsultants.com and we’ll help.",
+  "We couldn’t find that code. Check it against our email and try again.",
+  "Too many tries. Please wait an hour and try again.",
+  "That didn’t go through. Please try again."
  ],
  "portal.js messages": [
   "Please check the ZIP code.",
