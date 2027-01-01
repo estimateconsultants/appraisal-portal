@@ -522,7 +522,7 @@ function settleBars(offer, value, lo, hi, note, after) {
   const af = after || {};
   const top = Math.max(offer, value, hi), rng = `${money(lo)} to ${money(hi)}`;
   return `<div class="t1">${DIAL('Your actual appraised value', money(value), 1)}<p class="t1-m">These cases usually settle roughly halfway between the insurer’s value and our value.</p>
-  <div class="t1-bars">${barRow('i', 'The insurer’s value', money(offer), offer / top, af.theirs)}${barRow('g', 'Estimated settlement', rng, (lo + hi) / 2 / top, af.settle)}${barRow('o', 'Our MarketTrue Market Value', money(value), value / top, af.ours)}</div>
+  <div class="t1-bars">${barRow('i', 'The insurer’s value', money(offer), offer / top, af.theirs)}${barRow('g', 'Estimated appraisal clause settlement', rng, (lo + hi) / 2 / top, af.settle)}${barRow('o', 'Our MarketTrue Market Value', money(value), value / top, af.ours)}</div>
   <p class="t1-x">${note || (after ? 'The amounts in bold are before sales tax, title and tag fees and your deductible.' : 'Before sales tax, title and tag fees, and before your deductible')}</p><p class="t1-x"><b>${NOT_PAID}</b> ${SETTLE_BASIS}</p></div>`;
 }
 function settleCard(offer, value) { const rg = settleRange(offer, value); return rg ? settleBars(offer, value, rg.low, rg.high) : ''; }
@@ -904,8 +904,9 @@ Object.assign(IC, { car: 'M4 16v-3l2-5a2 2 0 0 1 2-1.500h8A2 2 0 0 1 18 8l2 5v3M
 /* ---------- the stage (Kevin, Jan 1 2027, 1:21 PM): the car cut out of its photo on deep green. A cut-out never lies on white (1:22 PM). No clean
    cut: the plain photo, faded into the green. No photo: a drawn outline. The office does the cutting, once per photo (p2_cut). ---------- */
 const CAROUT = '<svg class="out" viewBox="0 0 320 130" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M22 96c-7 0-10-4-10-11V72c0-8 5-12 13-13l38-6 36-27c6-5 13-7 21-7h62c9 0 16 3 22 9l25 25 52 8c11 2 17 8 17 19v9c0 5-3 7-8 7h-17M90 96h132M58 96H22"/><path d="M78 53l29-20c4-3 8-4 13-4h27v24zM157 29h24c6 0 11 2 15 6l18 18h-57z"/><circle cx="74" cy="96" r="17"/><circle cx="74" cy="96" r="8"/><circle cx="240" cy="96" r="17"/><circle cx="240" cy="96" r="8"/></svg>';
+const BIKEOUT = '<svg class="out" viewBox="0 0 320 150" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="74" cy="106" r="33"/><circle cx="74" cy="106" r="9"/><circle cx="246" cy="106" r="33"/><circle cx="246" cy="106" r="9"/><path d="M246 106L212 34M200 30l22 2M206 24l-16-6M216 42l12-2c6 0 9 4 9 9s-4 8-9 8h-7M204 48c-14-10-40-10-52 4l-10 12h58zM142 64c-16 8-34 2-48-2-10-3-22-2-28 4 14 2 24 10 30 20h46zM112 86l-38 20M200 64l-16 46h-62l-12-24M134 74h38v28h-38zM122 110l-10 8H56M214 72l-22 38"/></svg>';
 const isPic = (x) => /^(data:image\/|https:\/\/|\/images\/)/.test(x || '');
-const carIn = (f) => (f.cut && isPic(f.cut.src) ? `<i class="sh" aria-hidden="true"></i><img class="cutimg" src="${esc(f.cut.src)}" width="${+f.cut.w || 800}" height="${+f.cut.h || 400}" alt="">` : isPic(f.photo) ? `<span class="plain"><img src="${esc(f.photo)}" alt=""></span>` : CAROUT);
+const carIn = (f) => (f.cut && isPic(f.cut.src) ? `<i class="sh" aria-hidden="true"></i><img class="cutimg" src="${esc(f.cut.src)}" width="${+f.cut.w || 800}" height="${+f.cut.h || 400}" alt="">` : isPic(f.photo) ? `<span class="plain"><img src="${esc(f.photo)}" alt=""></span>` : isBike(f) ? BIKEOUT : CAROUT);
 const nameOf = (f) => { const v = f.vehicleTop ? { top: f.vehicleTop, rest: f.vehicleTrim || '' } : vehParts(f.vehicle); return { top: String(v.top || '').replace(/-/g, '-\u2060'), rest: v.rest }; };   // ("F-150" never breaks at its hyphen)
 /** Whose turn it is, in two words. */
 const pill = (f) => { const st = claimState(f), k = st === 'need' || st === 'pay' ? 'turn' : 'ok'; return `<span class="pill ${k}">${k === 'turn' ? 'Your turn' : st === 'done' ? 'Delivered' : 'On track'}</span>`; };
@@ -986,7 +987,7 @@ function claims() {
   at('claims');
   view(`<div class="top-gap"><h1 class="h">My vehicles</h1>
   ${S.files.length ? `<div class="vcards">${S.files.map(bigCar).join('')}</div>` : '<p class="lead">You don’t have a claim with us yet.</p>'}
-  <button class="addv" type="button" data-new="1">${ic('plus', 24)}Add a vehicle</button>${S.files.some((f) => figOf(f)) ? '<p class="meta mt-s">Values are before sales tax, title and tag fees and deductible.</p>' : ''}
+  <button class="addv" type="button" data-new="1">${ic('plus', 24)}Add a vehicle</button>${S.files.some((f) => f.kind !== 'dv' && figOf(f)) ? '<p class="meta mt-s">Values are before sales tax, title and tag fees and deductible.</p>' : ''}
   <div id="runs"></div>${codeRow()}</div>`);
   tabs('claims'); wireRows(); wireCode(); runsBox(30);
 }
@@ -1006,7 +1007,7 @@ function runRow(x) {
   return go ? `<a class="li" href="${esc(go)}"${go[0] === '#' ? ` data-f="${esc(x.fileId)}"` : ''}>${inn}${CHEV}</a>` : `<div class="li" style="cursor:default">${inn}</div>`;
 }
 async function runsBox(max) {
-  const put = () => { const b = $('runs'); if (!b || !RUNS || !RUNS.length) return; b.innerHTML = `<h2 class="h2 gap">My values</h2><div class="list">${RUNS.slice(0, max).map(runRow).join('')}</div>`; b.querySelectorAll('[data-f]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); claim(a.dataset.f); }; }); };
+  const put = () => { const b = $('runs'); if (!b || !RUNS || !RUNS.length) return; b.innerHTML = `<h2 class="h2 gap">My values</h2><div class="list">${RUNS.slice(0, max).map(runRow).join('')}</div><p class="meta mt-s">Values are before sales tax, title and tag fees and deductible.</p>`; b.querySelectorAll('[data-f]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); claim(a.dataset.f); }; }); };
   put(); if (SRV !== 'office' || VIEW || !S.token) return;
   try { const j = await call('p2_runs'); if (j && j.ok) { RUNS = j.runs || []; put(); } } catch (e) {}
 }
@@ -1157,7 +1158,7 @@ function nextAction(f) {
   if (ch && state !== 'pay' && (state !== 'done' || (ch.paid && (!(f.docs || []).length || dvoMore(f).length)))) return { state, t: ch.paid ? 'Payment received' : 'You chose your appraisal', d: `<span>${esc(ch.next || '')}</span>`, dvoPay: ch.payable ? ch.key : '', dvoMore: dvoMore(f), dvoPaid: Number(f.dvOptions.paidCents) || 0, dvoDocs: !!(ch.paid && (f.docs || []).length) };
   if (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) return { state, t: 'Decide on the insurer’s offer', d: 'Their final offer is ' + money(f.offer) + '. The numbers are side by side below.', btn: `<a class="btn red" href="#value" data-jump="value">See the offer ${ARROW}</a>` };
   if (state === 'done') return { state, t: (f.docs || []).length ? 'Your documents are ready' : 'All done', d: (f.docs || []).length ? 'They are below and in your email.' : 'Every step is finished.', btn: (f.docs || []).length ? `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` : '' };
-  if (state === 'insurer') return { state, t: cur ? String(cur.note || cur.name).replace(/\.$/, '') : 'With the insurer', d: 'Nothing needed from you right now. We’ll email you as soon as there’s news.' };
+  if (state === 'insurer') return { state, t: (cur ? String(cur.note || cur.name) : 'With the insurer').replace(/\s*Nothing needed from you\.?\s*$/, '').replace(/\.$/, '') || 'With the insurer', d: 'Nothing needed from you right now. We’ll email you as soon as there’s news.' };
   if (SENT[f.fileId] && f.kind !== 'tl') return { state, t: 'We have it', d: 'We’ll email you when your appraisal is ready: most within 24 hours on business days, always within 2 business days of when we have everything.' };
   // (the first sentence is the heading, the rest sits under it, each on its own so both languages read whole)
   const say = (cur ? String(cur.note || cur.name) : 'We’re working on it').split(/(?<=\.) (?=\p{Lu})/u).filter((x) => !/^Nothing needed from you/.test(x));
@@ -1507,7 +1508,7 @@ function homePrompt(f) {
 }
 
 // ---------- claim header: a photo of the same model (not their car), with the vehicle name over it ----------
-function vehParts(v) { const w = String(v || '').split(/\s+/); return { top: w.slice(0, 3).join(' '), rest: w.slice(3).join(' ').replace(/^[-\s]+/, '') }; }
+function vehParts(v) { const w = String(v || '').split(/\s+/); const k = /^(model|series|grand|range)$/i.test(w[2] || '') ? 4 : 3; return { top: w.slice(0, k).join(' '), rest: w.slice(k).join(' ').replace(/^[-\s]+/, '') }; }
 function heroHtml(f, chatOn) {
   const v = nameOf(f), dates = coming(f).length, q = (k, i, t, n) => `<button type="button" data-${k}><span>${ic(i, 24)}${n ? `<b>${n}</b>` : ''}</span>${t}</button>`;
   return `<section class="stg claimstg" id="hero"><div class="stg-in"><div class="stg-bar"><button type="button" class="gb" id="hm" aria-label="Back to my vehicles">${BACK}</button>${pill(f)}</div>

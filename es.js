@@ -569,6 +569,7 @@
     'You’ve saved 30 letters on this claim. Download the ones you need.': 'Ya guardó 30 cartas en este reclamo. Descargue las que necesite.', 'This letter is too long to save.': 'Esta carta es demasiado larga para guardarla.',
     'Ready for you to sign.': 'Listo para que lo firme.', 'We’re reviewing your claim details.': 'Estamos revisando los datos de su reclamo.', 'We’re checking your documents.': 'Estamos revisando sus documentos.',
     'Your appraisal is finished. We’ll send it to you shortly.': 'Su avalúo está terminado. Se lo enviaremos pronto.', 'We’re sending your demand to the insurer.': 'Estamos enviando su reclamo a la aseguradora.',
+    'Waiting on the insurer': 'En espera de la aseguradora', 'Waiting for the insurer to name its appraiser': 'Esperando que la aseguradora nombre a su tasador', 'Certified Appraisal': 'Avalúo certificado',
     'Waiting for the insurer’s offer.': 'Esperando la oferta de la aseguradora.', 'We’re sending the appraisal clause notice to the insurer.': 'Estamos enviando a la aseguradora el aviso de la cláusula de avalúo.',
     'The appraisers are working on the award.': 'Los tasadores están trabajando en el resultado del avalúo.', 'Send your documents': 'Envíe sus documentos',
     'Service records': 'Registros de servicio', 'Receipts for added parts': 'Recibos de piezas agregadas', 'Documents ready': 'Documentos listos',
