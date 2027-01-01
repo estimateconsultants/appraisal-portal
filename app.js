@@ -299,8 +299,8 @@ async function appleOffer(fresh) {
     const box = $('gg'), slot = $('apb'), a = window.AppleID && window.AppleID.auth; if (!box || !slot || !a) return;
     a.init({ clientId: o.id, scope: 'name email', redirectURI: location.origin + '/signin-apple', state: o.state, nonce: o.nonce, usePopup: true });
     if (!fresh) {
-      slot.innerHTML = '<div id="appleid-signin" data-color="black" data-border="false" data-type="continue" data-border-radius="4" data-width="100%" data-height="100%"></div>';
-      a.renderButton(); if (!slot.querySelector('#appleid-signin > *')) return;
+      slot.innerHTML = '<div id="appleid-signin" data-color="black" data-border="false" data-type="continue" data-border-radius="5" data-width="100%" data-height="100%"></div>';
+      a.renderButton(); if (!slot.querySelector('#appleid-signin > *')) { if ($('ggb')) $('ggb').classList.toggle('on', !!old.google); return; }
       // one way in: our own handler opens the pop-up, whatever Apple's script listens to
       const go = (e) => { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); appleGo(); };
       slot.addEventListener('click', go, true); slot.addEventListener('keydown', go, true);
@@ -321,7 +321,7 @@ async function appleGo() {
   if (!x.id_token || x.state !== o.state) return signIn(APPLE_BAD);
   const n = (r.user && r.user.name) || {}, name = [n.firstName, n.lastName].filter(Boolean).join(' ').slice(0, 80); if (name) S.gname = name;   // (Apple gives the name the first time only)
   try {
-    const j = await post('office', { action: 'p2_apple_web', state: x.state, identityToken: x.id_token, remember: true, run: RUN });
+    const j = await post('office', { action: 'p2_apple_web', state: x.state, identityToken: x.id_token, code: x.code, name, remember: true, run: RUN });
     if (j && j.ok && j.token) {
       SRV = 'office'; S.email = j.email; S.token = j.token; store.set('ec_tok', j.token, true); S.account = j.account; S.files = j.files || []; snap.save();
       return openFromHash();

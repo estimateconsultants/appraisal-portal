@@ -4,9 +4,9 @@ const ASSETS_TO_CACHE = [
   '/index.html',
   '/manifest.json',
   '/logo.png',
-  '/es.js?v=80',
-  '/app.js?v=124',
-  '/app.css?v=124'
+  '/es.js?v=128',
+  '/app.js?v=128',
+  '/app.css?v=128'
 ];
 
 self.addEventListener('install', (event) => {

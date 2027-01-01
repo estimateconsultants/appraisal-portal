@@ -15,3 +15,10 @@ test('the service worker leaves Apple\'s script alone, and precaches the numbers
   const sw = at('sw.js'), html = at('index.html'); assert.match(sw, /includes\('appleid\.cdn-apple\.com'\)/);
   for (const f of ['app.js', 'app.css', 'es.js']) assert.equal(new RegExp(`/${f.replace('.', '\\.')}\\?v=(\\d+)`).exec(sw)[1], new RegExp(`"${f.replace('.', '\\.')}\\?v=(\\d+)"`).exec(html)[1], f);
 });
+test('the button is the size Google\'s is drawn at, with the page\'s own numbers everywhere, and Apple\'s code goes along so a deletion can be told', () => {
+  const css = at('app.css'), k = Number(/\.ggb\{height:40px;[^}]*scale\(([\d.]+)\)/.exec(css)[1]), h = Number(/\.apb\{height:(\d+)px/.exec(css)[1]);
+  assert.equal(Math.round(40 * k), h); assert.ok(h >= 30 && h <= 64, 'within Apple\'s own limits'); assert.match(css, /\.ggb:empty:not\(\.on\)\{display:none\}/);
+  assert.match(js, /data-type="continue" data-border-radius="5" data-width="100%" data-height="100%"/); assert.match(js, /text: 'continue_with'/);
+  assert.match(fn('appleGo'), /code: x\.code, name, remember: true/);
+  const v = /const APP_V = '(\d+)'/.exec(js)[1]; assert.equal(JSON.parse(at('version.json')).v, v); for (const f of ['app.js', 'app.css', 'es.js']) assert.ok(at('index.html').includes(`${f}?v=${v}"`), f);
+});
