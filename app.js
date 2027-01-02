@@ -513,6 +513,8 @@ const MT_MARK = '<span class="mtm"><svg viewBox="0 0 64 64" aria-hidden="true"><
 const SETTLE_BASIS = 'This estimate is based on our past appraisal clause cases and the insurer’s offer. If that offer changes, the estimate will too. The final settlement may be higher or lower.';
 // where the range sits between the insurer's figure and ours, as a bar
 function settleBar(lo, hi, from, to) { if (!(to > from) || !(lo >= from) || !(hi <= to)) return ''; const p = (v) => Math.round((v - from) / (to - from) * 1000) / 10; return `<div class="exp-bar" aria-hidden="true"><i style="left:${p(lo)}%;width:${Math.max(2, Math.round((p(hi) - p(lo)) * 10) / 10)}%"></i></div><div class="exp-ends" aria-hidden="true"><span>${money(from)}</span><span>${money(to)}</span></div>`; }
+// (Kevin's words, Jan 1 2027, 8:16 and 8:20 PM; the same on the website's result and emails)
+const WHY_NOT = ['Why this usually isn’t the amount you receive', 'With the appraisal clause, you choose an appraiser and your insurer chooses one. The insurer’s appraiser usually values the vehicle close to the insurer’s own value. The two work toward a value they agree on, and if they can’t, an umpire helps decide. The result usually lands between the insurer’s value and ours.'];
 const NOT_PAID = 'Our value is what we appraise your car to be worth. It is not likely to be the amount you receive.';   // (Kevin, Dec 31 2026, 6:56 PM)
 // The settlement card in the look of the website's result and its phone (Kevin, Dec 30 2026, 11:33 and 11:35 PM: "The customer portal and partner portal should draw inspiration from that too", "I don't want to lose the
 // estimated settlement chart"): the estimated settlement big, then three bars on one scale: the insurer's value, the settlement in gold, ours.
@@ -521,15 +523,14 @@ function barRow(k, label, amount, share, after) { return `<div class="t1-r ${k}"
 function settleBars(offer, value, lo, hi, note, after) {
   const af = after || {};
   const top = Math.max(offer, value, hi), rng = `${money(lo)} to ${money(hi)}`;
-  return `<div class="t1">${DIAL('Your actual appraised value', money(value), 1)}<p class="t1-m">These cases usually settle roughly halfway between the insurer’s value and our value.</p>
-  <div class="t1-bars">${barRow('i', 'The insurer’s value', money(offer), offer / top, af.theirs)}${barRow('g', 'Estimated appraisal clause settlement', rng, (lo + hi) / 2 / top, af.settle)}${barRow('o', 'Our MarketTrue Market Value', money(value), value / top, af.ours)}</div>
-  <p class="t1-x">${note || (after ? 'The amounts in bold are before sales tax, title and tag fees and your deductible.' : 'Before sales tax, title and tag fees, and before your deductible')}</p><p class="t1-x"><b>${NOT_PAID}</b> ${SETTLE_BASIS}</p></div>`;
+  return `<div class="t1">${DIAL('Your actual appraised value', money(value), 1)}<div class="t1-bars">${barRow('i', 'The insurer’s value', money(offer), offer / top, af.theirs)}${barRow('g', 'Estimated appraisal clause settlement', rng, (lo + hi) / 2 / top, af.settle)}${barRow('o', 'Our MarketTrue Market Value', money(value), value / top, af.ours)}</div>
+  <p class="t1-x">${note || (after ? 'The amounts in bold are before sales tax, title and tag fees and your deductible.' : 'Before sales tax, title and tag fees, and before your deductible')}</p><p class="t1-x"><b>${WHY_NOT[0]}</b></p><p class="t1-x">${WHY_NOT[1]}</p><p class="t1-x">${SETTLE_BASIS}</p></div>`;
 }
 function settleCard(offer, value) { const rg = settleRange(offer, value); return rg ? settleBars(offer, value, rg.low, rg.high) : ''; }
 function expectHtml(x) {
   const rg = settleRange(x.offer, x.value), gap = x.value - x.offer;
   return `${rg ? settleBars(x.offer, x.value, rg.low, rg.high) : `<div class="t1">${DIAL('Your actual appraised value', money(x.value), 1)}<div class="t1-bars">${barRow('i', 'The insurer’s value', money(x.offer), x.offer / Math.max(x.offer, x.value))}${barRow('o', 'Our MarketTrue Market Value', money(x.value), x.value / Math.max(x.offer, x.value))}</div><p class="t1-x">Before sales tax, title and tag fees, and before your deductible</p>${gap > 0 ? `<p class="t1-x"><b>${NOT_PAID}</b></p>` : ''}</div>`}
-  ${rg ? `<p class="upd" style="margin-top:16px">Under the appraisal clause, each side names an appraiser and the two agree on the value, with an umpire if they can’t. These claims usually end up about 35% to 58% of the way from the insurer’s value to ours.</p><p class="upd" style="margin-top:10px">This is our value for a car with a clean title, no earlier accidents or damage, and normal wear. The certified appraisal can come out higher or lower once we check the title, the vehicle history, the options and the condition.</p><div class="exp-note"><p class="exp-nt">If our review lowers the value</p><p class="upd">If our review lowers the value shown here, we’ll tell you the new value and why before we finalize the appraisal. If you choose not to go ahead then, we refund what you paid.</p></div>`
+  ${rg ? `<p class="upd" style="margin-top:16px">This is our value for a car with a clean title, no earlier accidents or damage, and normal wear. The certified appraisal can come out higher or lower once we check the title, the vehicle history, the options and the condition.</p><div class="exp-note"><p class="exp-nt">If our review lowers the value</p><p class="upd">If our review lowers the value shown here, we’ll tell you the new value and why before we finalize the appraisal. If you choose not to go ahead then, we refund what you paid.</p></div>`
     : gap > 0 ? '<p class="upd" style="margin-top:16px">With a difference this small, we wouldn’t typically recommend the appraisal clause. You can still continue if you want a certified appraisal.</p>'
       : '<p class="upd" style="margin-top:16px">This looks like a good offer, so we wouldn’t typically recommend the appraisal clause here. You can still continue if you want a certified appraisal.</p>'}`;
 }
@@ -2173,7 +2174,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '131';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '132';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
