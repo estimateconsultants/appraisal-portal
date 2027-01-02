@@ -196,7 +196,7 @@ try { raw({ action: 'p2_ping' }).catch(() => {}); } catch (e) {}
 function busy(btn, on) { if (!btn) return; if (on) { btn.dataset.t = btn.innerHTML; btn.innerHTML = '<span class="sp"></span>'; btn.classList.add('busy'); } else { btn.innerHTML = btn.dataset.t || btn.innerHTML; btn.classList.remove('busy'); } }
 function toast(t, ms) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, ms || 4000); }
 function prog(p) { const i = document.querySelector('#prog i'); if (i) i.style.width = (p || 0) + '%'; }
-function view(html, wide, p) { CHAT = null; tabs(''); app.className = wide ? 'wide' : ''; prog(p); app.innerHTML = html; window.scrollTo(0, 0); const f = app.querySelector('[autofocus]'); if (f) setTimeout(() => f.focus(), 60); }
+function view(html, wide, p) { CHAT = null; tabs(''); const gb = $('gobar'); if (gb) gb.remove(); app.className = wide ? 'wide' : ''; prog(p); app.innerHTML = html; document.body.classList.toggle('onstage', /^\s*<section class="stg\b/.test(html)); document.body.classList.toggle('dark', /^\s*<section class="stg full/.test(html)); window.scrollTo(0, 0); const f = app.querySelector('[autofocus]'); if (f) setTimeout(() => f.focus(), 60); }
 // State of the accident (DV claims ask for it; otherwise the insured state).
 function accState() { const s = S.setup || {}, c = s.acc; return c && STATES[c] ? Object.assign({ code: c }, STATES[c]) : zipState(s.zip); }
 // ZIP to state: the exact 5-digit lookup when we have it (a few 3-digit areas cross state lines), else the 3-digit table.
@@ -213,14 +213,16 @@ const GMARK = '<svg viewBox="0 0 48 48" width="20" height="20"><path fill="#4285
 const AMARK = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#000" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>';
 function signIn(msg) {
   $('meBtn').hidden = true; APT = '';
-  view(`<div class="top-gap signin" style="padding-top:56px"><h1 class="h">${Q.get('vin') || Q.get('start') || Q.get('vehicle') ? 'Create your free account' : 'Your claim account'}</h1>
-  <p class="lead">Enter your email. We’ll send you a 6-digit code to sign in, so there’s no password. New here? This creates your free account.</p>
-  <div id="gg" class="gg mt" hidden><div id="ggw" class="sso" hidden><span class="ssf" aria-hidden="true">${GMARK}Continue with Google</span><div id="ggb" class="ggb"></div></div><button id="apb" class="sso" type="button" hidden><span class="ssf">${AMARK}Continue with Apple</span></button><p class="or"><span>or</span></p></div>
-  <form id="f" class="mt" novalidate><label class="f" for="em">Email</label>
-  <input class="in" id="em" type="email" autocomplete="email" inputmode="email" autofocus value="${esc(S.email || (S.inv && S.inv.email) || Q.get('email') || '')}">
+  const form = !!msg || !!S.email || !!(S.inv && S.inv.email) || !!Q.get('email'), claimLink = /^#EC-/.test(location.hash), head = claimLink ? 'Your claim account' : Q.get('vin') || Q.get('start') || Q.get('vehicle') ? 'Create your free account' : 'See your car’s appraised value';
+  view(`<section class="stg full"><div class="signin"><h1 class="big1">${head}</h1><div class="car" aria-hidden="true"><i class="sh"></i><img class="cutimg" src="/images/demo-car.webp" width="1100" height="589" alt=""></div>
+  <div class="ways"><div id="gg" class="gg" hidden><div id="ggw" class="sso" hidden><span class="ssf" aria-hidden="true">${GMARK}Continue with Google</span><div id="ggb" class="ggb"></div></div><button id="apb" class="sso" type="button" hidden><span class="ssf">${AMARK}Continue with Apple</span></button></div>
+  <button class="sso em" id="ue" type="button"${form ? ' hidden' : ''}>Use my email</button>
+  <form id="f" novalidate${form ? '' : ' hidden'}><p class="lead">We’ll send you a 6-digit code to sign in, so there’s no password. New here? This creates your free account.</p><label class="f" for="em">Email</label>
+  <input class="in" id="em" type="email" autocomplete="email" inputmode="email" value="${esc(S.email || (S.inv && S.inv.email) || Q.get('email') || '')}">
   <p class="err" id="er">${esc(msg || '')}</p>
-  <button class="btn red mt-s" id="go" type="submit">Continue ${ARROW}</button></form>
-  <p class="small muted mt">Questions? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a>.</p></div>`);
+  <button class="btn red" id="go" type="submit">Continue</button></form>
+  <p class="small q">Questions? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a>.</p></div></div></section>`);
+  $('ue').onclick = () => { $('ue').hidden = true; $('f').hidden = false; $('em').focus(); };
   $('f').onsubmit = async (e) => {
     e.preventDefault(); const b = $('go'), em = $('em').value.trim(); $('er').textContent = '';
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $('er').textContent = 'Please check the email address.'; return; }
@@ -438,7 +440,7 @@ function quickOpen() {
   const veh = { vin: QS.vin, mileage: String(QS.miles), desc: QS.car }; decodeVin(veh);
   view(`<div class="top-gap">${setupHero({ type: 'tl', vehicle: { desc: QS.car } })}
   <h1 class="h">Your certified appraisal</h1>
-  <p class="lead">Your details, then you sign and pay. Most everyday vehicles are certified within 24 hours on business days, always within 2 business days.</p>
+  <p class="lead">Your details first, then you continue to the agreement and payment. Most everyday vehicles are certified within 24 hours on business days, always within 2 business days.</p>
   <ol class="qst"><li class="on">Your details</li><li>Sign</li><li>Pay $299</li></ol>
   ${settleCard(QS.offer, QS.value)}
   <form id="f" class="mt stack" novalidate>
@@ -519,14 +521,14 @@ function barRow(k, label, amount, share, after) { return `<div class="t1-r ${k}"
 function settleBars(offer, value, lo, hi, note, after) {
   const af = after || {};
   const top = Math.max(offer, value, hi), rng = `${money(lo)} to ${money(hi)}`;
-  return `<div class="t1"><p class="t1-t">Estimated appraisal clause settlement</p><p class="t1-n">${rng}</p><p class="t1-m">These cases usually settle roughly halfway between the insurer’s value and our value.</p>
-  <div class="t1-bars">${barRow('i', 'The insurer’s value', money(offer), offer / top, af.theirs)}${barRow('g', 'Estimated settlement', rng, (lo + hi) / 2 / top, af.settle)}${barRow('o', 'Our MarketTrue Market Value', money(value), value / top, af.ours)}</div>
+  return `<div class="t1">${DIAL('Your actual appraised value', money(value), 1)}<p class="t1-m">These cases usually settle roughly halfway between the insurer’s value and our value.</p>
+  <div class="t1-bars">${barRow('i', 'The insurer’s value', money(offer), offer / top, af.theirs)}${barRow('g', 'Estimated appraisal clause settlement', rng, (lo + hi) / 2 / top, af.settle)}${barRow('o', 'Our MarketTrue Market Value', money(value), value / top, af.ours)}</div>
   <p class="t1-x">${note || (after ? 'The amounts in bold are before sales tax, title and tag fees and your deductible.' : 'Before sales tax, title and tag fees, and before your deductible')}</p><p class="t1-x"><b>${NOT_PAID}</b> ${SETTLE_BASIS}</p></div>`;
 }
 function settleCard(offer, value) { const rg = settleRange(offer, value); return rg ? settleBars(offer, value, rg.low, rg.high) : ''; }
 function expectHtml(x) {
   const rg = settleRange(x.offer, x.value), gap = x.value - x.offer;
-  return `${rg ? settleBars(x.offer, x.value, rg.low, rg.high) : `<div class="t1"><p class="t1-t ours">Our MarketTrue Market Value</p><p class="t1-n big">${money(x.value)}</p><div class="t1-bars">${barRow('i', 'The insurer’s value', money(x.offer), x.offer / Math.max(x.offer, x.value))}${barRow('o', 'Our MarketTrue Market Value', money(x.value), x.value / Math.max(x.offer, x.value))}</div><p class="t1-x">Before sales tax, title and tag fees, and before your deductible</p>${gap > 0 ? `<p class="t1-x"><b>${NOT_PAID}</b></p>` : ''}</div>`}
+  return `${rg ? settleBars(x.offer, x.value, rg.low, rg.high) : `<div class="t1">${DIAL('Your actual appraised value', money(x.value), 1)}<div class="t1-bars">${barRow('i', 'The insurer’s value', money(x.offer), x.offer / Math.max(x.offer, x.value))}${barRow('o', 'Our MarketTrue Market Value', money(x.value), x.value / Math.max(x.offer, x.value))}</div><p class="t1-x">Before sales tax, title and tag fees, and before your deductible</p>${gap > 0 ? `<p class="t1-x"><b>${NOT_PAID}</b></p>` : ''}</div>`}
   ${rg ? `<p class="upd" style="margin-top:16px">Under the appraisal clause, each side names an appraiser and the two agree on the value, with an umpire if they can’t. These claims usually end up about 35% to 58% of the way from the insurer’s value to ours.</p><p class="upd" style="margin-top:10px">This is our value for a car with a clean title, no earlier accidents or damage, and normal wear. The certified appraisal can come out higher or lower once we check the title, the vehicle history, the options and the condition.</p><div class="exp-note"><p class="exp-nt">If our review lowers the value</p><p class="upd">If our review lowers the value shown here, we’ll tell you the new value and why before we finalize the appraisal. If you choose not to go ahead then, we refund what you paid.</p></div>`
     : gap > 0 ? '<p class="upd" style="margin-top:16px">With a difference this small, we wouldn’t typically recommend the appraisal clause. You can still continue if you want a certified appraisal.</p>'
       : '<p class="upd" style="margin-top:16px">This looks like a good offer, so we wouldn’t typically recommend the appraisal clause here. You can still continue if you want a certified appraisal.</p>'}`;
@@ -550,7 +552,7 @@ const ACV_T = { estate: 1, divorce: 1, bank: 1, irs: 1 };
 function acvLive(s) { if (!ACV_T[s.type]) return false; const d = s.a && s.a.asof; return !d || !(Date.now() - Date.parse(d) > 120 * 864e5); }
 const CLAIM_T = (t) => !!DVT[t] || t === 'tl' || t === 'ncdv';
 function acvHtml(x) {
-  return `<div class="exp"><div class="exp-row" style="grid-template-columns:minmax(0,1fr)"><div class="exp-mt">${MT_MARK}<p class="num ok">${money(x.value)}</p><p class="meta">Our MarketTrue Market Value, before sales tax, title and tag fees</p></div></div></div>
+  return `<div class="exp"><div class="exp-row" style="grid-template-columns:minmax(0,1fr)"><div class="t1">${DIAL('Your actual appraised value', money(x.value), 1)}<p class="t1-x">Our MarketTrue Market Value, before sales tax, title and tag fees</p></div></div></div>
   <p class="upd" style="margin-top:16px">Built the same way as our certified appraisals, from matching cars sold and for sale near you. Your certified appraisal adds our appraiser’s review of the car’s condition and history, and a signature.</p>`;
 }
 function questions() {
@@ -661,11 +663,13 @@ function renderSetup() {
   const carTop = s.vehicle && s.vehicle.desc && qs.findIndex((x) => x.id === 'vehicle') >= 0 && s.i > qs.findIndex((x) => x.id === 'vehicle');
   const wrap = (inner) => { view(bar + `<div class="swipe ${s.dir}" style="padding-top:14px">${carTop ? setupHero(s) : ''}${inner}</div>`, false, Math.round(pos / n * 100)); if (carTop) carPhoto({ vehicle: s.vehicle.desc }, true); };
   if (q.id === 'type') {
-    const row = (t) => `<button class="li" type="button" data-t="${t[0]}"><span class="bd"><span class="nm">${esc(t[1])}</span><span class="d">${esc(t[2])}</span></span>${CHEV}</button>`;
+    const big = { dv: ['It was repaired', 'demo-car'], tl: ['The offer looks low', 'demo-truck'] };
+    const card = (t) => `<button class="tcard" type="button" data-t="${t[0]}"><span class="car" aria-hidden="true"><i class="sh"></i><img class="cutimg" src="/images/${big[t[0]][1]}.webp" alt=""></span><span class="tt"><b class="nm">${esc(t[1])}</b><small>${big[t[0]][0]}</small></span><i class="go">${CHEV}</i></button>`;
+    const tile = (t) => `<button class="tile" type="button" data-t="${t[0]}">${ic(IC[t[0]] ? t[0] : 'car', 27)}<span class="nm">${esc(t[1])}</span></button>`;
     wrap(`<h1 class="h">What’s the appraisal for?</h1>
-    ${codeRow()}
-    <p class="grp">After an accident</p><div class="list">${TYPES.filter((t) => t[3]).map(row).join('')}</div>
-    <p class="grp">Other appraisals</p><div class="list">${TYPES.filter((t) => !t[3]).map(row).join('')}</div>`); wireCode();
+    <div class="tcards">${TYPES.filter((t) => big[t[0]]).map(card).join('')}</div><div class="tiles">${TYPES.filter((t) => !big[t[0]]).map(tile).join('')}</div>
+    ${codeRow()}<div class="list mt"><button class="li" type="button" id="vl"><span class="icb">${ic('gauge')}</span><span class="bd"><span class="nm" style="font-weight:600">See your appraised value</span></span>${CHEV}</button></div><p class="small muted" style="margin-top:16px;text-align:center">Ford F-150 photo: MercurySable99, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>`); wireCode(); $('vl').onclick = values;
+    if (S.token && !VIEW) tabs('new');
     app.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { s.type = b.dataset.t; s.labels = { type: b.querySelector('.nm').textContent }; s.i = 1; s.dir = ''; renderSetup(); }; });
   } else if (q.id === 'zip' && s.preZip && !s.zipShown && s.dir !== 'rev') {
     s.zipShown = 1; const st0 = zipState(s.zip); return answer('zip', s.zip, s.zip + ', ' + st0.n);
@@ -750,7 +754,7 @@ function renderSetup() {
       <button class="btn red mt" type="button" id="go">Continue ${ARROW}</button>`);
       $('go').onclick = next;
     } else if (x.value) {
-      wrap(`<h1 class="h">${settleRange(x.offer, x.value) ? 'Where we’d expect it to settle' : 'Our MarketTrue Market Value'}</h1><p class="lead">${esc(v.desc || 'Your vehicle')}</p>${expectHtml(x)}
+      wrap(`<h1 class="h">${settleRange(x.offer, x.value) ? 'Your values' : 'Our MarketTrue Market Value'}</h1><p class="lead">${esc(v.desc || 'Your vehicle')}</p>${expectHtml(x)}
       <button class="btn red mt" type="button" id="go">Continue ${ARROW}</button><p class="mt" style="margin-bottom:0"><button class="link" type="button" id="again">Change the insurer’s value</button></p>`);
       $('go').onclick = next; $('again').onclick = () => { s.expect = { offer: x.offer }; renderSetup(); };
     } else if (x.run || acv) {
@@ -804,7 +808,7 @@ function renderSetup() {
     wrap(`<h1 class="h">Check your details</h1><p class="lead">${CLAIM_T(s.type) ? '<span class="ok">Your claim qualifies</span> for ' + esc(aName(name)) + '.' : 'You’re set for ' + esc(aName(name)) + '.'}</p>
     <dl class="list sum mt">${rows.map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>
     ${ACV_T[s.type] && s.expect && s.expect.value ? '<h2 class="h2 mt">Our MarketTrue Market Value</h2>' + acvHtml(s.expect) : ''}
-    ${s.type === 'tl' && s.expect && s.expect.value ? '<h2 class="h2 mt">' + (settleRange(s.expect.offer, s.expect.value) ? 'Where we’d expect it to settle' : 'Our MarketTrue Market Value') + '</h2>' + expectHtml(s.expect) : ''}
+    ${s.type === 'tl' && s.expect && s.expect.value ? '<h2 class="h2 mt">' + (settleRange(s.expect.offer, s.expect.value) ? 'Your values' : 'Our MarketTrue Market Value') + '</h2>' + expectHtml(s.expect) : ''}
     ${t === 'dvself' ? '<details class="fold exp mt"><summary>What to expect</summary><div class="foldin">' + selfExpectHtml(accState() && accState().code, false) + '</div></details>' : ''}
     ${priceHtml(t, !!s.vr)}
     <div class="mt"><label class="f" for="fnd">How did you find us?</label><select class="in" id="fnd">${FOUND.map((o) => `<option value="${o[0]}"${o[0] === (s.found || '') ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>
@@ -894,16 +898,53 @@ function titleCase(t) { return String(t || '').toLowerCase().replace(/\b[a-z]/g,
 const IC = { home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', car: 'M4 15v3M20 15v3M3 15h18v-3l-2-1-2-5H7l-2 5-2 1zM7 13h1M16 13h1', gauge: 'M4 17a9 9 0 1 1 16 0M12 14l4-5M12 14h.01', msg: 'M4 5h16v11H9l-5 4z', map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14', plus: 'M12 5v14M5 12h14', send: 'M12 19V6M6 11l6-6 6 6', doc: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6' };
 const ic = (n, z) => `<svg class="ic" width="${z || 22}" height="${z || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 const CARLINE = '<svg viewBox="0 0 64 40" fill="none" stroke="#b9c9be" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 27v-6l7-2 7-8h20l8 8 11 2 2 6h-6M5 27h7m10 0h25"/><circle cx="17" cy="28" r="5"/><circle cx="52" cy="28" r="5"/></svg>';
+Object.assign(IC, { car: 'M4 16v-3l2-5a2 2 0 0 1 2-1.500h8A2 2 0 0 1 18 8l2 5v3M4 13h16M4 16h16v2.500h-3V16M4 16v2.500h3V16', me: 'M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8M4.500 20a7.500 7.500 0 0 1 15 0', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4', cam: 'M4 8h3l2-3h6l2 3h3v11H4zM12 9.500a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7',
+  estate: 'M4 11l8-6 8 6v9H4zM10 20v-5h4v5', divorce: 'M12 4v16M7 20h10M5 8h14M5 8l-2.500 6h5zM19 8l-2.500 6h5z', bank: 'M4 10l8-5 8 5zM6 10v7M10 10v7M14 10v7M18 10v7M4 20h16', irs: 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0', classic: 'M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z', custom: 'M15 5a5 5 0 0 0-5.500 6.500L4 17l3 3 5.500-5.500A5 5 0 0 0 19 9l-3 2-2.500-2.500z',
+  exotic: 'M7 5h10l4 5-9 10L3 10zM3 10h18M9 10l3 10 3-10', equip: 'M3 18h10v-6H5zM13 12l4-7 4 5-2 2M5 21h6', rv: 'M3 7h15l3 5v5H3zM7 17v2M17 17v2M6 10h5v3H6zM14 10v7', ncdv: 'M4 17a9 9 0 1 1 16 0M12 14l4-5' });
+/* ---------- the stage (Kevin, Jan 1 2027, 1:21 PM): the car cut out of its photo on deep green. A cut-out never lies on white (1:22 PM). No clean
+   cut: the plain photo, faded into the green. No photo: a drawn outline. The office does the cutting, once per photo (p2_cut). ---------- */
+const CAROUT = '<svg class="out" viewBox="0 0 320 130" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M22 96c-7 0-10-4-10-11V72c0-8 5-12 13-13l38-6 36-27c6-5 13-7 21-7h62c9 0 16 3 22 9l25 25 52 8c11 2 17 8 17 19v9c0 5-3 7-8 7h-17M90 96h132M58 96H22"/><path d="M78 53l29-20c4-3 8-4 13-4h27v24zM157 29h24c6 0 11 2 15 6l18 18h-57z"/><circle cx="74" cy="96" r="17"/><circle cx="74" cy="96" r="8"/><circle cx="240" cy="96" r="17"/><circle cx="240" cy="96" r="8"/></svg>';
+const BIKEOUT = '<svg class="out" viewBox="0 0 320 150" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="74" cy="106" r="33"/><circle cx="74" cy="106" r="9"/><circle cx="246" cy="106" r="33"/><circle cx="246" cy="106" r="9"/><path d="M246 106L212 34M200 30l22 2M206 24l-16-6M216 42l12-2c6 0 9 4 9 9s-4 8-9 8h-7M204 48c-14-10-40-10-52 4l-10 12h58zM142 64c-16 8-34 2-48-2-10-3-22-2-28 4 14 2 24 10 30 20h46zM112 86l-38 20M200 64l-16 46h-62l-12-24M134 74h38v28h-38zM122 110l-10 8H56M214 72l-22 38"/></svg>';
+const isPic = (x) => /^(data:image\/|https:\/\/|\/images\/)/.test(x || '');
+const carIn = (f) => (f.cut && isPic(f.cut.src) ? `<i class="sh" aria-hidden="true"></i><img class="cutimg" src="${esc(f.cut.src)}" width="${+f.cut.w || 800}" height="${+f.cut.h || 400}" alt="">` : isPic(f.photo) ? `<span class="plain"><img src="${esc(f.photo)}" alt=""></span>` : isBike(f) ? BIKEOUT : CAROUT);
+const nameOf = (f) => { const v = f.vehicleTop ? { top: f.vehicleTop, rest: f.vehicleTrim || '' } : vehParts(f.vehicle); return { top: String(v.top || '').replace(/-/g, '-\u2060'), rest: v.rest }; };   // ("F-150" never breaks at its hyphen)
+/** Whose turn it is, in two words. */
+const pill = (f) => { const st = claimState(f), k = st === 'need' || st === 'pay' ? 'turn' : 'ok'; return `<span class="pill ${k}">${k === 'turn' ? 'Your turn' : st === 'done' ? 'Delivered' : 'On track'}</span>`; };
+/** How far along, as a ring: "4/7". */
+function ring(f) {
+  const st = f.steps || [], cur = st.findIndex((x) => !x.done), n = st.length, done = cur < 0 ? n : cur; if (!n) return '';
+  const C = 194.800; return `<svg class="ring" width="76" height="76" viewBox="0 0 76 76" role="img" aria-label="${esc(stepOf(f))}"><circle cx="38" cy="38" r="31" fill="none" stroke="#dfe7e1" stroke-width="8"/>${done ? `<circle class="rg" cx="38" cy="38" r="31" fill="none" stroke="#1f7a4d" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${(C * (1 - done / n)).toFixed(1)}" transform="rotate(-90 38 38)"/>` : ''}<text x="38" y="45" text-anchor="middle">${cur < 0 ? n : cur + 1}/${n}</text></svg>`;
+}
+const DIAL = (label, amount, ours) => `<div class="dial"><svg viewBox="0 0 300 168" aria-hidden="true"><path d="M18 158a132 132 0 0 1 264 0" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="13" stroke-linecap="round"/><path class="da" d="M18 158a132 132 0 0 1 264 0" fill="none" stroke="${ours ? '#8ff0b8' : '#e8c069'}" stroke-width="13" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="14"/></svg><p class="dl">${label}</p><p class="dn" data-up="1">${amount}</p></div>`;
+/** Figures count up once, when they come into view, and always end on the exact text. */
+function countUp() {
+  const els = app.querySelectorAll('[data-up]'); if (!els.length || matchMedia('(prefers-reduced-motion:reduce)').matches || !window.IntersectionObserver) return;
+  const io = new IntersectionObserver((l) => l.forEach((x) => { if (!x.isIntersecting) return; io.unobserve(x.target); const el = x.target, end = el.textContent, n = Number(end.replace(/[^\d.]/g, '')), t0 = performance.now(), key = HERE + end; if (!(n > 0) || UPPED.has(key)) return; UPPED.add(key); el.style.minWidth = el.offsetWidth + 'px';
+    const go = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / 1200)); el.textContent = k < 1 ? '$' + Math.round(n * (1 - Math.pow(1 - k, 4))).toLocaleString('en-US') : end; if (k < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); setTimeout(() => { el.textContent = end; }, 1600); }), { threshold: .4 });
+  els.forEach((e) => io.observe(e));
+}
+const UPPED = new Set();
+// Cars not cut yet: asked of the office one at a time after the page shows; the car drives in when it is ready.
+const CUTS = new Set();
+async function cutAll() {
+  if (VIEW || SRV !== 'office') return;
+  for (const f of S.files.slice()) {
+    if (!f.cutWait || CUTS.has(f.fileId) || !S.token) continue; CUTS.add(f.fileId);
+    try { const j = await call('p2_cut', { fileId: f.fileId }); if (!j || !j.ok) continue;
+      const g = S.files.find((x) => x.fileId === f.fileId); if (!g) continue; delete g.cutWait; if (j.photo) g.photo = j.photo; if (j.cut) g.cut = j.cut; snap.save();
+      document.querySelectorAll('[data-car="' + f.fileId + '"]').forEach((el) => { el.innerHTML = carIn(g); el.classList.remove('hasph'); el.classList.add('came'); }); } catch (e) {}
+  }
+}
 const SITE = 'https://www.estimateconsultants.com';
-let HERE = '';   // which of the four tabs is open
-/** The four tabs, as in the app. Only for someone signed in; never over the set-up screens. */
+let HERE = '';   // which of the tabs is open
+/** The tabs, as in the app. Only for someone signed in; never over the set-up screens. */
 function tabs(on) {
   HERE = on || ''; let b = $('tabs');
   if (!on || !S.token || VIEW) { if (b) b.remove(); document.body.classList.remove('hastabs'); return; }
   if (!b) { b = document.createElement('nav'); b.id = 'tabs'; b.setAttribute('aria-label', 'Main'); document.body.appendChild(b); }
-  document.body.classList.add('hastabs'); const dot = S.files.some((f) => f.unread > 0);
-  b.innerHTML = [['home', 'home', 'Home'], ['claims', 'car', 'Claims'], ['values', 'gauge', 'Values'], ['guides', 'map', 'Guides']].map(([k, i, t]) => `<button type="button" data-tab="${k}"${k === on ? ' aria-current="page"' : ''}><span>${ic(i, 23)}${k === 'claims' && dot ? '<i class="dot"></i>' : ''}</span>${esc(window.EC_T ? window.EC_T(t) : t)}</button>`).join('');
-  b.querySelectorAll('[data-tab]').forEach((x) => { x.onclick = () => ({ home, claims, values, guides: () => { location.href = SITE + '/car-claim-rules-by-state-map.html'; } })[x.dataset.tab](); });
+  document.body.classList.add('hastabs'); const dot = S.files.some((f) => f.unread > 0), chatty = S.files.some((f) => f.chat), L = [['home', 'home', 'Home'], ['claims', 'car', 'Vehicles'], ['new', 'plus', 'Add a vehicle'], chatty ? ['msgs', 'msg', 'Messages'] : ['values', 'gauge', 'Values'], ['me', 'me', 'Account']];
+  b.innerHTML = L.map(([k, i, t]) => { const x = window.EC_T ? window.EC_T(t) : t; return k === 'new' ? `<button type="button" data-tab="new" class="add" aria-label="${esc(x)}">${ic(i, 27)}</button>` : `<button type="button" data-tab="${k}"${k === on ? ' aria-current="page"' : ''}><span>${ic(i, 24)}${k === 'msgs' && dot ? '<i class="dot"></i>' : ''}</span>${esc(x)}</button>`; }).join('');
+  b.querySelectorAll('[data-tab]').forEach((x) => { x.onclick = () => ({ home, claims, values, msgs, me: account, new: () => startSetup('') })[x.dataset.tab](); });
 }
 const at = (h) => history.replaceState(null, '', h ? '#' + h : location.pathname);
 /** One mark per step: filled when the office says it is done, light for the one the claim is on. */
@@ -918,31 +959,44 @@ const LOC = () => ((window.EC_LANG || 'en') === 'es' ? 'es-US' : 'en-US');
 function dayBox(d) { const x = DAY(d.day); return x ? `<span class="dayb"><small>${esc(x.toLocaleDateString(LOC(), { month: 'short' }))}</small>${x.getDate()}</span>` : ''; }
 const dayTx = (d) => { const x = DAY(d.day); return x ? x.toLocaleDateString(LOC(), { weekday: 'short', month: 'short', day: 'numeric' }) : ''; };
 const coming = (f) => { const now = new Date(); now.setHours(0, 0, 0, 0); return (f.dates || []).filter((d) => DAY(d.day) && DAY(d.day) >= now).sort((a, b) => (a.day < b.day ? -1 : 1)); };
-const claimRow = (f) => { const st = claimState(f); return `<a class="li" href="#${esc(f.fileId)}" data-f="${esc(f.fileId)}">${pic(f, 'th')}<span class="bd"><span class="nm" style="font-weight:600">${esc(f.vehicle || 'Vehicle')}</span>${marks(f)}<span class="d${st === 'need' || st === 'pay' ? ' go' : ''}">${esc(st === 'need' || st === 'pay' ? nextAction(f).t : STATE_TX[st])}</span></span>${f.unread ? `<b class="cntb">${f.unread}</b>` : ''}${CHEV}</a>`; };
+const turnTx = (f) => { const st = claimState(f); return st === 'need' || st === 'pay' ? nextAction(f).t : STATE_TX[st].split('. ')[0].replace(/\.$/, ''); };
+const miniCar = (f) => `<a class="mini" href="#${esc(f.fileId)}" data-f="${esc(f.fileId)}"><span class="car" data-car="${esc(f.fileId)}">${carIn(f)}</span>${f.unread ? `<b class="cntb">${f.unread}</b>` : ''}<span class="mtx"><b>${esc(nameOf(f).top || 'Vehicle')}</b><small class="${/need|pay/.test(claimState(f)) ? 'turn' : ''}">${esc(turnTx(f))}</small></span></a>`;
+/** What a vehicle's card says about money: our value, or the diminished value. Only what the claim page itself shows. */
+function figOf(f) { const d = f.dvOptions && f.dvOptions.figures, v = d && d.dv ? d.dv : f.kind !== 'dv' && f.value ? f.value : 0; return v ? `<span class="fig"><b>${money(v)}</b><small>${d && d.dv ? 'Value lost' : 'Market value'}</small></span>` : ''; }
+const bigCar = (f) => `<a class="vcard" href="#${esc(f.fileId)}" data-f="${esc(f.fileId)}"><span class="car" data-car="${esc(f.fileId)}">${carIn(f)}</span><span class="vtx"><b>${esc(nameOf(f).top || 'Vehicle')}</b><small>${esc(shortType(f.type))}</small></span>${pill(f)}${figOf(f) || `<span class="fig say"><small>${esc(turnTx(f))}</small></span>`}</a>`;
 const ORDER = { pay: 0, need: 1, insurer: 2, working: 3, done: 4 };
 function wireRows() {
   app.querySelectorAll('[data-f]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); claim(a.dataset.f); }; });
-  app.querySelectorAll('[data-new]').forEach((b) => { b.onclick = () => startSetup(''); }); app.querySelectorAll('[data-values]').forEach((b) => { b.onclick = values; });
+  app.querySelectorAll('[data-new]').forEach((b) => { b.onclick = () => startSetup(''); }); app.querySelectorAll('[data-values]').forEach((b) => { b.onclick = values; }); app.querySelectorAll('[data-all]').forEach((b) => { b.onclick = claims; });
+  cutAll(); countUp();
 }
 function home() {
-  if (!S.files.length) { claims(); runsBox(3); return; }
-  const list = S.files.slice().sort((a, b) => ORDER[claimState(a)] - ORDER[claimState(b)]), f = list[0], rest = list.slice(1), st = claimState(f), act = st === 'need' || st === 'pay', na = nextAction(f);
+  if (!S.files.length) { claims(); return; }
+  const list = S.files.slice().sort((a, b) => ORDER[claimState(a)] - ORDER[claimState(b)]), f = list[0], rest = list.slice(1), st = claimState(f), act = st === 'need' || st === 'pay', na = nextAction(f), v = nameOf(f);
   const days = S.files.flatMap((x) => coming(x).map((d) => ({ d, x }))).sort((a, b) => (a.d.day < b.d.day ? -1 : 1)).slice(0, 6);
   at('');
-  view(`<div class="top-gap"><h1 class="h">${act ? 'Your next step' : 'Nothing needed from you'}</h1>
-  <a class="bigc" href="#${esc(f.fileId)}" data-f="${esc(f.fileId)}">${pic(f, 'bigp')}<span class="bin"><b class="nm2">${esc(f.vehicle || 'Vehicle')}</b><span class="d">${esc(shortType(f.type))}</span>${marks(f)}<span class="d stp">${stepOf(f)}</span><b class="hd">${esc(na.t)}</b>${act ? `<span class="btn red">${st === 'pay' ? 'See and pay' : 'Go to this step'} ${ARROW}</span>` : ''}</span></a>
-  ${rest.length ? `<h2 class="h2 gap">My vehicles</h2><div class="list">${rest.map(claimRow).join('')}</div>` : ''}
+  view(`<section class="stg" id="hero"><div class="stg-in"><div class="stg-tx"><p class="k">${esc(shortType(f.type))}</p><h1 class="plate">${esc(v.top || 'Vehicle')}</h1>${v.rest ? `<p class="trim">${esc(v.rest)}</p>` : ''}</div><a class="car" href="#${esc(f.fileId)}" data-f="${esc(f.fileId)}" data-car="${esc(f.fileId)}" aria-label="${esc(f.vehicle || 'Vehicle')}">${carIn(f)}</a></div></section>
+  <div class="over"><div class="c1"><section class="nextcard big" aria-labelledby="naH"><div class="nr">${ring(f)}<div><p class="k2">${act ? 'Your next step' : 'Nothing needed from you'}</p><h2 id="naH">${esc(na.t)}</h2></div></div><button class="btn red" type="button" data-f="${esc(f.fileId)}">${st === 'pay' ? 'See and pay' : act ? 'Go to this step' : 'See my claim'} ${CHEV}</button></section></div>
+  <div class="c2">${rest.length ? `<div class="hrow"><h2 class="h2">My vehicles</h2><button class="link" type="button" data-all="1">See all</button></div><div class="minis">${rest.slice(0, 8).map(miniCar).join('')}</div>` : ''}
   ${days.length ? `<h2 class="h2 gap">Coming up</h2><div class="list">${days.map(({ d, x }) => `<a class="li" href="#${esc(x.fileId)}" data-f="${esc(x.fileId)}">${dayBox(d)}<span class="bd"><span class="nm" style="font-weight:600">${esc(d.label)}</span><span class="d">${esc(x.vehicle || '')}</span></span>${CHEV}</a>`).join('')}</div>` : ''}
   <div id="runs"></div>
-  <div class="stack mt"><button class="btn ghost" type="button" data-values="1">Check another vehicle’s value</button><button class="btn ghost" type="button" data-new="1">Start a new claim</button></div></div>`);
+  <div class="list mt"><button class="li" type="button" data-values="1"><span class="icb">${ic('gauge')}</span><span class="bd"><span class="nm" style="font-weight:600">Check another vehicle’s value</span></span>${CHEV}</button><button class="li" type="button" data-new="1"><span class="icb">${ic('plus')}</span><span class="bd"><span class="nm" style="font-weight:600">Start a new claim</span></span>${CHEV}</button></div></div></div>`);
   tabs('home'); wireRows(); runsBox(3);
 }
 function claims() {
   at('claims');
-  view(`<div class="top-gap"><h1 class="h">Your claims</h1>
-  ${S.files.length ? `<div class="list mt">${S.files.map(claimRow).join('')}</div>` : '<p class="lead">You don’t have a claim with us yet.</p>'}
-  <div id="runs"></div><div class="mt"><button class="btn red" type="button" data-new="1">Start a new claim ${ARROW}</button></div>${codeRow()}</div>`);
-  tabs('claims'); wireRows(); wireCode();
+  view(`<div class="top-gap"><h1 class="h">My vehicles</h1>
+  ${S.files.length ? `<div class="vcards">${S.files.map(bigCar).join('')}</div>` : '<p class="lead">You don’t have a claim with us yet.</p>'}
+  <button class="addv" type="button" data-new="1">${ic('plus', 24)}Add a vehicle</button>${S.files.some((f) => f.kind !== 'dv' && figOf(f)) ? '<p class="meta mt-s">Values are before sales tax, title and tag fees and deductible.</p>' : ''}
+  <div id="runs"></div>${codeRow()}</div>`);
+  tabs('claims'); wireRows(); wireCode(); runsBox(30);
+}
+/** Every conversation with us, one row a vehicle. One vehicle: straight to it. */
+function msgs() {
+  const l = S.files.filter((f) => f.chat); if (l.length === 1) return chat(l[0].fileId);
+  at('messages');
+  view(`<div class="top-gap"><h1 class="h">Messages</h1><div class="list mt">${l.map((f) => `<button class="li" type="button" data-chat="${esc(f.fileId)}"><span class="th2"><span class="car" data-car="${esc(f.fileId)}">${carIn(f)}</span></span><span class="bd"><span class="nm" style="font-weight:600">${esc(f.vehicle || 'Vehicle')}</span><span class="d">${esc(shortType(f.type))}</span></span>${f.unread ? `<b class="cntb">${f.unread}</b>` : ''}${CHEV}</button>`).join('')}</div></div>`);
+  tabs('msgs'); app.querySelectorAll('[data-chat]').forEach((b) => { b.onclick = () => chat(b.dataset.chat); }); cutAll();
 }
 // Their values, wherever they were run: the website, the app or here (office p2_runs, the email they signed in with).
 let RUNS = null;
@@ -953,7 +1007,7 @@ function runRow(x) {
   return go ? `<a class="li" href="${esc(go)}"${go[0] === '#' ? ` data-f="${esc(x.fileId)}"` : ''}>${inn}${CHEV}</a>` : `<div class="li" style="cursor:default">${inn}</div>`;
 }
 async function runsBox(max) {
-  const put = () => { const b = $('runs'); if (!b || !RUNS || !RUNS.length) return; b.innerHTML = `<h2 class="h2 gap">My values</h2><div class="list">${RUNS.slice(0, max).map(runRow).join('')}</div>`; b.querySelectorAll('[data-f]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); claim(a.dataset.f); }; }); };
+  const put = () => { const b = $('runs'); if (!b || !RUNS || !RUNS.length) return; b.innerHTML = `<h2 class="h2 gap">My values</h2><div class="list">${RUNS.slice(0, max).map(runRow).join('')}</div><p class="meta mt-s">Values are before sales tax, title and tag fees and deductible.</p>`; b.querySelectorAll('[data-f]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); claim(a.dataset.f); }; }); };
   put(); if (SRV !== 'office' || VIEW || !S.token) return;
   try { const j = await call('p2_runs'); if (j && j.ok) { RUNS = j.runs || []; put(); } } catch (e) {}
 }
@@ -963,7 +1017,7 @@ function values() {
   view(`<div class="top-gap"><h1 class="h">See your appraised value</h1><p class="lead">Your value shows here as soon as it is ready.</p>
   <div class="list mt">${row(es ? '/es/valor-disminuido.html' : '/diminished-value-calculator.html', 'car', 'It was repaired', 'Diminished value')}${row(es ? '/es/informe-valoracion-perdida-total.html' : '/total-loss-valuation-report.html', 'gauge', 'It was totaled', 'Total loss')}${row('/motorcycle-appraisal.html', 'gauge', 'Motorcycle', 'Total loss or diminished value')}</div>
   <div id="runs"></div>${codeRow()}</div>`);
-  tabs('values'); wireCode(); runsBox(30);
+  tabs('values'); wireCode(); runsBox(30); countUp();
 }
 // ---------- messages: the same conversation as the app and our office ----------
 const clock = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString(LOC(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
@@ -1013,7 +1067,7 @@ async function live() {
   if (!j || !j.ok || !Array.isArray(j.files) || JSON.stringify(j.files) === was || HERE !== tab || !idle() || CHAT) return;
   S.files = j.files; S.account = j.account || S.account; snap.save();
   const y = scrollY, folds = [...app.querySelectorAll('details[id][open]')].map((d) => d.id);
-  if (open) { if (!S.files.some((f) => f.fileId === open)) return; at(open); claim(open); } else ({ home, claims, values })[tab]();
+  if (open) { if (!S.files.some((f) => f.fileId === open)) return; at(open); claim(open); } else if (({ home, claims, values, msgs })[tab]) ({ home, claims, values, msgs })[tab]();
   folds.forEach((k) => { const d = $(k); if (d) d.open = true; }); window.scrollTo(0, y);
 }
 setInterval(live, 8000); document.addEventListener('visibilitychange', () => { if (!document.hidden) { live.t = 0; live(); } });
@@ -1076,7 +1130,7 @@ function nextAction(f) {
   if (f.tlOptions && f.value && f.estimate) { const o = f.tlOptions, c = needSign ? o.cert : null;
     return { state, t: 'Your values are ready', d: 'Our valuation and the estimated appraisal clause settlement are below. Choose how you want to go on.',
       btn: `${c ? `<div class="dvo mt-s"><p>${esc(c.text)}</p><a class="btn red" href="${esc(f.agreement.url)}">${esc(c.button)} ${ARROW}</a></div>` : ''}<div class="dvo mt-s"><p>${esc(o.report.text)}</p><button class="upbtn" type="button" id="tlRep">${esc(o.report.button)}</button></div>` }; }
-  if (needSign && f.value && f.estimate) return { state, t: 'Sign and pay to go ahead', d: 'Our valuation and the estimated appraisal clause settlement are below. Sign your agreement and pay only if you decide to go ahead.', btn: `<a class="btn red" href="${esc(f.agreement.url)}">Sign the agreement ${ARROW}</a>` };
+  if (needSign && f.value && f.estimate) return { state, t: 'Look over your values, then continue', d: 'Our valuation and the estimated appraisal clause settlement are below. Sign your agreement and pay only if you decide to go ahead.', btn: `<a class="btn red" href="${esc(f.agreement.url)}">Continue ${ARROW}</a>` };
   if (needSign) return { state, t: 'Sign your agreement', d: FULLSVC(f) ? 'It lets us work on your claim and speak to the insurer for you. It takes about a minute.' : 'It lets us start your appraisal. It takes about a minute.', btn: `<a class="btn red" href="${esc(f.agreement.url)}">Sign the agreement ${ARROW}</a>` };
   if (due.length) { const x = due[0], c = money(x.cents / 100);
     return state === 'pay' ? { state, t: 'Pay ' + c + ' to receive your appraisal', d: 'It opens here and comes to your email as soon as the payment clears.', btn: `<button class="btn red" type="button" data-pay="${esc(x.id)}">Pay ${c} ${ARROW}</button>` }
@@ -1104,7 +1158,7 @@ function nextAction(f) {
   if (ch && state !== 'pay' && (state !== 'done' || (ch.paid && (!(f.docs || []).length || dvoMore(f).length)))) return { state, t: ch.paid ? 'Payment received' : 'You chose your appraisal', d: `<span>${esc(ch.next || '')}</span>`, dvoPay: ch.payable ? ch.key : '', dvoMore: dvoMore(f), dvoPaid: Number(f.dvOptions.paidCents) || 0, dvoDocs: !!(ch.paid && (f.docs || []).length) };
   if (f.final && !f.decision && (f.kind === 'dv' || f.kind === 'tl')) return { state, t: 'Decide on the insurer’s offer', d: 'Their final offer is ' + money(f.offer) + '. The numbers are side by side below.', btn: `<a class="btn red" href="#value" data-jump="value">See the offer ${ARROW}</a>` };
   if (state === 'done') return { state, t: (f.docs || []).length ? 'Your documents are ready' : 'All done', d: (f.docs || []).length ? 'They are below and in your email.' : 'Every step is finished.', btn: (f.docs || []).length ? `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` : '' };
-  if (state === 'insurer') return { state, t: cur ? String(cur.note || cur.name).replace(/\.$/, '') : 'With the insurer', d: 'Nothing needed from you right now. We’ll email you as soon as there’s news.' };
+  if (state === 'insurer') return { state, t: (cur ? String(cur.note || cur.name) : 'With the insurer').replace(/\s*Nothing needed from you\.?\s*$/, '').replace(/\.$/, '') || 'With the insurer', d: 'Nothing needed from you right now. We’ll email you as soon as there’s news.' };
   if (SENT[f.fileId] && f.kind !== 'tl') return { state, t: 'We have it', d: 'We’ll email you when your appraisal is ready: most within 24 hours on business days, always within 2 business days of when we have everything.' };
   // (the first sentence is the heading, the rest sits under it, each on its own so both languages read whole)
   const say = (cur ? String(cur.note || cur.name) : 'We’re working on it').split(/(?<=\.) (?=\p{Lu})/u).filter((x) => !/^Nothing needed from you/.test(x));
@@ -1139,7 +1193,7 @@ function dvoBlock(o) {
   const cents = (n) => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const rowf = (label, v, cls) => `<div class="prrow"><span class="prl">${label}</span><b class="pra">${cents(v)}</b><span class="prbar" aria-hidden="true"><i class="${cls}" style="width:${pc(v)}%"></i></span></div>`;
   // (a hand-built appraisal, office lib/acvoptions.js: its one value, then the Valuation Report and the certified appraisal)
-  const figs = o.acv && g.value ? `<div class="prfig">${rowf(MT_GAUGE + 'Our MarketTrue Market Value', g.value, 'our')}<p class="meta">Values are before sales tax, title/tag fees and deductible.</p></div>` : g.before && g.dv ? `<div class="prfig">${rowf('Value before the accident', g.before, 'ins')}${rowf('Value after repairs', g.after, 'set')}${rowf('Diminished value', g.dv, 'our')}<p class="meta">Values are before sales tax and title/tag fees.</p></div>` : '';
+  const figs = o.acv && g.value ? `<div class="prfig">${rowf(MT_GAUGE + 'Our MarketTrue Market Value', g.value, 'our')}<p class="meta">Values are before sales tax, title/tag fees and deductible.</p></div>` : g.before && g.dv ? `${DIAL('Value lost from the accident', cents(g.dv))}<div class="prfig">${rowf('Value before the accident', g.before, 'ins')}${rowf('Value after repairs', g.after, 'set')}${rowf('Diminished value', g.dv, 'our')}<p class="meta">Values are before sales tax and title/tag fees.</p></div>` : '';
   const opts = (o.options || []).map((x) => `<div class="dvo"><p>${esc(x.text || '')}</p><button class="btn red" type="button" data-dvo="${esc(x.key)}">${esc(x.button || 'Choose this')}</button></div>`).join('');
   const lines = (o.lines || []).map((x) => `<p class="meta">${esc(x)}</p>`).join('');
   const guide = /^https:\/\/www\.estimateconsultants\.com\//.test(o.guideUrl || '') ? `<p class="meta"><a href="${esc(o.guideUrl)}" target="_blank" rel="noopener">See the guide for your state</a></p>` : '';
@@ -1147,10 +1201,18 @@ function dvoBlock(o) {
 }
 // ---------- Progress: a car on a night road. Steps done are behind it; its headlights light up the step it's on now. ----------
 const CAR_PATH = 'M2 15.5c0-2.2 1.2-3.6 3.6-4.2l7.6-1.9 6.4-5.6c1-.9 2.3-1.3 3.6-1.3h12.6c1.5 0 2.9.6 3.9 1.7l4.6 5.1 6.3 1.2c2.2.4 3.4 1.9 3.4 4.1v3.2c0 .8-.6 1.4-1.4 1.4H3.4c-.8 0-1.4-.6-1.4-1.4z';
+/** The next step stays in reach: a dark bar with one button, only once the card's own button has been scrolled past (Kevin, Jan 1 2027, 1:23 PM: "Continue"). */
+function goBar(f, na) {
+  const btn = app.querySelector('.nextcard .btn.red, .nextcard .upbig'); if (!btn || VIEW || !(na.state === 'need' || na.state === 'pay') || !window.IntersectionObserver) return;
+  const b = document.createElement('div'); b.id = 'gobar'; const L = (t) => esc(window.EC_T ? window.EC_T(t) : t); b.innerHTML = `<p><small>${L('Your next step')}</small><b>${L(na.t)}</b></p><button type="button">${L('Continue')}</button>`; document.body.appendChild(b);
+  const one = app.querySelectorAll('.nextcard .btn.red').length === 1 && /^(A|BUTTON)$/.test(btn.tagName);
+  b.querySelector('button').onclick = () => { if (one) btn.click(); else btn.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  const io = new IntersectionObserver((l) => { if (!document.body.contains(b)) return io.disconnect(); const x = l[l.length - 1]; b.classList.toggle('on', !x.isIntersecting && x.boundingClientRect.top < 0); }, { rootMargin: '0px 0px -20px 0px' }); io.observe(btn);
+}
 /** Under the next step: the days to expect, and every step one tap away (as in the app). */
 function stepsFoot(f) {
   const steps = f.steps || [], cur = steps.findIndex((x) => !x.done), days = coming(f);
-  return `${days.length || f.dateNote ? `<div class="days">${days.map((d) => `<p><span>${esc(d.label)}</span><b>${esc(dayTx(d))}</b></p>`).join('')}${f.dateNote ? `<p class="meta">${esc(f.dateNote)}</p>` : ''}</div>` : ''}${steps.length > 1 ? `<details class="fold roadall"><summary>All steps</summary><ol class="tl mt-s">${steps.map((x, i) => `<li class="${x.done ? 'done' : i === cur ? 'now' : 'next'}"><span class="dot">${x.done ? CHECK : ''}</span><div><div class="nm">${esc(x.name)}</div>${x.date || x.note ? `<div class="sub">${esc([x.note, x.date].filter(Boolean).join(', '))}</div>` : ''}</div></li>`).join('')}</ol></details>` : ''}`;
+  return `${days.length || f.dateNote ? `<div class="days" id="days">${days.map((d) => `<p><span>${esc(d.label)}</span><b>${esc(dayTx(d))}</b></p>`).join('')}${f.dateNote ? `<p class="meta">${esc(f.dateNote)}</p>` : ''}</div>` : ''}${steps.length > 1 ? `<details class="fold roadall"><summary>All steps</summary><ol class="tl mt-s">${steps.map((x, i) => `<li class="${x.done ? 'done' : i === cur ? 'now' : 'next'}"><span class="dot">${x.done ? CHECK : ''}</span><div><div class="nm">${esc(x.name)}</div>${x.date || x.note ? `<div class="sub">${esc([x.note, x.date].filter(Boolean).join(', '))}</div>` : ''}</div></li>`).join('')}</ol></details>` : ''}`;
 }
 
 // ---------- Example pictures for what we ask for: drawn here, marked EXAMPLE, with the parts we read outlined ----------
@@ -1257,7 +1319,7 @@ function claim(id) {
     : (na.dvoPay || na.dvoDocs || (na.dvoMore || []).length) ? `<div class="mt-s">${na.dvoDocs ? `<a class="btn red" href="#docs" data-jump="docs">See my documents ${ARROW}</a>` : ''}${na.dvoPay ? `<button class="btn red" type="button" id="dvoPay" data-key="${esc(na.dvoPay)}">Pay now ${ARROW}</button>` : ''}${(na.dvoMore || []).length && !(na.dvoPaid > 0) ? '<p class="meta mt-s">Or choose this instead:</p>' : ''}${(na.dvoMore || []).map((x) => { const more = x.certified && na.dvoPaid > 0 ? Math.max(0, Number(x.cents) - na.dvoPaid) : 0;
         return `<div class="dvo mt-s"><p>${esc(x.text || '')}</p><button class="upbtn" type="button" data-dvo="${esc(x.key)}">${more ? 'Move up to the Certified Appraisal: ' + money(more / 100) + ' more' : esc(x.button || 'Choose this')}</button></div>`; }).join('')}</div>`
     : na.shots ? `<div class="mt-s"><button class="btn red" type="button" data-shots="${esc(na.shots)}">${(needs.find((x) => x.id === na.shots) || {}).files && needs.find((x) => x.id === na.shots).files.length ? 'Continue the photos' : 'Start the photos'} ${ARROW}</button></div>` : na.btn ? '<div class="mt-s">' + na.btn + '</div>' : '';
-  const card = `<section class="nextcard st-${na.state}" aria-labelledby="naT">${marks(f)}<p class="stline">${stepOf(f)}</p>${SENT[f.fileId] && na.state === 'need' ? `<p class="gotit">${TICK}Received: ${esc(SENT[f.fileId])}</p>` : ''}<h2 class="h2" id="naT">${esc(na.t)}</h2><p class="upd">${na.d}</p>${naBtn}${stepsFoot(f)}</section>`;
+  const card = `<section class="nextcard st-${na.state}" aria-labelledby="naT"><div class="nr">${ring(f)}<div><p class="k2">${na.state === 'need' || na.state === 'pay' ? 'Your next step' : 'Nothing needed from you'}</p><h2 id="naT">${esc(na.t)}</h2></div></div>${SENT[f.fileId] && na.state === 'need' ? `<p class="gotit">${TICK}Received: ${esc(SENT[f.fileId])}</p>` : ''}<p class="upd">${na.d}</p>${naBtn}${stepsFoot(f)}</section>`;
   // Everything else still needed (the first one is in the card), then the rest of the page folded away.
   // (the vehicle photos count as sent once one is in, but the guide stays here until every photo is)
   const shotsLeft = (x) => isShotNeed(x) && !x.done && x.photosDone !== true && shotsFor(f, x).some((k) => !shotDone(x, k));
@@ -1296,18 +1358,17 @@ function claim(id) {
   const showDocs = !!docRows, showPay = false;   // payments: the card has the one to pay now; the list is under Payments
   const fold = (id, title, inner, badge, open) => `<details class="fold msec" id="${id}"${open ? ' open' : ''}><summary>${esc(title)}${badge ? ' <b class="cntb">' + esc(badge) + '</b>' : ''}</summary><div class="foldin">${inner}</div></details>`;
   const chatOn = !!f.chat && !VIEW;
-  view(`<div class="cpage"><div class="backrow"><a href="#" id="hm" class="back">${BACK}Your claims</a>${chatOn ? `<button type="button" class="msgb" data-chat="1" aria-label="${f.unread ? 'Messages, new' : 'Messages'}">${ic('msg', 23)}${f.unread ? `<b>${f.unread}</b>` : ''}</button>` : ''}</div>
-  ${heroHtml(f)}
-  ${f.firm ? `<p class="upd firmline" style="margin:12px 0 0">${esc(f.firm)}’s 15% discount is on this file.</p>` : ''}
+  view(`${heroHtml(f, chatOn)}<div class="cpage over"><div class="c1">
+  ${f.firm ? `<p class="upd firmline">${esc(f.firm)}’s 15% discount is on this file.</p>` : ''}
   ${card}
   ${restHtml}
   ${softHtml}
   ${showDocs ? `<section class="sec" id="docs"><h2 class="h2">Documents</h2><div class="list">${docRows}</div></section>` : ''}
   ${showPay ? `<section class="sec" id="pay"><h2 class="h2">Payments</h2>${payHtml}</section>` : ''}
-  ${valueMore ? '' : valueHtml}
+  </div><div class="c2">${valueMore ? '' : valueHtml}
   ${newUps ? `<section class="sec" id="ups"><h2 class="h2">Updates</h2>${upsHtml}</section>` : ''}
   <section class="sec more" aria-label="More"><h2 class="h2">This claim</h2><div class="rows">
-  ${chatOn ? `<button type="button" class="mrow" data-chat="1">Messages with us${f.unread ? ` <b class="cntb">${f.unread}</b>` : ''}</button>` : ''}
+  ${chatOn ? `<button type="button" class="mrow" data-chat="1">Messages${f.unread ? ` <b class="cntb">${f.unread}</b>` : ''}</button>` : ''}
   ${newUps ? '' : fold('ups', 'Updates', upsHtml, ups.length ? String(ups.length) : '')}
   ${fold('files', 'Your files', filesHtml)}
   ${showDocs ? '' : fold('docs', 'Documents', '<p class="meta" style="margin:0">Your finished appraisal and other documents will be here. We’ll email you when one is ready.</p>')}
@@ -1315,8 +1376,8 @@ function claim(id) {
   ${valueMore ? fold('value', 'About diminished value', valueHtml) : ''}
   ${invs.length && !showPay ? fold('pay', 'Payments', payHtml) : ''}
   ${chatOn ? '' : fold('help', 'Need a hand?', `${(f.issues || []).map((x) => `<p class="meta ok" style="margin:0 0 8px">We got your note from ${esc(x.at)}. We’ll email you as soon as it’s sorted out.</p>`).join('')}<p class="meta" style="margin:0 0 10px">A question, or something on this page that doesn’t look right? Send us a note and we’ll email you as soon as it’s sorted out.</p><button class="btn ghost sm" type="button" id="iss">Send us a note</button>`)}
-  </div></section>
-  <p class="small muted mt">Questions? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a>.</p></div>`);
+  </div></section></div>
+  <p class="small muted mt foot">Questions? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a>.</p></div>`);
   markSeen(f); homePrompt(f);
   // A link to a part of the page opens it first when it is folded away.
   const jump = (k) => { const el = $(k) || document.getElementById(k); if (!el) return; if (el.tagName === 'DETAILS') el.open = true; let p = el.parentElement; while (p) { if (p.tagName === 'DETAILS') p.open = true; p = p.parentElement; }
@@ -1331,7 +1392,8 @@ function claim(id) {
     r.addEventListener('dragleave', () => r.classList.remove('drop'));
     r.addEventListener('drop', (e) => { e.preventDefault(); r.classList.remove('drop'); const l = [...(e.dataTransfer.files || [])]; if (l.length) uploadAll(f, r.dataset.drop, l); });
   });
-  carPhoto(f);
+  carPhoto(f); cutAll(); countUp(); goBar(f, na);
+  app.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => jump(b.dataset.go); });
   app.querySelectorAll('[data-ex]').forEach((b) => { b.onclick = () => showExample(b.dataset.ex); });
   app.querySelectorAll('[data-shots]').forEach((b) => { b.onclick = () => photoTool(f, id, b.dataset.shots); });
   app.querySelectorAll('[data-letter]').forEach((b) => { b.onclick = () => (b.dataset.letter === 'guide' ? openGuide(f, id, b) : openLetter(f, id, b.dataset.letter)); });
@@ -1446,13 +1508,13 @@ function homePrompt(f) {
 }
 
 // ---------- claim header: a photo of the same model (not their car), with the vehicle name over it ----------
-function vehParts(v) { const w = String(v || '').split(/\s+/); return { top: w.slice(0, 3).join(' '), rest: w.slice(3).join(' ').replace(/^[-\s]+/, '') }; }
-function heroHtml(f) {
-  const v = f.vehicleTop ? { top: f.vehicleTop, rest: f.vehicleTrim || '' } : vehParts(f.vehicle);
-  return `<div class="hero" id="hero"><div class="ph" id="ph"></div>
-    <svg class="arcs" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor"><path d="M40 210a160 160 0 0 1 320 0" stroke-width="1"/><path d="M80 210a120 120 0 0 1 240 0" stroke-width="1"/><path d="M120 210a80 80 0 0 1 160 0" stroke-width="1"/></g></svg>
-    <div class="hcap"><p class="meta">${esc(shortType(f.type))}, file ${esc(f.fileId)}</p><h1 class="plate">${esc(v.top)}</h1>${v.rest ? `<p class="meta trim">${esc(v.rest)}</p>` : ''}</div>
-    <span class="credit" id="phc" hidden></span></div>`;
+function vehParts(v) { const w = String(v || '').split(/\s+/); const k = /^(model|series|grand|range)$/i.test(w[2] || '') ? 4 : 3; return { top: w.slice(0, k).join(' '), rest: w.slice(k).join(' ').replace(/^[-\s]+/, '') }; }
+function heroHtml(f, chatOn) {
+  const v = nameOf(f), dates = coming(f).length, q = (k, i, t, n) => `<button type="button" data-${k}><span>${ic(i, 24)}${n ? `<b>${n}</b>` : ''}</span>${t}</button>`;
+  return `<section class="stg claimstg" id="hero"><div class="stg-in"><div class="stg-bar"><button type="button" class="gb" id="hm" aria-label="Back to my vehicles">${BACK}</button>${pill(f)}</div>
+    <div class="stg-tx"><p class="k"><span>${esc(shortType(f.type))}</span> <span class="fid">${esc(f.fileId)}</span></p><h1 class="plate">${esc(v.top || 'Vehicle')}</h1>${v.rest ? `<p class="trim">${esc(v.rest)}</p>` : ''}</div>
+    <div class="car" data-car="${esc(f.fileId)}">${carIn(f)}<div class="ph" id="ph"></div></div><span class="credit" id="phc" hidden></span>
+    <div class="qa">${chatOn ? q('chat="1"', 'msg', 'Messages', f.unread || '') : ''}${q('go="docs"', 'doc', 'Documents')}${q('go="files"', 'cam', 'Add photos')}${dates ? q('go="days"', 'bell', 'Dates') : ''}</div></div></section>`;
 }
 // The header photo must show the same year, make and model. Wikimedia Commons files are named by year, make and model
 // ("2023 Dodge Charger SXT, front.jpg"), so a file named for this exact model year is used, or the year next to it.
@@ -1476,7 +1538,7 @@ async function commonsCar(year, make, model) {
   return { src: ii.thumburl, page: ii.descriptionurl || ('https://commons.wikimedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_'))) };
 }
 async function carPhoto(f, fallback) {
-  if (/^(data:image\/|https:\/\/)/.test(f.photo || '')) { const ph = $('ph'); if (ph) { ph.style.backgroundImage = 'url("' + f.photo.replace(/"/g, '') + '")'; ph.classList.add('on'); $('hero').classList.add('hasph'); } return; }   // (the office's photo of this vehicle)
+  if (f.cut || isPic(f.photo)) return;
   const w = String(f.vehicle || '').split(/\s+/), year = parseInt(w[0], 10); if (!(year > 1900)) return;
   const two = TWO_WORD_MAKES.test((w[1] + ' ' + (w[2] || '')).replace(/-/g, ' ')), make = two ? w[1] + ' ' + w[2] : w[1], rest = w.slice(two ? 3 : 2);
   if (!make || !rest.length) return;
@@ -1503,8 +1565,7 @@ async function carPhoto(f, fallback) {
 }
 function setupHero(s) {
   const sv = s.vehicle || {}, v = sv.make && sv.model ? { top: [sv.year, titleCase(sv.make), sv.model].filter(Boolean).join(' '), rest: sv.trim || '' } : vehParts(sv.desc), t = (TYPES.find((x) => x[0] === s.type) || [])[1] || '';
-  return `<div class="hero" id="hero" style="min-height:170px;margin:0 0 18px"><div class="ph" id="ph"></div>
-    <div class="hcap"><p class="meta">${esc(t)}</p><p class="plate" style="font-size:26px;line-height:1.1;margin:2px 0 0">${esc(v.top)}</p>${v.rest ? `<p class="meta trim">${esc(v.rest)}</p>` : ''}</div>
+  return `<div class="stg cardstg" id="hero"><div class="stg-in"><div class="stg-tx"><p class="k">${esc(t)}</p><p class="plate">${esc(v.top)}</p>${v.rest ? `<p class="trim">${esc(v.rest)}</p>` : ''}</div><div class="car">${CAROUT}<div class="ph" id="ph"></div></div></div>
     <span class="credit" id="phc" hidden></span></div>`;
 }
 // ---------- "Setting up your claim": the gauge fills as a progress meter ----------
@@ -1997,14 +2058,15 @@ async function uploadAll(f, needId, list) {
 }
 
 // ---------- account menu ----------
-$('meBtn').onclick = () => {
+$('meBtn').onclick = () => account();
+function account() {
   const a = S.account || {};
   view(`<div class="top-gap"><h1 class="h">${esc(a.name || 'Your account')}</h1>
   <dl class="list sum mt"><div><dt>Email</dt><dd>${esc(a.email)}</dd></div>${a.phone ? `<div><dt>Phone</dt><dd>${esc(fmtPhone(a.phone))}</dd></div>` : ''}</dl>
-  <div class="stack mt"><button class="btn ghost" id="cl" type="button">Your claims</button><button class="btn ghost" id="so" type="button">Sign out</button></div>
+  <div class="stack mt"><div class="list"><button class="li" id="cl" type="button"><span class="icb">${ic('car')}</span><span class="bd"><span class="nm" style="font-weight:600">My vehicles</span></span>${CHEV}</button><button class="li" id="vl" type="button"><span class="icb">${ic('gauge')}</span><span class="bd"><span class="nm" style="font-weight:600">See your appraised value</span></span>${CHEV}</button><a class="li" href="${SITE}/car-claim-rules-by-state-map.html"><span class="icb">${ic('map')}</span><span class="bd"><span class="nm" style="font-weight:600">Guides</span></span>${CHEV}</a></div><button class="btn ghost" id="so" type="button">Sign out</button></div>
   <p class="small muted mt">Questions? Email <a href="mailto:customerservice@estimateconsultants.com">customerservice@estimateconsultants.com</a>.</p></div>`);
-  $('cl').onclick = claims; $('so').onclick = () => { store.del('ec_tok'); store.del('ec_snap'); S = { token: null, files: [], email: a.email }; signIn(); };
-};
+  tabs('me'); $('cl').onclick = claims; $('vl').onclick = values; $('so').onclick = () => { store.del('ec_tok'); store.del('ec_snap'); S = { token: null, files: [], email: a.email }; signIn(); };
+}
 
 // Back from paying: confirm it, then show the claim with the receipt and the next step, documents unlocked.
 async function paidBack(fileId, invId, sid) {
@@ -2022,7 +2084,7 @@ function openFromHash() {
   const h = (location.hash || '').slice(1).split(':')[0];
   if (h && S.files.some((f) => f.fileId === h)) {   // a link to a claim opens it, even before the profile is filled in (a client back from paying sees the documents first)
      $('meBtn').hidden = false; const a = S.account || {}; $('meBtn').textContent = (a.name || a.email || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase(); return (location.hash || '').endsWith(':chat') ? chat(h) : claim(h); }
-  const go = { claims, values }[h]; if (go && S.files.length && (S.account || {}).name) { afterSignIn(); if (HERE) go(); return; }
+  const go = { claims, values, messages: msgs }[h]; if (go && S.files.length && (S.account || {}).name) { afterSignIn(); if (HERE) go(); return; }
   afterSignIn();
 }
 // ---------- start ----------
@@ -2111,7 +2173,7 @@ const reportErr = (msg, where) => { if (errN++ > 5) return; try { raw({ action: 
 window.addEventListener('error', (e) => reportErr(e.message, (e.filename || '') + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => reportErr('promise: ' + ((e.reason && e.reason.message) || e.reason), location.pathname));
 // New version check: when we release, an open page offers a reload (and reloads itself on the claims list or a claim page).
-const APP_V = '130';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
+const APP_V = '131';   // keep equal to version.json (a mismatch reloads open pages every few minutes)
 async function verCheck() {
   try { const j = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()); if (!j || !j.v || j.v === APP_V || $('newv')) return;
     if (!S.setup && !document.querySelector('.sheet,.shotsheet') && !document.activeElement.matches('input,textarea,select')) return location.reload();
