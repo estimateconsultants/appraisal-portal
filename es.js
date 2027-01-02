@@ -41,6 +41,7 @@
     'Appraisal Report': 'Informe de avalúo', 'Appraisal Award': 'Laudo del avalúo', 'Final Diminished Value Offer': 'Oferta final de valor disminuido', 'Service Agreement': 'Contrato de servicio',
     'Notice of Appraisal Clause Invocation': 'Aviso de invocación de la cláusula de avalúo', 'Notice of Representation and Demand': 'Aviso de representación y reclamación',
     'Photo of the same model: Wikimedia Commons': 'Foto del mismo modelo: Wikimedia Commons',
+    'Ford F-150 photo: MercurySable99, Wikimedia Commons,': 'Foto de la Ford F-150: MercurySable99, Wikimedia Commons,',
     'Preview only. Nothing is saved or sent from here.': 'Solo vista previa. Aquí no se guarda ni se envía nada.',
     "Didn’t send. Check your signal.": "No se envió. Revise su señal.",
     "Still sending 1 photo. Keep this open a moment.": "Todavía se está enviando 1 foto. Mantenga esto abierto un momento.",

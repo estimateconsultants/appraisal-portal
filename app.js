@@ -668,7 +668,7 @@ function renderSetup() {
     const tile = (t) => `<button class="tile" type="button" data-t="${t[0]}">${ic(IC[t[0]] ? t[0] : 'car', 27)}<span class="nm">${esc(t[1])}</span></button>`;
     wrap(`<h1 class="h">What’s the appraisal for?</h1>
     <div class="tcards">${TYPES.filter((t) => big[t[0]]).map(card).join('')}</div><div class="tiles">${TYPES.filter((t) => !big[t[0]]).map(tile).join('')}</div>
-    ${codeRow()}<div class="list mt"><button class="li" type="button" id="vl"><span class="icb">${ic('gauge')}</span><span class="bd"><span class="nm" style="font-weight:600">See your appraised value</span></span>${CHEV}</button></div>`); wireCode(); $('vl').onclick = values;
+    ${codeRow()}<div class="list mt"><button class="li" type="button" id="vl"><span class="icb">${ic('gauge')}</span><span class="bd"><span class="nm" style="font-weight:600">See your appraised value</span></span>${CHEV}</button></div><p class="small muted" style="margin-top:16px;text-align:center">Ford F-150 photo: MercurySable99, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>`); wireCode(); $('vl').onclick = values;
     if (S.token && !VIEW) tabs('new');
     app.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { s.type = b.dataset.t; s.labels = { type: b.querySelector('.nm').textContent }; s.i = 1; s.dir = ''; renderSetup(); }; });
   } else if (q.id === 'zip' && s.preZip && !s.zipShown && s.dir !== 'rev') {
