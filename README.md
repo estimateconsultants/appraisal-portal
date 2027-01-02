@@ -72,3 +72,6 @@ Under Google's button, from the same answer (`p2_signin`: `apple: {id, state, no
 Apple's own script draws the button (`appleid-signin`) and opens a pop-up; the signed answer goes to `p2_apple_web`. `reason: 'link'` (Hide My Email): "One more step" asks for the email the
 claim is under, and the emailed code goes back with `appleTicket`, which connects the two for good. No page exists at `/signin-apple`: Apple wants the address registered, and a pop-up never goes there.
 `sw.js` leaves Apple's script alone, as it does Google's.
+
+## Security headers
+`vercel.json` names every outside address the page may load, call or show in a frame (Stripe, Google, Apple, Microsoft's ad tag, the free lookups); no script can be written into the page and no other site can frame it. Something new from another address: add it there and to `tests/headers.test.js`, then run `python3 tools/csp-check.py` (a real browser, nothing leaves the machine). `sw.js` has its own line, because it fetches for the page.
