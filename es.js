@@ -665,6 +665,8 @@
     "Sign in": "Iniciar sesión",
     "Please check the phone number.": "Revise el número de teléfono.",
     "Payment received. Thank you. We emailed you a code to open your claim page.": "Pago recibido. Gracias. Le enviamos por correo un código para abrir su página de reclamo.",
+    "Why this usually isn’t the amount you receive": "Por qué esta normalmente no es la cantidad que recibe",
+    "With the appraisal clause, you choose an appraiser and your insurer chooses one. The insurer’s appraiser usually values the vehicle close to the insurer’s own value. The two work toward a value they agree on, and if they can’t, an umpire helps decide. The result usually lands between the insurer’s value and ours.": "Con la cláusula de avalúo, usted elige un tasador y la aseguradora elige otro. El tasador de la aseguradora suele dar un valor parecido al de la aseguradora. Los dos buscan un valor en el que estén de acuerdo y, si no lo logran, un árbitro ayuda a decidir. El resultado suele quedar entre el valor de la aseguradora y el nuestro.",
     "Our value is what we appraise your car to be worth. It is not likely to be the amount you receive.": "Nuestro valor es lo que vale su auto según nuestro avalúo. Es poco probable que esa sea la cantidad que reciba.",
     "Diminished value is claimed from the other driver’s insurer once they are found at fault.": "El valor disminuido se reclama a la aseguradora del otro conductor una vez que se determine que tuvo la culpa.",
     "The amounts in bold are before sales tax, title and tag fees and your deductible.": "Las cantidades en negrita son antes del impuesto de venta, los cargos de título y placas y su deducible.",
